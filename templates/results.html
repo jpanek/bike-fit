@@ -1,69 +1,89 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
-  <div>
-    <h1 class="h2 mb-1">{{ fit.rider }}</h1>
-    <div class="muted num">{{ fit.fit_date }}{% if fit.label %} · {{ fit.label }}{% endif %} · H {{ fit.fitted.hx|mm }} / {{ fit.fitted.hy|mm }} · S {{ fit.fitted.sx|mm }} / {{ fit.fitted.sy|mm }}</div>
-  </div>
-  <div class="d-flex gap-2">
-    <a class="btn btn-quiet btn-sm" href="{{ url_for('pages.new_fit', source=fit.id) }}">Copy as new fit</a>
-    <a class="btn btn-quiet btn-sm" href="{{ url_for('pages.home') }}">All fits</a>
-  </div>
-</div>
-
-{% if not frames %}
-<p class="muted py-5 text-center">No frame in the database matches this fit.</p>
-{% else %}
-<div class="nav bike-list mb-4" role="tablist">
-  {% for frame in frames %}
-  <button class="nav-link{{ ' active' if loop.first }}" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#b{{ frame.n }}">
-    {{ frame.brand }} {{ frame.model }}
-    <span class="sizes">{{ frame.sizes|map(attribute='size')|join(', ') }}</span>
-  </button>
-  {% endfor %}
-</div>
-
-<div class="tab-content">
-  {% for frame in frames %}
-  <div class="tab-pane fade{{ ' show active' if loop.first }}" id="b{{ frame.n }}" role="tabpanel">
-    <div class="panel">
-      <div class="panel-dark">
-        <div class="brand">{{ frame.brand }}</div>
-        <h2>{{ frame.model }}</h2>
-        <div class="nav segmented" role="tablist">
-          {% for s in frame.sizes %}
-          <button class="nav-link{{ ' active' if loop.first }}" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#s{{ frame.n }}-{{ loop.index }}">{{ s.size }}</button>
-          {% endfor %}
-        </div>
+<section class="panel board" id="board">
+  <div class="panel-head">
+    <div>
+      <h1 class="display">{{ fit.rider }}</h1>
+      <div class="muted num">{{ fit.fit_date }}{% if fit.label %} · {{ fit.label }}{% endif %}</div>
+    </div>
+    <div class="board-tools">
+      <div class="switch" role="radiogroup" aria-label="Bike setups shown">
+        <label><input type="radio" name="mode" value="adjusted" checked><span>Adjusted</span></label>
+        <label><input type="radio" name="mode" value="stock"><span>Stock</span></label>
       </div>
-      <div class="tab-content">
-        {% for s in frame.sizes %}
-        {% set sid = 's%d-%d'|format(frame.n, loop.index) %}
-        <div class="tab-pane fade{{ ' show active' if loop.first }}" id="{{ sid }}" role="tabpanel">
-          <div class="drawing">{{ s.svg|safe }}</div>
-          <div class="sheet">
-            {% for row in s.rows %}
-            <div class="spec">
-              <span class="muted">{{ row.label }}</span>
-              {% if row.bar %}<span class="bar"><i class="now" style="width: {{ row.bar.now }}%"></i><i class="was" style="left: {{ row.bar.was }}%"></i></span>{% else %}<span></span>{% endif %}
-              <span class="value{{ ' stock' if row.stock }}">{{ row.value }}</span>
-            </div>
-            {% endfor %}
-            <div class="border-top pt-3">
-              <button class="details-toggle btn btn-link p-0" type="button" data-bs-toggle="collapse" data-bs-target="#d{{ sid }}">Details</button>
-              <div class="collapse" id="d{{ sid }}">
-                <div class="fine muted num pt-2">{{ s.setup }}</div>
-                <div class="fine muted num">Bicycle H {{ s.bicycle }}</div>
-                <div class="fine muted num">Off the fit by {{ s.gap }}</div>
-              </div>
-            </div>
-          </div>
+      <a class="btn btn-quiet" href="{{ url_for('pages.new_fit', source=fit.id) }}">Copy as new fit</a>
+    </div>
+  </div>
+
+  <div class="board-main">
+    <div class="figures">
+      {% for key, label, value in (('hx', 'Hx', fit.fitted.hx), ('hy', 'Hy', fit.fitted.hy), ('sx', 'Sx', fit.fitted.sx), ('sy', 'Sy', fit.fitted.sy)) %}
+      <div class="tile figure"><span class="label">{{ label }}</span><span class="numeral num">{{ value|mm }}<small>mm</small></span></div>
+      {% endfor %}
+    </div>
+    <figure class="tile plot-card">
+      <svg id="plot-main" class="plot" role="img" aria-label="Side view of the fitted saddle and handlebar positions relative to the bottom bracket"></svg>
+    </figure>
+  </div>
+
+  <div class="board-zoom">
+    <figure class="tile zoom">
+      <figcaption><span class="dot dot-brand"></span>Saddle <span class="muted">around the fitted S</span></figcaption>
+      <svg id="plot-s" class="plot" role="img" aria-label="Zoomed view around the fitted saddle position"></svg>
+    </figure>
+    <figure class="tile zoom">
+      <figcaption><span class="dot dot-brand"></span>Handlebar <span class="muted">around the fitted H</span></figcaption>
+      <svg id="plot-h" class="plot" role="img" aria-label="Zoomed view around the fitted handlebar position"></svg>
+    </figure>
+  </div>
+  <script type="application/json" id="plot-data">{{ plot|tojson }}</script>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2 class="title">Bikes that match</h2>
+    <span class="muted small">Tick a bike to compare it on the plot</span>
+  </div>
+  {% if not tiles %}
+  <p class="muted py-4 text-center">No frame in the database matches this fit.</p>
+  {% else %}
+  <div class="tile-grid">
+    {% for t in tiles %}
+    {% set st = plot.setups[loop.index0] %}
+    <article class="tile bike c{{ (t.n - 1) % 8 + 1 }}" data-id="{{ t.n }}">
+      <input class="tick" type="checkbox" id="tick{{ t.n }}" value="{{ t.n }}"{{ ' checked' if t.n == plot.closest }}>
+      <label class="hit" for="tick{{ t.n }}"><span class="visually-hidden">Compare {{ t.brand }} {{ t.model }}, size {{ t.size }}</span></label>
+      <div class="bike-top">
+        <span class="mark" aria-hidden="true">{{ t.n }}</span>
+        <div class="bike-title">
+          <span class="brand">{{ t.brand }}</span>
+          <span class="model">{{ t.model }}</span>
+        </div>
+        <span class="check" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
+      </div>
+      <div class="distance">
+        <div>
+          <span class="numeral num"><span class="d-adjusted">{{ '%.1f'|format(st.adjusted.distance) }}</span><span class="d-stock">{{ '%.1f'|format(st.stock.distance) if st.stock and st.stock.distance is not none else '–' }}</span><small>mm</small></span>
+          <span class="label">from the fit</span>
+        </div>
+        <span class="size" title="Frame size">{{ t.size }}</span>
+      </div>
+      <div class="rows">
+        {% for row in t.rows %}
+        <div class="row-spec{{ ' is-stock' if row.stock }}">
+          <span class="label">{{ row.label }}</span>
+          {% if row.bar %}<span class="seg" aria-hidden="true">{% for s in row.bar %}<i class="{{ s }}"></i>{% endfor %}</span>{% endif %}
+          <span class="value num">{{ row.value }}</span>
         </div>
         {% endfor %}
       </div>
-    </div>
+      <button class="more" type="button" data-bs-toggle="collapse" data-bs-target="#more{{ t.n }}" aria-expanded="false" aria-controls="more{{ t.n }}">Details</button>
+      <div class="collapse" id="more{{ t.n }}">
+        <ul class="details num">{% for d in t.details %}<li>{{ d }}</li>{% endfor %}</ul>
+      </div>
+    </article>
+    {% endfor %}
   </div>
-  {% endfor %}
-</div>
-{% endif %}
+  {% endif %}
+</section>
 {% endblock %}

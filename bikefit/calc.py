@@ -286,6 +286,13 @@ def _check_post(size, fitted, settings, post):
     return res
 
 
+def stock_saddle(size, fitted, settings):
+    """The saddle on the bike as it ships: its own seatpost, saddle in the middle of the rails."""
+    if size.seat_tube_angle_deg is None:
+        return None
+    return _check_post(size, fitted, settings, size.seatpost)
+
+
 def check_saddle(size, fitted, settings):
     """Saddle: can the seatpost reach the fitted saddle height (Sy), and can the
     rails make up the difference in Sx? If the seatpost it ships with can't, other

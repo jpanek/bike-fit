@@ -70,7 +70,9 @@ python app.py
 
 Then open <http://127.0.0.1:8050> on this Mac, or the Wi-Fi address it prints from another device on the same network. There is no login, so anyone on that network can open the page and see the riders; use it only on a network you trust. Debug mode is off on purpose, because Flask's debugger would let anyone on the network run code on this Mac. The database port is published on this Mac only (`127.0.0.1:5433` in `docker-compose.yml`). To change the app's port, edit `PORT` in `routes/__init__.py`. Enter a rider and the fitted H, S from the Guru report, save, and the page lists the matching frames and sizes with the adjustments from the stock bike. If the database isn't running it says so and tells you how to start it.
 
-The page uses Bootstrap 5, the Inter font and htmx, all local copies in `static/vendor/` so it works offline. The only custom styling is `static/css/theme.css` (the Gurufit yellow) and `static/css/app.css` (Bootstrap variables and a few small components). To use the real logo, save it in `static/img/` and swap it in for the text logo in `templates/base.html`.
+The page uses Bootstrap 5, the Inter and Outfit fonts (both open source, SIL OFL) and htmx, all local copies in `static/vendor/` so it works offline. Styling is in two files: `static/css/theme.css` (colours and the page width) and `static/css/app.css` (the components). The plots on the results page are drawn by `static/js/dashboard.js`; every point and difference it draws is calculated in `bikefit/plot.py`, so there is one formula, in Python. To use the real logo, save it in `static/img/` and swap it in for the text logo in `templates/base.html`.
+
+**Page width.** One variable sets the width of the whole page (the grey shell, padding included): `--page-max` at the top of `static/css/theme.css`, now `840px`. Everything inside adapts to it (the plots redraw, the tiles reflow), so change that number and nothing else.
 
 ## Where things are
 

@@ -1,5 +1,31 @@
-/* Gurufit colour: change it here, nowhere else. */
+/* Colours and the page width. Change them here and nowhere else. */
 :root {
+  /* Width of the whole page shell, padding included. Everything inside adapts to it. */
+  --page-max: 840px;
+
+  /* Gurufit yellow: the one highlight. Used as a fill with black text. */
   --brand: #f5b800;
   --brand-dark: #d9a000;
+
+  /* Greys: page, shell, panel, tile (each one step lighter than the one around it). */
+  --page-bg: #a5a9af;
+  --shell-bg: #e9eaec;
+  --panel-bg: #f3f3f4;
+  --tile-bg: #ffffff;
+  --line: #dfe0e3;
+
+  /* Text. */
+  --ink: #15161a;
+  --ink-2: #565a62;
+  --ink-3: #8a8e96;
+
+  /* Accents that only tell the ticked setups apart (always with a number as well). */
+  --acc-1: #2f6df6;
+  --acc-2: #e5488e;
+  --acc-3: #14a37c;
+  --acc-4: #8a5cf5;
+  --acc-5: #ee6a2c;
+  --acc-6: #0ea5bd;
+  --acc-7: #c43d3d;
+  --acc-8: #6f7b86;
 }

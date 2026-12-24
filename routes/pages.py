@@ -10,8 +10,9 @@ from bikefit.db import get_connection
 from bikefit.drawing import schematic_svg
 from bikefit.settings import DEFAULTS
 from bikefit.store import add_fit, get_fit, list_fits, list_riders
+from bikefit.plot import plot_data
 from routes.forms import blank_form, form_from_fit, parse_form
-from routes.presenters import matching_frames
+from routes.presenters import tiles
 
 pages = Blueprint("pages", __name__)
 
@@ -67,4 +68,5 @@ def show_fit(fit_id):
         if fit is None:
             abort(404)
         results = evaluate_all(load_sizes(conn), fit.fitted, DEFAULTS)
-    return render_template("results.html", fit=fit, frames=matching_frames(results, fit.fitted))
+    return render_template("results.html", fit=fit, tiles=tiles(results),
+                           plot=plot_data(results, fit.fitted, DEFAULTS))

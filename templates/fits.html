@@ -1,24 +1,26 @@
 {% extends "base.html" %}
-{% block hero %}
-<div class="container hero">
-  <h1 class="mb-2">Your fits</h1>
-  <p class="mb-4">Pick a fit to see which bikes reproduce it, or enter a new one from the Guru report.</p>
-  <a class="btn btn-brand" href="{{ url_for('pages.new_fit') }}">New fit</a>
-</div>
-{% endblock %}
 {% block content %}
-{% if fits %}
-<div>
-  {% for f in fits %}
-  {% set parts = f.rider.split() %}
-  <a class="row-link" href="{{ url_for('pages.show_fit', fit_id=f.id) }}">
-    <span class="initials">{{ ((parts[0][0] ~ (parts[-1][0] if parts|length > 1 else '')) if parts else '?')|upper }}</span>
-    <span class="fw-semibold">{{ f.rider }}</span>
-    <span class="muted num ms-auto">{{ f.fit_date }}{% if f.label %} · {{ f.label }}{% endif %}</span>
-  </a>
-  {% endfor %}
-</div>
-{% else %}
-<p class="muted py-4 text-center">No fits yet.</p>
-{% endif %}
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h1 class="display">Fits</h1>
+      <p class="lead muted">Pick a fit to see which bikes reproduce it.</p>
+    </div>
+    <a class="btn btn-ink" href="{{ url_for('pages.new_fit') }}">New fit</a>
+  </div>
+  {% if fits %}
+  <div class="fit-list">
+    {% for f in fits %}
+    {% set parts = f.rider.split() %}
+    <a class="tile fit-row" href="{{ url_for('pages.show_fit', fit_id=f.id) }}">
+      <span class="initials">{{ ((parts[0][0] ~ (parts[-1][0] if parts|length > 1 else '')) if parts else '?')|upper }}</span>
+      <span class="fit-name">{{ f.rider }}</span>
+      <span class="muted num ms-auto">{{ f.fit_date }}{% if f.label %} · {{ f.label }}{% endif %}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted py-4 text-center">No fits yet.</p>
+  {% endif %}
+</section>
 {% endblock %}

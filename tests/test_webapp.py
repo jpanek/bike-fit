@@ -49,11 +49,20 @@ class WebApp(unittest.TestCase):
         for noise in ("estimate", "Tolerance", "not ranked", "do not match"):
             self.assertNotIn(noise, page)
 
-    def test_results_have_a_bike_drawing_and_assets_are_versioned(self):
+    def test_results_are_a_dashboard_and_assets_are_versioned(self):
+        import json
+        import re
         r = self.post()
         page = self.client.get(r.location).get_data(as_text=True)
-        self.assertIn('<svg class="bike-svg"', page)
+        for needle in ('id="plot-main"', 'id="plot-s"', 'id="plot-h"', 'name="mode" value="stock"'):
+            self.assertIn(needle, page)
+        data = json.loads(re.search(r'id="plot-data">(.*?)</script>', page, re.S).group(1))
+        ticks = re.findall(r'<input class="tick"[^>]*>', page)
+        self.assertEqual(len(ticks), len(data["setups"]))            # one tile for each plotted setup
+        self.assertEqual([t for t in ticks if " checked" in t].__len__(), 1)    # the closest starts ticked
+        self.assertIn(f'id="tick{data["closest"]}" value="{data["closest"]}" checked', page)
         self.assertRegex(page, r"/static/css/app\.css\?v=\d+")
+        self.assertRegex(page, r"/static/js/dashboard\.js\?v=\d+")
         self.assertIn('<svg class="schematic"', self.client.get("/fits/new").get_data(as_text=True))
 
     def test_new_fit_can_start_from_a_saved_one(self):
