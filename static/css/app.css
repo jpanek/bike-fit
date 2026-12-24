@@ -1,14 +1,65 @@
-/* Everything beyond Bootstrap: the logo and the yellow button. */
-.logo { background: var(--brand); color: #111; font-weight: 900; letter-spacing: .06em;
-        padding: .2rem .7rem; border-radius: .3rem; text-decoration: none; }
+/* Look of the app, mostly by setting Bootstrap's own variables. */
+@font-face { font-family: "Inter"; font-weight: 100 900; font-display: swap;
+             src: url("../vendor/fonts/inter-latin-wght-normal.woff2") format("woff2"); }
+
+:root {
+  --bs-body-font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bs-body-font-size: .9375rem;
+  --bs-body-line-height: 1.55;
+  --bs-body-bg: #fafaf9;
+  --bs-body-color: #1c1917;
+  --bs-secondary-color: #78716c;
+  --bs-border-color: #e7e5e4;
+  --bs-border-radius: .625rem;
+  --bs-border-radius-lg: .875rem;
+  --bs-heading-color: #1c1917;
+  --bs-link-color-rgb: 28, 25, 23;
+  --bs-link-hover-color-rgb: 87, 83, 78;
+}
+h1, h2, h3, .h1, .h2, .h3 { font-weight: 650; letter-spacing: -.02em; }
+.container { max-width: 1200px; }
+.narrow { max-width: 640px; margin-inline: auto; }
+.eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--bs-secondary-color); }
+:focus-visible { outline: 2px solid #1c1917; outline-offset: 2px; }
+
+.topbar { background: #fff; border-bottom: 1px solid var(--bs-border-color); }
+.logo { background: var(--brand); color: #111; font-weight: 800; letter-spacing: .08em; font-size: 1.05rem;
+        padding: .2rem .65rem; border-radius: .4rem; text-decoration: none; }
 .logo:hover { color: #111; }
 
+.btn { --bs-btn-font-weight: 550; --bs-btn-border-radius: .625rem; }
 .btn-brand { --bs-btn-bg: var(--brand); --bs-btn-border-color: var(--brand); --bs-btn-color: #111;
              --bs-btn-hover-bg: var(--brand-dark); --bs-btn-hover-border-color: var(--brand-dark); --bs-btn-hover-color: #111;
-             --bs-btn-active-bg: var(--brand-dark); --bs-btn-active-border-color: var(--brand-dark); --bs-btn-active-color: #111;
-             --bs-btn-focus-shadow-rgb: 245, 184, 0; font-weight: 600; }
-.form-control:focus { border-color: var(--brand); box-shadow: 0 0 0 .2rem rgba(245, 184, 0, .25); }
+             --bs-btn-active-bg: var(--brand-dark); --bs-btn-active-border-color: var(--brand-dark); --bs-btn-active-color: #111; }
+.btn-quiet { --bs-btn-color: var(--bs-body-color); --bs-btn-border-color: var(--bs-border-color); --bs-btn-bg: #fff;
+             --bs-btn-hover-bg: #f5f5f4; --bs-btn-hover-border-color: #d6d3d1; --bs-btn-hover-color: var(--bs-body-color);
+             --bs-btn-active-bg: #e7e5e4; --bs-btn-active-color: var(--bs-body-color); --bs-btn-active-border-color: #d6d3d1; }
 
-/* Keep the opened size neutral (Bootstrap's default is blue). */
-.accordion { --bs-accordion-active-bg: var(--bs-tertiary-bg); --bs-accordion-active-color: var(--bs-body-color);
-             --bs-accordion-btn-focus-box-shadow: none; --bs-accordion-btn-focus-border-color: transparent; }
+.card { --bs-card-border-color: var(--bs-border-color); --bs-card-border-radius: var(--bs-border-radius-lg);
+        box-shadow: 0 1px 2px rgba(28, 25, 23, .04); }
+.form-control { border-color: #d6d3d1; }
+.form-control:focus { border-color: #1c1917; box-shadow: 0 0 0 .2rem rgba(28, 25, 23, .08); }
+
+.fit-row { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; text-decoration: none;
+           color: inherit; border-top: 1px solid var(--bs-border-color); transition: background .15s; }
+.fit-row:first-child { border-top: 0; }
+.fit-row:hover { background: #fafaf9; color: inherit; }
+.fit-row .bi { color: #a8a29e; margin-left: auto; }
+
+.size-pills { --bs-nav-pills-link-active-bg: #1c1917; --bs-nav-pills-link-active-color: #fff;
+              --bs-nav-link-color: var(--bs-body-color); --bs-nav-link-hover-color: var(--bs-body-color);
+              --bs-nav-link-padding-y: .3rem; --bs-nav-link-padding-x: .9rem; gap: .5rem; }
+.size-pills .nav-link { border: 1px solid var(--bs-border-color); font-weight: 550; border-radius: 2rem; background: #fff;
+                        transition: border-color .15s, background .15s, color .15s; }
+.size-pills .nav-link:hover { border-color: #a8a29e; }
+.size-pills .nav-link.active { border-color: #1c1917; }
+
+.change { display: grid; grid-template-columns: 1.25rem 7rem 1fr; align-items: center; column-gap: .75rem;
+          padding: .6rem 0; border-top: 1px solid var(--bs-border-color); }
+.change:first-child { border-top: 0; }
+.change .bi { color: var(--bs-secondary-color); }
+.change .label { color: var(--bs-secondary-color); }
+.change .value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.details-toggle { font-size: .8125rem; color: var(--bs-secondary-color); text-decoration: none; }
+.details-toggle:hover { color: var(--bs-body-color); }
+.fine { font-size: .8125rem; color: var(--bs-secondary-color); font-variant-numeric: tabular-nums; }

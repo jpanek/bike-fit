@@ -70,7 +70,7 @@ python app.py
 
 Then open <http://127.0.0.1:8050> on this Mac, or the Wi-Fi address it prints from another device on the same network. There is no login, so anyone on that network can open the page and see the riders; use it only on a network you trust. Debug mode is off on purpose, because Flask's debugger would let anyone on the network run code on this Mac. The database port is published on this Mac only (`127.0.0.1:5433` in `docker-compose.yml`). To change the app's port, edit `PORT` in `routes/__init__.py`. Enter a rider and the fitted H, S from the Guru report, save, and the page lists the matching frames and sizes with the adjustments from the stock bike. If the database isn't running it says so and tells you how to start it.
 
-The page uses Bootstrap 5 (a local copy in `static/vendor/`, so it works offline) and htmx. The only custom styling is `static/css/theme.css` (the Gurufit yellow) and `static/css/app.css` (a few lines for the logo and the yellow button). To use the real logo, save it in `static/img/` and swap it in for the text logo in `templates/base.html`.
+The page uses Bootstrap 5, Bootstrap Icons, the Inter font and htmx, all local copies in `static/vendor/` so it works offline. The only custom styling is `static/css/theme.css` (the Gurufit yellow) and `static/css/app.css` (Bootstrap variables and a few small components). To use the real logo, save it in `static/img/` and swap it in for the text logo in `templates/base.html`.
 
 ## Where things are
 

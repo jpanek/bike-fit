@@ -43,8 +43,8 @@ class WebApp(unittest.TestCase):
         self.assertEqual(r.status_code, 302)
         page = self.client.get(r.location).get_data(as_text=True)
         self.assertIn("Webtest Rider", page)
-        self.assertIn("Canyon Aeroad CFR 2026", page)       # a frame that matches
-        self.assertIn("Remove 10 mm of spacers", page)       # a change, in plain words
+        self.assertIn("Aeroad CFR 2026", page)               # a frame that matches
+        self.assertIn("20 → 10 mm", page)                    # a change, as a short row
         for noise in ("estimate", "Tolerance", "not ranked", "do not match"):
             self.assertNotIn(noise, page)
 
