@@ -5,8 +5,9 @@ from pathlib import Path
 
 from flask import Flask
 
-HOST = "127.0.0.1"
-PORT = 5050
+# 0.0.0.0: other devices on the same Wi-Fi can open the page. There is no login.
+HOST = "0.0.0.0"
+PORT = 8050
 
 ROOT = Path(__file__).resolve().parents[1]
 

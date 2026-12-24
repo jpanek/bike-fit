@@ -68,7 +68,7 @@ With the database running (`docker compose up -d`) and the venv active:
 python app.py
 ```
 
-Then open <http://127.0.0.1:5050>. It listens on this computer only, because it shows riders' personal data. Enter a rider and the fitted H, S from the Guru report, save, and the page lists the matching frames and sizes with the adjustments from the stock bike. If the database isn't running it says so and tells you how to start it.
+Then open <http://127.0.0.1:8050> on this Mac, or the Wi-Fi address it prints from another device on the same network. There is no login, so anyone on that network can open the page and see the riders; use it only on a network you trust. Debug mode is off on purpose, because Flask's debugger would let anyone on the network run code on this Mac. The database port is published on this Mac only (`127.0.0.1:5433` in `docker-compose.yml`). To change the app's port, edit `PORT` in `routes/__init__.py`. Enter a rider and the fitted H, S from the Guru report, save, and the page lists the matching frames and sizes with the adjustments from the stock bike. If the database isn't running it says so and tells you how to start it.
 
 Colours are in `static/css/theme.css`, everything else about the look in `static/css/app.css`. The real logo goes in `static/img/` (see the note there).
 

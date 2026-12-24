@@ -11,7 +11,7 @@ services:
       POSTGRES_USER: bike_fit
       POSTGRES_PASSWORD: bike_fit_dev
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"   # this Mac only: the password is in the public repository
     volumes:
       - bike_fit_data:/var/lib/postgresql/data
 
