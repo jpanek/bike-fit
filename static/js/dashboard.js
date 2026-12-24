@@ -109,6 +109,26 @@
   }
   const makeLayers = svg => ({ under: svgEl("g", {}, svg), over: svgEl("g", {}, svg) });
 
+  // The faint neutral bike (from the server) behind everything, through the fitted S and H.
+  // It is cut off at the bottom of the plot and fades out below the bottom bracket line.
+  function drawBike(svg, X, Y, ylo, w) {
+    if (!data.bike) return;
+    const defs = svgEl("defs", {}, svg);
+    const clip = svgEl("clipPath", { id: "bike-clip" }, defs);
+    svgEl("rect", { x: 0, y: 0, width: w, height: Y(ylo) }, clip);
+    const grad = svgEl("linearGradient", { id: "bike-fade", gradientUnits: "userSpaceOnUse", x1: 0, y1: Y(60), x2: 0, y2: Y(ylo) }, defs);
+    svgEl("stop", { offset: 0, "stop-color": "#fff" }, grad);
+    svgEl("stop", { offset: 1, "stop-color": "#000" }, grad);
+    const mask = svgEl("mask", { id: "bike-mask", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: w, height: Y(ylo) }, defs);
+    svgEl("rect", { x: 0, y: 0, width: w, height: Y(ylo), fill: "url(#bike-fade)" }, mask);
+    const g = svgEl("g", { id: "bike-layer", class: "bike", "clip-path": "url(#bike-clip)", mask: "url(#bike-mask)" }, svg);
+    for (const [x1, y1, x2, y2, c] of data.bike.lines) svgEl("line", { x1: X(x1), y1: Y(y1), x2: X(x2), y2: Y(y2), class: "b-" + c }, g);
+    for (const [cx, cy, r, c] of data.bike.circles) {
+      const k = X(1) - X(0);                                   // px per mm
+      svgEl("circle", { cx: X(cx), cy: Y(cy), r: r * k, class: "b-" + c }, g);
+    }
+  }
+
   // ---- the whole side view ----
   function drawMain(svg, view) {
     const all = [data.fitted.h, data.fitted.s, [0, 0]];
@@ -139,8 +159,7 @@
       svgEl("line", { x1: X(xlo), y1: Y(y), x2: X(xhi), y2: Y(y), class: "grid-major" }, grid);
       if (y % every === 0 && y > 0) { const t = text(grid, X(xlo) - 4, Y(y) + 4, y, "dim-text"); t.setAttribute("text-anchor", "start"); }
     }
-    // The bike drawing (bikefit/drawing.py) goes in this layer later, under the guides and markers.
-    svgEl("g", { id: "bike-layer" }, svg);
+    drawBike(svg, X, Y, ylo, w);
     svgEl("line", { x1: X(0), y1: Y(yhi), x2: X(0), y2: Y(ylo), class: "axis" }, svg);
     svgEl("line", { x1: X(xlo), y1: Y(0), x2: X(xhi), y2: Y(0), class: "axis" }, svg);
 

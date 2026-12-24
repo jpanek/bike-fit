@@ -79,6 +79,8 @@ h1, h2, h3 { margin: 0; }
 .switch input:checked + span { background: var(--ink); color: #fff; }
 .switch input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
 
+.figure .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.figure .code { font-size: .75em; opacity: .7; margin-left: .15rem; }
 .figure { display: flex; flex-direction: column; justify-content: center; gap: .35rem; padding: .875rem 1.125rem; }
 .numeral { font-family: var(--font-display); font-weight: 300; font-size: 2.75rem; line-height: 1; letter-spacing: -.02em; }
 .numeral small { font-family: var(--font-body); font-size: .8125rem; font-weight: 400; color: var(--ink-3); letter-spacing: 0; margin-left: .3rem; }
@@ -103,6 +105,7 @@ h1, h2, h3 { margin: 0; }
   .figures { grid-column: 3 / 8; grid-row: 1; grid-template-columns: repeat(4, 1fr); grid-template-rows: none; }
   .board-tools { grid-column: 8 / -1; }
   .figure { padding: .5rem .875rem; gap: .1rem; }
+  .figure .label { font-size: .75rem; }
   .figure .numeral { font-size: 1.875rem; }
   .plot-card { grid-column: 1 / span var(--plot-cols); grid-row: 2 / 4; height: clamp(24rem, 34vh, 28rem); }
   .plot-body { aspect-ratio: auto; }
@@ -188,6 +191,16 @@ body[data-mode="stock"] .d-adjusted { display: none; }
 .plot .tag.fit text { font-weight: 600; }
 .plot .scale-text { fill: var(--ink-3); font-size: 11px; }
 .plot .dim-text { fill: var(--ink-3); font-size: 11px; text-anchor: middle; }
+
+/* the faint bike behind the main plot: a soft grey silhouette that never takes the mouse */
+.plot .bike { pointer-events: none; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.plot .bike * { vector-effect: non-scaling-stroke; }
+.plot .b-frame { stroke: #dcdee2; stroke-width: 5px; }
+.plot .b-cockpit, .plot .b-post { stroke: #d3d5da; stroke-width: 4px; }
+.plot .b-saddle { stroke: #d3d5da; stroke-width: 6px; }
+.plot .b-crank { stroke: #dcdee2; stroke-width: 4px; }
+.plot .b-wheel { stroke: #e3e4e8; stroke-width: 4px; }
+.plot .b-bar { fill: #d3d5da; stroke: none; }
 
 /* marks: hover, focus and tap show a label; the matching tile lights up */
 .plot .mark { cursor: pointer; outline: none; }

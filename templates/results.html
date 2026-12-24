@@ -6,8 +6,8 @@
     <div class="muted num">{{ fit.fit_date }}{% if fit.label %} · {{ fit.label }}{% endif %}</div>
   </div>
   <div class="figures">
-    {% for key, label, value in (('hx', 'Hx', fit.fitted.hx), ('hy', 'Hy', fit.fitted.hy), ('sx', 'Sx', fit.fitted.sx), ('sy', 'Sy', fit.fitted.sy)) %}
-    <div class="tile figure"><span class="label">{{ label }}</span><span class="numeral num">{{ value|mm }}<small>mm</small></span></div>
+    {% for key, label, code, value in (('sy', 'Saddle height', 'Sy', fit.fitted.sy), ('sx', 'Saddle setback', 'Sx', fit.fitted.sx), ('hy', 'Handlebar stack', 'Hy', fit.fitted.hy), ('hx', 'Handlebar reach', 'Hx', fit.fitted.hx)) %}
+    <div class="tile figure"><span class="label">{{ label }} <span class="code">{{ code }}</span></span><span class="numeral num">{{ value|mm }}<small>mm</small></span></div>
     {% endfor %}
   </div>
   <div class="board-tools">

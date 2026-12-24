@@ -8,6 +8,7 @@
 import math
 
 from bikefit.calc import bicycle_h, stock_saddle, stock_spacers
+from bikefit.drawing import neutral_bike
 
 
 def _round(v):
@@ -51,6 +52,14 @@ def stock_state(result, fitted, settings):
     return _state(h, s, fitted)
 
 
+def bike_layer(fitted):
+    """The faint neutral bike behind the plot: lines [x1, y1, x2, y2, class] and circles
+    [cx, cy, r, class], drawn through the fitted S and H (bikefit.drawing.neutral_bike)."""
+    d = neutral_bike(fitted)
+    r = lambda *v: [round(x, 1) if isinstance(x, float) else x for x in v]
+    return {"lines": [r(*ln) for ln in d.lines], "circles": [r(*c) for c in d.circles]}
+
+
 def plot_data(results, fitted, settings):
     """{tolerance, closest (id of the nearest adjusted setup), fitted, setups: [{id, adjusted, stock}]} for the matching sizes, in the
     order given. id counts from 1 and is the number on the tile."""
@@ -64,4 +73,5 @@ def plot_data(results, fitted, settings):
     closest = min(setups, key=lambda s: s["adjusted"]["distance"])["id"] if setups else None
     return {"tolerance": settings.tolerance_mm, "closest": closest,
             "fitted": {"h": [fitted.hx, fitted.hy], "s": [-fitted.sx, fitted.sy]},
+            "bike": bike_layer(fitted),
             "setups": setups}

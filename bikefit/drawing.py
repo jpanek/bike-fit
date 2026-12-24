@@ -147,3 +147,80 @@ def schematic_svg():
                  (sx / 2, 28, "Sx", "dimtext d-sx"), (sx - 30, sy / 2, "Sy", "dimtext d-sy dimtext-end"),
                  (0, -42, "BB", "dimtext")]
     return to_svg(d, margin=70, css_class="schematic")
+
+
+# -----------------------------------------------------------------------------
+# A neutral road bike around the fitted S and H (the faint drawing on the dashboard)
+# -----------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Typical:
+    """Typical road bike values, used only for the neutral drawing. Not any real bike,
+    and not used by the fit calculation. All of them in one place."""
+    seat_tube_angle_deg: float = 73.5      # used when the line from the BB to S is too slack or too steep
+    seat_tube_angle_range: tuple = (71.0, 76.0)    # the BB-to-S line is used as it is inside this range
+    head_tube_angle_deg: float = 73.0
+    head_tube_length_mm: float = 150.0
+    stem_length_mm: float = 100.0
+    stem_angle_deg: float = -10.0          # as the cockpit angle in calc.Part
+    stem_height_mm: float = 40.0
+    spacers_mm: float = 15.0
+    fork_rake_mm: float = 45.0
+    chainstay_mm: float = 410.0
+    bb_drop_mm: float = 70.0
+    crank_mm: float = 172.5
+    seat_tube_share: float = 0.72          # seat tube height as a share of the saddle height
+    min_post_showing_mm: float = 90.0
+
+
+TYPICAL = Typical()
+
+
+def neutral_bike(fitted, t=TYPICAL):
+    """A believable road bike drawn through the fitted points: bottom bracket at the
+    origin, the saddle clamp exactly at S, the bar centre exactly at H. The frame is
+    worked back from them with the typical values in `t`. Returns a Drawing with only
+    lines and circles (classes frame, wheel, cockpit, post, saddle, bar, crank)."""
+    d = Drawing()
+    cos, sin, rad = math.cos, math.sin, math.radians
+    s = (-fitted.sx, fitted.sy)
+    h = (fitted.hx, fitted.hy)
+
+    # Seat tube: along the line to S when that looks like a real bike, else a typical
+    # angle with a short setback at the top of the post.
+    ang = math.degrees(math.atan2(s[1], -s[0]))
+    sta = rad(ang if t.seat_tube_angle_range[0] <= ang <= t.seat_tube_angle_range[1] else t.seat_tube_angle_deg)
+    post_top = (-s[1] / math.tan(sta), s[1])
+
+    # Cockpit and head tube, worked back from H.
+    hta = rad(t.head_tube_angle_deg)
+    theta = rad(90 - t.head_tube_angle_deg + t.stem_angle_deg)
+    clamp = (h[0] - t.stem_length_mm * cos(theta), h[1] - t.stem_length_mm * sin(theta))
+    steerer = t.spacers_mm + t.stem_height_mm
+    head_top = (clamp[0] + steerer * cos(hta), clamp[1] - steerer * sin(hta))
+    head_bottom = (head_top[0] + t.head_tube_length_mm * cos(hta), head_top[1] - t.head_tube_length_mm * sin(hta))
+
+    # Fork down to an axle that sits at the bottom bracket drop, so the wheel touches the ground
+    # at the same level as the rear one.
+    fork = (head_bottom[1] + t.fork_rake_mm * cos(hta) - t.bb_drop_mm) / sin(hta)
+    front = (head_bottom[0] + fork * cos(hta) + t.fork_rake_mm * sin(hta), t.bb_drop_mm)
+    rear = (-math.sqrt(t.chainstay_mm ** 2 - t.bb_drop_mm ** 2), t.bb_drop_mm)
+
+    # Seat tube top: near the top tube, but never so high that no post shows.
+    top_y = min(head_top[1] + 20, s[1] - t.min_post_showing_mm)
+    seat_top = (-top_y / math.tan(sta), top_y)
+
+    d.lines += [
+        (0, 0, *seat_top, "frame"), (*seat_top, *head_top, "frame"), (0, 0, *head_bottom, "frame"),
+        (*head_top, *head_bottom, "frame"), (*head_bottom, *front, "frame"),
+        (0, 0, *rear, "frame"), (*seat_top, *rear, "frame"),
+        (*head_top, *clamp, "cockpit"), (*clamp, *h, "cockpit"),
+        (*seat_top, *post_top, "post"), (*post_top, *s, "post"),
+        (s[0] - SADDLE_HALF_LENGTH_MM, s[1] + SADDLE_THICKNESS_MM, s[0] + SADDLE_HALF_LENGTH_MM, s[1] + SADDLE_THICKNESS_MM, "saddle"),
+        (*s, s[0], s[1] + SADDLE_THICKNESS_MM, "saddle"),
+    ]
+    for a in (-70, 110):                                      # two cranks, opposite each other
+        d.lines.append((0.0, 0.0, t.crank_mm * cos(rad(a)), t.crank_mm * sin(rad(a)), "crank"))
+    d.circles += [(*rear, WHEEL_RADIUS_MM, "wheel"), (*front, WHEEL_RADIUS_MM, "wheel"), (*h, 9, "bar")]
+    d.points.update(BB=(0.0, 0.0), S=s, H=h, rear_axle=rear, front_axle=front, head_top=head_top, seat_top=seat_top)
+    return d

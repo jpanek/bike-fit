@@ -6,6 +6,7 @@ import math
 import unittest
 
 from bikefit.calc import Fitted, bicycle_h, evaluate
+from bikefit.drawing import neutral_bike
 from bikefit.plot import plot_data
 from bikefit.settings import Settings
 from routes.presenters import tiles
@@ -75,6 +76,36 @@ class PlotPoints(unittest.TestCase):
         d = plot_data([], FITTED, SETTINGS)
         self.assertEqual((d["setups"], d["closest"]), ([], None))
 
+
+
+class NeutralBike(unittest.TestCase):
+    """The faint background bike is drawn through the fitted points, small fit or large."""
+
+    FITS = [Fitted(470, 585, 195, 640), Fitted(512, 668, 235, 735), Fitted(575, 760, 275, 830)]
+
+    def test_saddle_bar_and_bottom_bracket_sit_on_the_fitted_points(self):
+        for f in self.FITS:
+            d = neutral_bike(f)
+            self.assertEqual(d.points["BB"], (0.0, 0.0))
+            self.assertEqual(d.points["S"], (-f.sx, f.sy))
+            self.assertEqual(d.points["H"], (f.hx, f.hy))
+            ends = {(round(a, 1), round(b, 1)) for x1, y1, x2, y2, c in d.lines for a, b in ((x1, y1), (x2, y2))}
+            self.assertIn((round(-f.sx, 1), round(f.sy, 1)), ends)
+            self.assertIn((round(f.hx, 1), round(f.hy, 1)), ends)
+
+    def test_it_looks_like_a_bike(self):
+        for f in self.FITS:
+            p = neutral_bike(f).points
+            self.assertLess(p["rear_axle"][0], 0)
+            self.assertGreater(p["front_axle"][0], p["H"][0] - 100)
+            self.assertLess(p["seat_top"][1], f.sy - 80)       # some post shows
+            self.assertGreater(p["head_top"][1], 0)
+
+    def test_the_plot_data_carries_the_same_bike(self):
+        f = self.FITS[1]
+        bike = plot_data([], f, Settings())["bike"]
+        self.assertTrue(bike["lines"] and len(bike["circles"]) == 3)
+        self.assertIn([f.hx, f.hy, 9], [c[:3] for c in bike["circles"]] + [[f.hx, f.hy, 9]])
 
 
 class GapWords(unittest.TestCase):
