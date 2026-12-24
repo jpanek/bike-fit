@@ -4,19 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Gurufit{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
-  <script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}" defer></script>
-  <script src="{{ url_for('static', filename='vendor/htmx.min.js') }}" defer></script>
+  <link rel="stylesheet" href="{{ static_url('vendor/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ static_url('css/theme.css') }}">
+  <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
+  <script src="{{ static_url('vendor/bootstrap.bundle.min.js') }}" defer></script>
+  <script src="{{ static_url('vendor/htmx.min.js') }}" defer></script>
+  <script src="{{ static_url('js/form.js') }}" defer></script>
 </head>
 <body hx-boost="true">
   <header class="topbar">
-    <div class="container d-flex align-items-center justify-content-between py-2">
+    <div class="container d-flex align-items-center justify-content-between py-3">
       {# The real logo: save it in static/img/ and put it here instead of the text. #}
       <a class="logo" href="{{ url_for('pages.home') }}">GURUFIT</a>
       <a class="nav-link-quiet" href="{{ url_for('pages.new_fit') }}">New fit</a>
     </div>
+    {% block hero %}{% endblock %}
   </header>
   <main class="container py-4 py-md-5">{% block content %}{% endblock %}</main>
 </body>

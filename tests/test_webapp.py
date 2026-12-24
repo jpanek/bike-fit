@@ -49,6 +49,13 @@ class WebApp(unittest.TestCase):
         for noise in ("estimate", "Tolerance", "not ranked", "do not match"):
             self.assertNotIn(noise, page)
 
+    def test_results_have_a_bike_drawing_and_assets_are_versioned(self):
+        r = self.post()
+        page = self.client.get(r.location).get_data(as_text=True)
+        self.assertIn('<svg class="bike-svg"', page)
+        self.assertRegex(page, r"/static/css/app\.css\?v=\d+")
+        self.assertIn('<svg class="schematic"', self.client.get("/fits/new").get_data(as_text=True))
+
     def test_new_fit_can_start_from_a_saved_one(self):
         r = self.post()
         fit_id = r.location.rsplit("/", 1)[1]

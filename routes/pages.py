@@ -7,6 +7,7 @@ from flask import Blueprint, abort, redirect, render_template, request, url_for
 from bikefit.calc import evaluate_all
 from bikefit.data import load_sizes
 from bikefit.db import get_connection
+from bikefit.drawing import schematic_svg
 from bikefit.settings import DEFAULTS
 from bikefit.store import add_fit, get_fit, list_fits, list_riders
 from routes.forms import blank_form, form_from_fit, parse_form
@@ -22,7 +23,8 @@ def rider_email(conn, fit):
 def render_new(form, errors=None, status=200):
     with get_connection() as conn:
         riders = list_riders(conn)
-    return render_template("new.html", form=form, errors=errors or [], riders=riders), status
+    return render_template("new.html", form=form, errors=errors or [], riders=riders,
+                           schematic=schematic_svg()), status
 
 
 @pages.get("/")
@@ -65,4 +67,4 @@ def show_fit(fit_id):
         if fit is None:
             abort(404)
         results = evaluate_all(load_sizes(conn), fit.fitted, DEFAULTS)
-    return render_template("results.html", fit=fit, frames=matching_frames(results))
+    return render_template("results.html", fit=fit, frames=matching_frames(results, fit.fitted))

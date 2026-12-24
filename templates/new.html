@@ -8,10 +8,17 @@
 <div class="unit"><input class="form-control form-control-lg num" id="{{ id }}" name="{{ id }}" value="{{ value }}" inputmode="decimal" required><span>mm</span></div>
 {% endmacro %}
 {% block content %}
-<div class="narrow">
-  <h1 class="h2 mb-1">New fit</h1>
-  <p class="muted mb-4">The numbers from the Guru report.</p>
-  {% for e in errors %}<div class="alert alert-danger py-2">{{ e }}</div>{% endfor %}
+<h1 class="h2 mb-1">New fit</h1>
+<p class="muted mb-4">The numbers from the Guru report.</p>
+{% for e in errors %}<div class="alert alert-danger py-2">{{ e }}</div>{% endfor %}
+<div class="row g-4 g-md-5 flex-md-row-reverse">
+  <div class="col-md-5">
+    <div class="schematic-card">
+      {{ schematic|safe }}
+      <div class="caption">H is the bar clamp centre, S the middle of the saddle rail, both measured from the bottom bracket (BB).</div>
+    </div>
+  </div>
+  <div class="col-md-7">
   <form method="post" action="{{ url_for('pages.save_fit') }}">
     <div class="row g-3">
       <div class="col-12">{{ field('rider', 'Rider', form.rider, extra='list="riders" required autocomplete="off"') }}
@@ -39,5 +46,6 @@
       <button type="submit" class="btn btn-brand btn-lg px-4">Find bikes</button>
     </div>
   </form>
+  </div>
 </div>
 {% endblock %}

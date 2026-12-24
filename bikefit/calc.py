@@ -63,6 +63,11 @@ class SizeData:
     stock_part: Optional[Part] = None
     seatpost: Optional[Seatpost] = None                  # the one it ships with
     seatpost_candidates: list = field(default_factory=list)   # other seatposts known to fit this frame
+    # Only used to draw the bike (bikefit/drawing.py), not by the fit calculation.
+    head_tube_length_mm: Optional[float] = None
+    chainstay_mm: Optional[float] = None
+    wheelbase_mm: Optional[float] = None
+    bb_drop_mm: Optional[float] = None    # Canyon's "Bottom Bracket Offset" when the drop column is empty
 
 
 # -----------------------------------------------------------------------------

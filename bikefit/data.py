@@ -27,7 +27,12 @@ def load_sizes(conn, category="road"):
                    fs.id AS size_id, fs.size, fs.stack_mm, fs.reach_mm,
                    fs.head_tube_angle_deg, fs.seat_tube_angle_deg,
                    fs.seat_tube_length_mm, fs.effective_stack_mm,
-                   fs.max_spacer_height_mm
+                   fs.max_spacer_height_mm, fs.head_tube_length_mm,
+                   fs.chainstay_length_mm, fs.wheelbase_mm,
+                   COALESCE(fs.bottom_bracket_drop_mm,
+                            CASE WHEN fs.manufacturer_specs->>'Bottom Bracket Offset in mm (l)' ~ '^[0-9.]+$'
+                                 THEN (fs.manufacturer_specs->>'Bottom Bracket Offset in mm (l)')::float END
+                   ) AS bb_drop_mm
             FROM frames f
             JOIN brands b ON b.id = f.brand_id
             JOIN frame_sizes fs ON fs.frame_id = f.id
@@ -138,7 +143,9 @@ def load_sizes(conn, category="road"):
             max_spacer_mm=f["max_spacer_height_mm"],
             parts=allowed,
             stock_part=parts[stock_key][1] if stock_key else None,
-            seatpost=post, seatpost_candidates=candidates))
+            seatpost=post, seatpost_candidates=candidates,
+            head_tube_length_mm=f["head_tube_length_mm"], chainstay_mm=f["chainstay_length_mm"],
+            wheelbase_mm=f["wheelbase_mm"], bb_drop_mm=f["bb_drop_mm"]))
     return sizes
 
 

@@ -14,52 +14,56 @@
 {% if not frames %}
 <p class="muted py-5 text-center">No frame in the database matches this fit.</p>
 {% else %}
-<div class="row g-4">
-  <div class="col-md-4">
-    <div class="nav flex-column bike-list" role="tablist">
-      {% for frame in frames %}
-      <button class="nav-link{{ ' active' if loop.first }}" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#b{{ frame.n }}">
-        {{ frame.brand }} {{ frame.model }}
-        <span class="sizes">{{ frame.sizes|map(attribute='size')|join(', ') }}</span>
-      </button>
-      {% endfor %}
-    </div>
-  </div>
-  <div class="col-md-8">
-    <div class="tab-content">
-      {% for frame in frames %}
-      <div class="tab-pane fade{{ ' show active' if loop.first }}" id="b{{ frame.n }}" role="tabpanel">
-        <div class="panel">
-          <div class="muted small">{{ frame.brand }}</div>
-          <h2 class="h2 mb-3">{{ frame.model }}</h2>
-          <div class="nav segmented mb-3" role="tablist">
-            {% for s in frame.sizes %}
-            <button class="nav-link{{ ' active' if loop.first }}" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#s{{ frame.n }}-{{ loop.index }}">{{ s.size }}</button>
-            {% endfor %}
-          </div>
-          <div class="tab-content">
-            {% for s in frame.sizes %}
-            {% set sid = 's%d-%d'|format(frame.n, loop.index) %}
-            <div class="tab-pane fade{{ ' show active' if loop.first }}" id="{{ sid }}" role="tabpanel">
-              {% for row in s.rows %}
-              <div class="spec"><span class="muted">{{ row.label }}</span><span class="value{{ ' stock' if row.stock }}">{{ row.value }}</span></div>
-              {% endfor %}
-              <div class="border-top pt-3">
-                <button class="details-toggle btn btn-link p-0" type="button" data-bs-toggle="collapse" data-bs-target="#d{{ sid }}">Details</button>
-                <div class="collapse" id="d{{ sid }}">
-                  <div class="fine muted num pt-2">{{ s.setup }}</div>
-                  <div class="fine muted num">Bicycle H {{ s.bicycle }}</div>
-                  <div class="fine muted num">Off the fit by {{ s.gap }}</div>
-                </div>
-              </div>
-            </div>
-            {% endfor %}
-          </div>
+<div class="nav bike-list mb-4" role="tablist">
+  {% for frame in frames %}
+  <button class="nav-link{{ ' active' if loop.first }}" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#b{{ frame.n }}">
+    {{ frame.brand }} {{ frame.model }}
+    <span class="sizes">{{ frame.sizes|map(attribute='size')|join(', ') }}</span>
+  </button>
+  {% endfor %}
+</div>
+
+<div class="tab-content">
+  {% for frame in frames %}
+  <div class="tab-pane fade{{ ' show active' if loop.first }}" id="b{{ frame.n }}" role="tabpanel">
+    <div class="panel">
+      <div class="panel-dark">
+        <div class="brand">{{ frame.brand }}</div>
+        <h2>{{ frame.model }}</h2>
+        <div class="nav segmented" role="tablist">
+          {% for s in frame.sizes %}
+          <button class="nav-link{{ ' active' if loop.first }}" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#s{{ frame.n }}-{{ loop.index }}">{{ s.size }}</button>
+          {% endfor %}
         </div>
       </div>
-      {% endfor %}
+      <div class="tab-content">
+        {% for s in frame.sizes %}
+        {% set sid = 's%d-%d'|format(frame.n, loop.index) %}
+        <div class="tab-pane fade{{ ' show active' if loop.first }}" id="{{ sid }}" role="tabpanel">
+          <div class="drawing">{{ s.svg|safe }}</div>
+          <div class="sheet">
+            {% for row in s.rows %}
+            <div class="spec">
+              <span class="muted">{{ row.label }}</span>
+              {% if row.bar %}<span class="bar"><i class="now" style="width: {{ row.bar.now }}%"></i><i class="was" style="left: {{ row.bar.was }}%"></i></span>{% else %}<span></span>{% endif %}
+              <span class="value{{ ' stock' if row.stock }}">{{ row.value }}</span>
+            </div>
+            {% endfor %}
+            <div class="border-top pt-3">
+              <button class="details-toggle btn btn-link p-0" type="button" data-bs-toggle="collapse" data-bs-target="#d{{ sid }}">Details</button>
+              <div class="collapse" id="d{{ sid }}">
+                <div class="fine muted num pt-2">{{ s.setup }}</div>
+                <div class="fine muted num">Bicycle H {{ s.bicycle }}</div>
+                <div class="fine muted num">Off the fit by {{ s.gap }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
     </div>
   </div>
+  {% endfor %}
 </div>
 {% endif %}
 {% endblock %}
