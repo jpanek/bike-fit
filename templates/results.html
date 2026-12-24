@@ -57,10 +57,8 @@
         <span class="check" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
       </div>
       <div class="distance">
-        <div>
-          <span class="numeral num"><span class="d-adjusted">{{ '%.1f'|format(st.adjusted.distance) }}</span><span class="d-stock">{{ '%.1f'|format(st.stock.distance) if st.stock and st.stock.distance is not none else '–' }}</span><small>mm</small></span>
-          <span class="label">from the fit</span>
-        </div>
+        <span class="gap"><span class="label">Handlebar</span>
+          <span class="d-adjusted">{{ st.adjusted.dh|gap_words }}</span><span class="d-stock">{{ st.stock.dh|gap_words if st.stock else '–' }}</span></span>
         <span class="size" title="Frame size">{{ t.size }}</span>
       </div>
       <div class="rows">

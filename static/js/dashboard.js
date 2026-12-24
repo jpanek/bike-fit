@@ -20,10 +20,8 @@
     return t;
   };
   const cls = id => "c" + (((id - 1) % COLORS) + 1);
-  const signed = v => {
-    const a = Math.abs(v), r = a < 1 ? (Math.round(a * 10) / 10) : Math.round(a);       // 0.5 stays 0.5, 4.2 becomes 4
-    return r === 0 ? "0" : (v > 0 ? "+" : "\u2212") + r;
-  };
+  const mm = v => { const a = Math.abs(v); return a < 1 ? Math.round(a * 10) / 10 : Math.round(a); };   // 0.5 stays 0.5, 4.2 becomes 4
+  const signed = v => mm(v) === 0 ? "0" : (v > 0 ? "+" : "\u2212") + mm(v);
 
   function state() {
     const mode = (document.querySelector('input[name="mode"]:checked') || {}).value || "adjusted";
@@ -102,9 +100,13 @@
     svgEl("circle", { cx: bx, cy: by, r: 15, class: "hit-c" }, g);      // bigger target than the mark
     return [bx, by];
   }
+  // Two lines: the bike, then how far its point is from the fit. Anything missing is left out.
   function tipText(id, kind, d) {
-    const s = data.setups[id - 1], f = v => (v > 0 ? "+" : v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(1);
-    return `${s.brand} ${s.name}, size ${s.size}\n${kind === "h" ? "Handlebar" : "Saddle"}: ${f(d[0])} forward, ${f(d[1])} up (mm from the fit)`;
+    const s = data.setups[id - 1] || {};
+    const way = (v, plus, minus) => `${mm(v)} mm ${mm(v) === 0 || v > 0 ? plus : minus}`;
+    const title = [[s.brand, s.name].filter(Boolean).join(" "), s.size ? `size ${s.size}` : ""].filter(Boolean).join(", ");
+    const gap = `${kind === "h" ? "Handlebar" : "Saddle"}: ${way(d[0], "forward", "back")}, ${way(d[1], "up", "down")}`;
+    return `${title || "Bike"}\n${gap}`;
   }
   const makeLayers = svg => ({ under: svgEl("g", {}, svg), over: svgEl("g", {}, svg) });
 

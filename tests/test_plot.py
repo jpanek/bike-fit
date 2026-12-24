@@ -76,5 +76,15 @@ class PlotPoints(unittest.TestCase):
         self.assertEqual((d["setups"], d["closest"]), ([], None))
 
 
+
+class GapWords(unittest.TestCase):
+    def test_words_for_the_tile(self):
+        from routes.filters import gap_words
+        self.assertEqual(gap_words([-1.2, 3.4]), "1 mm back, 3 mm up")
+        self.assertEqual(gap_words([4.6, -0.2]), "5 mm forward")
+        self.assertEqual(gap_words([0.3, -0.4]), "spot on")
+        self.assertEqual(gap_words(None), "–")
+
+
 if __name__ == "__main__":
     unittest.main()

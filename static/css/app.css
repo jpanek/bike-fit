@@ -142,17 +142,18 @@ h1, h2, h3 { margin: 0; }
 .bike:has(.tick:checked) .check { background: var(--ink); box-shadow: none; }
 .bike:has(.tick:checked) .check svg { opacity: 1; }
 
-.distance { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: .75rem 0 .5rem; }
-.distance .numeral { font-size: 2rem; display: block; }
+.distance { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: .625rem 0 .5rem; }
+.gap { font-size: .8125rem; color: var(--ink-2); line-height: 1.3; }
+.gap .label { display: block; }
 .d-stock { display: none; }
 body[data-mode="stock"] .d-stock { display: inline; }
 body[data-mode="stock"] .d-adjusted { display: none; }
 
 .rows { border-top: 1px solid var(--line); padding-top: .25rem; }
-.row-spec { padding: .35rem 0; }
+.row-spec { padding: .5rem 0; }
 .row-spec > .label, .row-spec > .value { display: inline; }
 .row-spec { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 .5rem; }
-.row-spec .value { font-weight: 500; font-size: .875rem; text-align: right; }
+.row-spec .value { font-weight: 600; font-size: 1rem; text-align: right; }
 .row-spec.is-stock .value { font-weight: 400; color: var(--ink-3); }
 .seg { order: 3; flex-basis: 100%; display: flex; gap: 3px; margin-top: .4rem; }
 .seg i { flex: 1; height: 6px; border-radius: 3px; background: #e4e5e8; }

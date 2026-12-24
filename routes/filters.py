@@ -9,7 +9,21 @@ def fmt_signed(v):
     return f"{round(v, 1) + 0.0:+.1f}"
 
 
+def gap_words(dh):
+    """How far a handlebar point is from the fit, in words: '1 mm back, 3 mm up'.
+    dh is [forward, up] in mm. Whole mm; an axis that rounds to 0 is left out."""
+    if dh is None:
+        return "–"
+    parts = []
+    for v, plus, minus in ((dh[0], "forward", "back"), (dh[1], "up", "down")):
+        n = round(abs(v))
+        if n:
+            parts.append(f"{n} mm {plus if v > 0 else minus}")
+    return ", ".join(parts) if parts else "spot on"
+
+
 def register_filters(app):
+    app.add_template_filter(gap_words, "gap_words")
     app.add_template_filter(fmt_mm, "mm")
     app.add_template_filter(fmt_signed, "signed")
 
