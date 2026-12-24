@@ -49,9 +49,11 @@ class Formula(unittest.TestCase):
         self.assertAlmostEqual(c.hy_effective_check, 672.1, delta=0.05)
         self.assertAlmostEqual(c.difference, 1.0, delta=0.05)
 
-    def test_check_skipped_for_ultimate(self):
-        c = stock_check(aeroad(model="Ultimate CFR"), Settings())
+    def test_check_skipped_for_the_2023_ultimate_only(self):
+        c = stock_check(aeroad(model="Ultimate CFR", frame="Canyon Ultimate CFR 2023"), Settings())
         self.assertIsNone(c.difference)
+        c = stock_check(aeroad(model="Ultimate CFR", frame="Canyon Ultimate CFR 2026"), Settings())
+        self.assertIsNotNone(c.difference)
 
 
 class Spacers(unittest.TestCase):

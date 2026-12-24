@@ -38,6 +38,7 @@ A factory configuration has either a cockpit or a separate stem and handlebar, n
 | Canyon Endurace CF SLX | 2026 | endurance | 7 | 20 mm |
 | Canyon Endurace CFR | 2026 | endurance | 6 | 20 mm |
 | Canyon Ultimate CFR | 2023 | race | 7 | 15 mm |
+| Canyon Ultimate CFR | 2026 | race | 7 | 20 mm (see below) |
 
 ## Adding a bike
 
@@ -62,4 +63,5 @@ What Canyon publishes on the open points:
 - **Spacers behind the effective values:** Canyon doesn't say. The "Spacer" row in each geometry table is 20 mm (15 mm for the Ultimate, 18 mm for the Endurace CF), which Juraj reads as the **maximum**: it can be reduced in 5 mm steps but not exceeded. The working assumption is that the effective values include that maximum.
 - **SP0093 seatpost offset:** Canyon's spare part page for the SP093-01 says "10 mm setback". Now in the seed files (the page names the SP093-01, which is assumed to be the same part as the SP0093). The same page says the SP093, SP106 and SP105 share one shape and can be swapped. The SP0105 setback is also 10 mm.
 - **Endurace CF SLX 2XL stack:** Canyon's live page also says 622 mm, so the database matches its source. A third-party site, [BikeInsights](https://bikeinsights.com/bike-geometries/6a03e3e8e02a09001ac8e839-2026-canyon-bicycles-endurace-cf-slx-base-2xl), lists 652 mm and 415 mm reach, which fits the effective stack. Treat 652 as likely but not from Canyon. The seed file keeps 622 mm and says so in its header.
-- **Mixed columns:** the database stores the Ultimate's Stack+ and Reach+ in the same `effective_stack_mm` and `effective_reach_mm` columns as the other models' hood-based effective values. They are not the same measure. Don't compare them across models.
+- **Ultimate CFR 2026 (product 4069):** a separate bike from the 2023 one, with the CP0048 cockpit and the SP095 seatpost (setback 15 mm, length 349, insertion 90 to 190). The page doesn't state a maximum spacer height or a model year. 20 mm is taken from the CP0048's 20 mm height adjustment, and 2026 from the image file names and the footer. Its sheet lists effective stack and reach in the same sense as the Aeroad, so the effective-stack check applies and agrees within about 1 mm from size S up. Whether the SP095 also fits the 2023 frame is unknown, so it is linked to the 2026 frame only.
+- **Mixed columns:** the database stores the 2023 Ultimate's Stack+ and Reach+ in the same `effective_stack_mm` and `effective_reach_mm` columns as the other models' hood-based effective values. They are not the same measure. Don't compare them across models.

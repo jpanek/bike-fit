@@ -116,6 +116,7 @@ This uses the seat tube lengths in the database, not the spreadsheet's.
 | Endurace CF SLX 2026 | 20 mm | 70 to 140 mm (CP0048) |
 | Endurace CFR 2026 | 20 mm | 70 to 140 mm (CP0048) |
 | Ultimate CFR 2023 | 15 mm | 80 to 120 mm (CP0018) |
+| Ultimate CFR 2026 | 20 mm (assumed from the CP0048's height adjustment) | 70 to 140 mm (CP0048) |
 
 Canyon's product page lists CP0048 lengths of 70 to 140 mm, and the database now has all of them. The database also only records the factory-fitted length for each size, so it doesn't yet say that a different length fits that frame.
 

@@ -36,8 +36,26 @@ class AgainstDatabase(unittest.TestCase):
     def test_cockpit_lengths_come_from_the_database(self):
         lengths = sorted(p.length_mm for p in find("Aeroad CFR", "M").parts)
         self.assertEqual(lengths, [70, 80, 90, 100, 110, 120, 130, 140])
-        ult = sorted(p.length_mm for p in find("Ultimate", "M").parts)
+        ult = sorted(p.length_mm for p in find("Ultimate CFR 2023", "M").parts)
         self.assertEqual(ult, [80, 90, 100, 110, 120])      # CP0018, not CP0048
+
+    def test_ultimate_2026_is_its_own_bike_with_its_own_seatpost(self):
+        old, new = find("Ultimate CFR 2023", "L"), find("Ultimate CFR 2026", "L")
+        self.assertEqual(new.stock_part.model, "CP0048 PACE T-Bar")
+        self.assertEqual(new.max_spacer_mm, 20)
+        self.assertEqual((new.seatpost.model, new.seatpost.offset_mm,
+                          new.seatpost.min_insertion_mm, new.seatpost.max_insertion_mm),
+                         ("SP095", 15, 90, 190))
+        self.assertEqual(old.seatpost.model, "SP0064")          # not linked to SP095
+
+    def test_ultimate_2026_effective_stack_check_applies_and_agrees(self):
+        # Mid sizes and up agree with effective stack minus 15.9 within a few mm;
+        # the 2023 Ultimate's Stack+ is defined differently, so it has no check.
+        for size in ("M", "L", "XL", "2XL"):
+            c = stock_check(find("Ultimate CFR 2026", size), Settings())
+            self.assertIsNotNone(c.difference)
+            self.assertLess(abs(c.difference), 3)
+        self.assertIsNone(stock_check(find("Ultimate CFR 2023", "M"), Settings()).difference)
 
     def test_estimated_flag_is_carried(self):
         self.assertTrue(find("Aeroad CFR", "M").stock_part.estimated)

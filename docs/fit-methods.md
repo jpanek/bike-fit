@@ -49,6 +49,6 @@ Hx changes by only 4 to 6 mm over the plausible range of height (25 to 55 mm) an
 
 ## Not covered
 
-- **The Ultimate CFR's Stack+ and Reach+** are defined differently from the other bikes' effective values (probably to the clamp centre). The check does not apply to it. Its angle (-9) is fitted from its own numbers and its height (43) is borrowed from the CP0048, so it is less certain.
+- **The 2023 Ultimate CFR's Stack+ and Reach+** are defined differently from the other bikes' effective values (probably to the clamp centre). The check does not apply to it. Its angle (-9) is fitted from its own numbers and its height (43) is borrowed from the CP0048, so it is less certain.
 - **A measured clamp height** on one bike would replace the estimate and settle the offset of 15.9 mm.
 - **Spacers** are assumed to be all fitted in Canyon's effective stack, at the maximum Canyon lists.

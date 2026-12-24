@@ -33,9 +33,10 @@ class Settings:
     # effective stack minus this (half of a 31.8 mm bar). An assumption, not a
     # Canyon definition. See docs/fit-methods.md.
     effective_stack_offset_mm: float = 15.9
-    # Models whose effective stack is defined differently, so the check does
-    # not apply to them (matched against the frame model name).
-    effective_check_skip_models: tuple = ("Ultimate CFR",)
+    # Frames whose effective stack is defined differently, so the check does
+    # not apply to them (matched against the frame name as shown, with its year).
+    # Only the 2023 Ultimate: its sheet gives Stack+, not effective stack.
+    effective_check_skip_frames: tuple = ("Canyon Ultimate CFR 2023",)
 
 
 DEFAULTS = Settings()

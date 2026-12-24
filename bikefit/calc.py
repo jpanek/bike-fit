@@ -457,7 +457,7 @@ def stock_check(size, settings):
                        p.length_mm, p.angle_deg, p.height_mm, sp)
     chk = diff = None
     note = ""
-    if size.model in settings.effective_check_skip_models:
+    if size.frame in settings.effective_check_skip_frames:
         note = "check does not apply (effective stack defined differently)"
     elif size.effective_stack_mm is not None:
         chk = size.effective_stack_mm - settings.effective_stack_offset_mm
