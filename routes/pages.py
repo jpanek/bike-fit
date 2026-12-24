@@ -1,6 +1,6 @@
 # File: routes/pages.py
-# Purpose: The pages: the fit form with saved fits, saving a fit, and the
-#          matching frames for a saved fit. The calculation is in bikefit/.
+# Purpose: The pages: the list of fits, the form for a new fit, and the matching
+#          frames for a saved fit. The calculation is in bikefit/.
 
 from flask import Blueprint, abort, redirect, render_template, request, url_for
 
@@ -10,43 +10,46 @@ from bikefit.db import get_connection
 from bikefit.settings import DEFAULTS
 from bikefit.store import add_fit, get_fit, list_fits, list_riders
 from routes.forms import blank_form, form_from_fit, parse_form
+from routes.presenters import matching_frames
 
 pages = Blueprint("pages", __name__)
 
 
-def group_by_frame(results):
-    """[(frame name, matching results, other results)], in database order."""
-    groups = {}
-    for r in results:
-        groups.setdefault(r.size.frame, ([], []))[0 if r.match else 1].append(r)
-    return [(frame, m, o) for frame, (m, o) in groups.items()]
+def rider_email(conn, fit):
+    return next((r.email for r in list_riders(conn) if r.name == fit.rider), None)
 
 
-def render_page(form, errors=None, fit=None, status=200):
+def render_new(form, errors=None, status=200):
     with get_connection() as conn:
         riders = list_riders(conn)
-        fits = list_fits(conn)
-        groups, n_match, estimated = None, 0, False
-        if fit is not None:
-            results = evaluate_all(load_sizes(conn), fit.fitted, DEFAULTS)
-            groups = group_by_frame(results)
-            n_match = sum(1 for r in results if r.match)
-            estimated = any(r.match and r.handlebar.best.part.estimated for r in results)
-    return render_template("index.html", form=form, errors=errors or [], riders=riders,
-                           fits=fits, fit=fit, groups=groups, n_match=n_match,
-                           estimated=estimated, settings=DEFAULTS), status
+    return render_template("new.html", form=form, errors=errors or [], riders=riders), status
 
 
 @pages.get("/")
 def home():
-    return render_page(blank_form())
+    with get_connection() as conn:
+        fits = list_fits(conn)
+    return render_template("fits.html", fits=fits)
+
+
+@pages.get("/fits/new")
+def new_fit():
+    form = blank_form()
+    source = request.args.get("source", type=int)
+    if source is not None:
+        with get_connection() as conn:
+            fit = get_fit(conn, source)
+            if fit is not None:
+                form = form_from_fit(fit, rider_email(conn, fit))
+                form["fit_date"] = blank_form()["fit_date"]
+    return render_new(form)
 
 
 @pages.post("/fits")
 def save_fit():
     form, errors, parsed = parse_form(request.form)
     if errors:
-        return render_page(form, errors, status=400)
+        return render_new(form, errors, 400)
     fit_date, fitted = parsed
     with get_connection() as conn:
         fit_id = add_fit(conn, form["rider"], fit_date, fitted,
@@ -61,5 +64,5 @@ def show_fit(fit_id):
         fit = get_fit(conn, fit_id)
         if fit is None:
             abort(404)
-        email = next((r.email for r in list_riders(conn) if r.name == fit.rider), None)
-    return render_page(form_from_fit(fit, email), fit=fit)
+        results = evaluate_all(load_sizes(conn), fit.fitted, DEFAULTS)
+    return render_template("results.html", fit=fit, frames=matching_frames(results))

@@ -32,19 +32,33 @@ class WebApp(unittest.TestCase):
         data.update(over)
         return self.client.post("/fits", data=data)
 
-    def test_home_loads(self):
-        r = self.client.get("/")
-        self.assertEqual(r.status_code, 200)
-        self.assertIn(b"GURUFIT", r.data)
+    def test_home_and_new_fit_pages_load(self):
+        for url in ("/", "/fits/new"):
+            r = self.client.get(url)
+            self.assertEqual(r.status_code, 200)
+            self.assertIn(b"GURUFIT", r.data)
 
-    def test_save_then_show_matches_with_adjustments(self):
+    def test_save_then_show_matching_frames_without_noise(self):
         r = self.post()
         self.assertEqual(r.status_code, 302)
         page = self.client.get(r.location).get_data(as_text=True)
         self.assertIn("Webtest Rider", page)
-        self.assertIn("size match", page)
-        self.assertIn("Matches are not ranked", page)
-        self.assertIn("estimated", page)
+        self.assertIn("Canyon Aeroad CFR 2026", page)       # a frame that matches
+        self.assertIn("Remove 10 mm of spacers", page)       # a change, in plain words
+        for noise in ("estimate", "Tolerance", "not ranked", "do not match"):
+            self.assertNotIn(noise, page)
+
+    def test_new_fit_can_start_from_a_saved_one(self):
+        r = self.post()
+        fit_id = r.location.rsplit("/", 1)[1]
+        page = self.client.get(f"/fits/new?source={fit_id}").get_data(as_text=True)
+        self.assertIn('value="Webtest Rider"', page)
+        self.assertIn('value="640"', page)
+
+    def test_a_fit_nothing_matches_says_so_in_one_line(self):
+        r = self.post(hx="900", hy="1200", sx="50", sy="1500")
+        page = self.client.get(r.location).get_data(as_text=True)
+        self.assertIn("No frame in the database matches this fit.", page)
 
     def test_bad_input_is_refused_and_saves_nothing(self):
         r = self.post(hx="abc", fit_date="nope")

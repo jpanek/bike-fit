@@ -1,14 +1,5 @@
-/* Gurufit colours and fonts: change them here, nowhere else. */
+/* Gurufit colour: change it here, nowhere else. */
 :root {
-  --brand: #f5b800;          /* the yellow of the logo band */
-  --brand-dark: #c89400;     /* borders, hover */
-  --brand-soft: #fff6d6;     /* light yellow backgrounds */
-  --ink: #1a1a1a;            /* text and logo black */
-  --muted: #666;
-  --line: #ddd;
-  --bg: #fff;
-  --ok: #2e7d32;
-  --error: #b3261e;
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-logo: "Arial Black", "Helvetica Neue", Arial, sans-serif;
+  --brand: #f5b800;
+  --brand-dark: #d9a000;
 }
