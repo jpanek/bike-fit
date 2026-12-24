@@ -72,7 +72,7 @@ Then open <http://127.0.0.1:8050> on this Mac, or the Wi-Fi address it prints fr
 
 The page uses Bootstrap 5, the Inter and Outfit fonts (both open source, SIL OFL) and htmx, all local copies in `static/vendor/` so it works offline. Styling is in two files: `static/css/theme.css` (colours and the page width) and `static/css/app.css` (the components). The plots on the results page are drawn by `static/js/dashboard.js`; every point and difference it draws is calculated in `bikefit/plot.py`, so there is one formula, in Python. To use the real logo, save it in `static/img/` and swap it in for the text logo in `templates/base.html`.
 
-**Page width.** One variable sets the width of the whole page (the grey shell, padding included): `--page-max` at the top of `static/css/theme.css`, now `960px`. Everything inside adapts to it (the plots redraw, the tiles reflow), so change that number and nothing else.
+**Page width.** One variable sets the width of the whole page (the grey shell, padding included): `--page-max` at the top of `static/css/theme.css`, now `1280px`. Everything inside adapts to it (the plots redraw, the tiles reflow), so change that number and nothing else.
 
 ## Where things are
 
