@@ -9,11 +9,11 @@
 import unittest
 from datetime import date
 
-from fit_calc import Fitted
-from fit_store import add_fit, add_rider, ensure_tables, get_fit, list_fits, list_riders
+from bikefit.calc import Fitted
+from bikefit.store import add_fit, add_rider, ensure_tables, get_fit, list_fits, list_riders
 
 try:
-    from database import get_connection
+    from bikefit.db import get_connection
     _c = get_connection()
     _c.close()
     HAVE_DB = True
@@ -24,7 +24,7 @@ except Exception:
 @unittest.skipUnless(HAVE_DB, "no database to test against")
 class FitStore(unittest.TestCase):
     def setUp(self):
-        from database import get_connection
+        from bikefit.db import get_connection
         self.conn = get_connection()
         ensure_tables(self.conn)
 
@@ -53,7 +53,7 @@ class FitStore(unittest.TestCase):
         self.assertEqual(a, b)
 
     def test_email_is_optional_and_can_be_set(self):
-        from fit_store import set_rider_email
+        from bikefit.store import set_rider_email
         add_rider(self.conn, "Example Rider")
         self.assertIsNone(list_riders(self.conn)[0].email if len(list_riders(self.conn)) == 1 else None)
         self.assertTrue(set_rider_email(self.conn, "Example Rider", "someone@example.invalid"))

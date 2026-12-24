@@ -1,9 +1,9 @@
-# File: fit_data.py
+# File: bikefit/data.py
 # Purpose: Read the bikes from the database into the plain objects that
-#          fit_calc.py works with. Read-only. Used by the terminal program and
+#          calc.py works with. Read-only. Used by the terminal program and
 #          reusable by a web app: load_sizes(conn) with any psycopg connection.
 
-from fit_calc import Part, Seatpost, SizeData
+from bikefit.calc import Part, Seatpost, SizeData
 
 
 def _rows(cur, sql, params=None):

@@ -1,6 +1,6 @@
 # How the bicycle H is calculated
 
-Design agreed with Juraj on 24 December 2026. **Built in `fit_calc.py` (see [fit-calculation.md](fit-calculation.md)).** Terms are in the [glossary](glossary.md). The numbers behind it are in [calculations.md](calculations.md) and [cockpit-estimates.md](cockpit-estimates.md).
+Design agreed with Juraj on 24 December 2026. **Built in `bikefit/calc.py` (see [fit-calculation.md](fit-calculation.md)).** Terms are in the [glossary](glossary.md). The numbers behind it are in [calculations.md](calculations.md) and [cockpit-estimates.md](cockpit-estimates.md).
 
 ## Decision
 

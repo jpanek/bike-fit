@@ -1,4 +1,4 @@
-# File: database.py
+# File: bikefit/db.py
 # Purpose: Connect to the PostgreSQL database.
 
 import os

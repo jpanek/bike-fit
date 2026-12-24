@@ -1,18 +1,21 @@
-# File: init_db.py
-# Purpose: Create the database tables from schema.sql and schema_fits.sql.
+# File: scripts/init_db.py
+# Purpose: Create the database tables from sql/schema.sql and sql/schema_fits.sql.
 #
-#   python init_db.py          Create the tables. Stops if any already exist.
-#   python init_db.py --reset  Delete ALL tables and data, then recreate them.
+#   python scripts/init_db.py          Create the tables. Stops if any already exist.
+#   python scripts/init_db.py --reset  Delete ALL tables and data, then recreate them.
 #                              Asks you to type the database name first.
 
 import argparse
 import sys
 from pathlib import Path
 
-from database import get_connection
+# Make the project root importable, so "bikefit" is found when this file is run directly.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-SCHEMA_FILE = Path(__file__).with_name("schema.sql")
-FITS_SCHEMA_FILE = Path(__file__).with_name("schema_fits.sql")   # riders and fits
+from bikefit.db import get_connection
+
+SCHEMA_FILE = Path(__file__).resolve().parents[1] / "sql" / "schema.sql"
+FITS_SCHEMA_FILE = Path(__file__).resolve().parents[1] / "sql" / "schema_fits.sql"   # riders and fits
 
 
 def main():
@@ -34,7 +37,7 @@ def main():
         if tables and not args.reset:
             sys.exit(
                 f"Nothing changed: the database already has tables ({', '.join(tables)}).\n"
-                "To delete everything and start again, run: python init_db.py --reset"
+                "To delete everything and start again, run: python scripts/init_db.py --reset"
             )
 
         if tables:

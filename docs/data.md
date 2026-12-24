@@ -1,6 +1,6 @@
 # Data
 
-`schema.sql` is the reference for every column. This page explains the ideas behind it.
+`sql/schema.sql` is the reference for every column. This page explains the ideas behind it.
 
 ## How it is organised
 

@@ -1,9 +1,9 @@
--- File: schema_fits.sql
+-- File: sql/schema_fits.sql
 -- Purpose: Tables for riders and their bike fits (fitted H, S).
 --
 -- Safe to run on a database that already has tables: it only creates what is
--- missing and never drops or changes anything. init_db.py runs it after
--- schema.sql; fit_store.ensure_tables() runs it again on demand, so an
+-- missing and never drops or changes anything. scripts/init_db.py runs it after
+-- sql/schema.sql; fit_store.ensure_tables() runs it again on demand, so an
 -- existing database gets the tables without a reset.
 --
 -- Real rider data (names, measurements) lives only in these tables. It is

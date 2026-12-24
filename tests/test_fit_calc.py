@@ -5,9 +5,9 @@
 import math
 import unittest
 
-from fit_calc import (Fitted, Part, Seatpost, SizeData, bicycle_h, evaluate,
+from bikefit.calc import (Fitted, Part, Seatpost, SizeData, bicycle_h, evaluate,
                       spacer_options, check_saddle, stock_check, adjustments_for)
-from fit_settings import Settings
+from bikefit.settings import Settings
 
 COCKPIT = lambda L: Part("CP0048 PACE T-Bar", L, -13.0, 43.0, "cockpit", True)
 

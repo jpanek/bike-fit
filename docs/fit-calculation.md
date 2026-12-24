@@ -1,6 +1,6 @@
 # Running the fit calculation
 
-`fit_match.py` is the first version of the calculation: a terminal program, no web page. You give it the fitted H, S from a bike fit. It says which bike models and sizes in the database **match** and which are **out of match**, and for each match the cockpit or stem length, spacers, seatpost insertion and saddle move. It only reads the database. It does not rank the matches.
+`scripts/fit_match.py` is the first version of the calculation: a terminal program, no web page. You give it the fitted H, S from a bike fit. It says which bike models and sizes in the database **match** and which are **out of match**, and for each match the cockpit or stem length, spacers, seatpost insertion and saddle move. It only reads the database. It does not rank the matches.
 
 Terms are in the [glossary](glossary.md), the formula in [fit-methods.md](fit-methods.md), the rules in [calculations.md](calculations.md).
 
@@ -10,12 +10,12 @@ From the project folder, with the database running and the bikes loaded (README,
 
 ```sh
 source venv/bin/activate
-python fits.py setup                     # once: creates the riders and fits tables if missing
-python fits.py add --rider "NAME" --date 2030-01-31 --hx 500 --hy 640 --sx 230 --sy 720   # made-up numbers
-python fits.py list
-python fit_match.py --fit 1              # use a saved fit
-python fit_match.py --hx 500 --hy 640 --sx 230 --sy 720   # or give the numbers directly
-python fit_match.py --check-stock        # effective-stack check, no fit needed
+python scripts/fits.py setup                     # once: creates the riders and fits tables if missing
+python scripts/fits.py add --rider "NAME" --date 2030-01-31 --hx 500 --hy 640 --sx 230 --sy 720   # made-up numbers
+python scripts/fits.py list
+python scripts/fit_match.py --fit 1              # use a saved fit
+python scripts/fit_match.py --hx 500 --hy 640 --sx 230 --sy 720   # or give the numbers directly
+python scripts/fit_match.py --check-stock        # effective-stack check, no fit needed
 python -m unittest discover -s tests -t .
 ```
 
@@ -51,7 +51,7 @@ An out-of-match size says why: bar too low or too high, reach too short or too l
 
 ## Settings
 
-All limits are in `fit_settings.py` and nowhere else: tolerance (10 mm per axis), stem range (70 to 140 mm), spacer step (5 mm), default maximum spacer (35 mm), saddle rail range (15 mm), the effective-stack offset (15.9 mm) and the models the check doesn't apply to. A flag overrides one for a single run, for example `--tolerance 15`.
+All limits are in `bikefit/settings.py` and nowhere else: tolerance (10 mm per axis), stem range (70 to 140 mm), spacer step (5 mm), default maximum spacer (35 mm), saddle rail range (15 mm), the effective-stack offset (15.9 mm) and the models the check doesn't apply to. A flag overrides one for a single run, for example `--tolerance 15`.
 
 ## Estimates
 
@@ -65,18 +65,18 @@ The rule "Hy more than 70 mm above the stack is out, or below stack plus stem he
 
 | File | What it does |
 | --- | --- |
-| `fit_match.py` | The terminal program: flags, printing. Nothing else |
-| `fit_data.py` | Reads the bikes from the database into plain objects (`load_sizes(conn)`) |
-| `fit_calc.py` | The calculation. No database, no printing |
-| `fit_settings.py` | Tolerance and limits |
-| `fit_store.py` | Saves and reads riders and fits (`add_fit`, `list_fits`, `get_fit`); reusable by a web app |
-| `fits.py` | Terminal tool on top of `fit_store.py`: `add`, `list`, `show`, `setup` |
-| `schema_fits.sql` | The `riders` and `fits` tables. Safe to run on a database that already has tables |
+| `scripts/fit_match.py` | The terminal program: flags, printing. Nothing else |
+| `bikefit/data.py` | Reads the bikes from the database into plain objects (`load_sizes(conn)`) |
+| `bikefit/calc.py` | The calculation. No database, no printing |
+| `bikefit/settings.py` | Tolerance and limits |
+| `bikefit/store.py` | Saves and reads riders and fits (`add_fit`, `list_fits`, `get_fit`); reusable by a web app |
+| `scripts/fits.py` | Terminal tool on top of `bikefit/store.py`: `add`, `list`, `show`, `setup` |
+| `sql/schema_fits.sql` | The `riders` and `fits` tables. Safe to run on a database that already has tables |
 | `tests/` | Tests: `test_fit_calc.py` needs no database, `test_fit_match_db.py` needs a loaded one (read-only) |
 
 ## Functions for the web app (the agreed interface)
 
-The web app imports these and nothing from the terminal files (`fit_match.py`, `fits.py`). Every function takes plain values and returns the plain objects shown. Functions that use the database take an open psycopg connection first and never commit; the caller does (`with get_connection() as conn:`).
+The web app imports these and nothing from the terminal files (`scripts/fit_match.py`, `scripts/fits.py`). Every function takes plain values and returns the plain objects shown. Functions that use the database take an open psycopg connection first and never commit; the caller does (`with get_connection() as conn:`).
 
 | Job | Function | Returns |
 | --- | --- | --- |
@@ -111,4 +111,4 @@ results = evaluate_all(sizes, fitted, DEFAULTS)
 payload = [result_to_dict(r) for r in results]     # plain dicts, ready for jsonify
 ```
 
-`fit_calc.py` takes plain values and returns plain dataclasses; `result_to_dict` turns them into JSON-friendly dicts. Only `fit_match.py` prints. No web app exists yet.
+`bikefit/calc.py` takes plain values and returns plain dataclasses; `result_to_dict` turns them into JSON-friendly dicts. Only `scripts/fit_match.py` prints. No web app exists yet.

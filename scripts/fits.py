@@ -1,23 +1,27 @@
-# File: fits.py
+# File: scripts/fits.py
 # Purpose: Terminal tool to save, list and show riders' fits (fitted H, S) in
 #          the database. Real rider data is only ever stored in the database.
 #
-#   python fits.py add --rider "NAME" --date 2026-01-31 --hx 500 --hy 640 --sx 230 --sy 720
+#   python scripts/fits.py add --rider "NAME" --date 2026-01-31 --hx 500 --hy 640 --sx 230 --sy 720
 #                      [--label TEXT] [--note TEXT] [--detail saddle_height=800 ...]
 #   (add also takes --email ADDRESS for a new rider)
-#   python fits.py set-email --rider "NAME" ADDRESS     (empty "" clears it)
-#   python fits.py list [--rider "NAME"]
-#   python fits.py show ID
-#   python fits.py setup        (create the tables; the other commands do it too)
+#   python scripts/fits.py set-email --rider "NAME" ADDRESS     (empty "" clears it)
+#   python scripts/fits.py list [--rider "NAME"]
+#   python scripts/fits.py show ID
+#   python scripts/fits.py setup        (create the tables; the other commands do it too)
 #
-# Then use a saved fit with:  python fit_match.py --fit ID
+# Then use a saved fit with:  python scripts/fit_match.py --fit ID
 
 import argparse
 import sys
+from pathlib import Path
 from datetime import date
 
-from fit_calc import Fitted
-from fit_store import add_fit, ensure_tables, get_fit, list_fits, set_rider_email
+# Make the project root importable, so "bikefit" is found when this file is run directly.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from bikefit.calc import Fitted
+from bikefit.store import add_fit, ensure_tables, get_fit, list_fits, set_rider_email
 
 
 def parse_details(items):
@@ -68,7 +72,7 @@ def main(argv=None):
     sub.add_parser("setup", help="create the riders and fits tables if missing")
     args = ap.parse_args(argv)
 
-    from database import get_connection
+    from bikefit.db import get_connection
     with get_connection() as conn:
         ensure_tables(conn)
         if args.cmd == "setup":
@@ -81,7 +85,7 @@ def main(argv=None):
             fid = add_fit(conn, args.rider, d, Fitted(args.hx, args.hy, args.sx, args.sy),
                           label=args.label, notes=args.note,
                           details=parse_details(args.detail), rider_email=args.email)
-            print(f"Saved fit {fid}. Use it with: python fit_match.py --fit {fid}")
+            print(f"Saved fit {fid}. Use it with: python scripts/fit_match.py --fit {fid}")
         elif args.cmd == "set-email":
             if not set_rider_email(conn, args.rider, args.email):
                 sys.exit(f"No rider called '{args.rider}'.")

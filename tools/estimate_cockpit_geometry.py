@@ -20,7 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from database import get_connection
+from bikefit.db import get_connection
 
 QUERY = """
 SELECT fs.size, fs.stack_mm, fs.reach_mm, fs.head_tube_angle_deg,

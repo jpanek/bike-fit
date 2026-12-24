@@ -1,4 +1,4 @@
-# File: fit_store.py
+# File: bikefit/store.py
 # Purpose: Save, list and read riders and their fits (fitted H, S) in the
 #          database. Plain functions that take an open psycopg connection and
 #          return plain objects, so a web app can use them as they are.
@@ -10,9 +10,9 @@ from datetime import date
 from pathlib import Path
 from typing import Optional
 
-from fit_calc import Fitted
+from bikefit.calc import Fitted
 
-SCHEMA_FILE = Path(__file__).with_name("schema_fits.sql")
+SCHEMA_FILE = Path(__file__).resolve().parents[1] / "sql" / "schema_fits.sql"
 
 
 @dataclass(frozen=True)

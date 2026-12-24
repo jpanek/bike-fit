@@ -6,12 +6,12 @@
 
 import unittest
 
-from fit_calc import Fitted, bicycle_h, evaluate, stock_check
-from fit_settings import Settings
+from bikefit.calc import Fitted, bicycle_h, evaluate, stock_check
+from bikefit.settings import Settings
 
 try:
-    from database import get_connection
-    from fit_data import load_sizes
+    from bikefit.db import get_connection
+    from bikefit.data import load_sizes
     with get_connection() as _c:
         SIZES = load_sizes(_c)
 except Exception:          # no database, or not loaded
@@ -73,7 +73,7 @@ class AgainstDatabase(unittest.TestCase):
         # big setback and mark it compatible with the Ultimate CFR, then ask for
         # a saddle position the stock post's rails can't reach.
         import math
-        from database import get_connection
+        from bikefit.db import get_connection
         base = find("Ultimate", "M")
         sta = math.radians(base.seat_tube_angle_deg)
         sy = 700.0

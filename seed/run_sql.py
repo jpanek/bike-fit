@@ -5,13 +5,13 @@ import argparse
 import sys
 from pathlib import Path
 
-# Add project root so we can import database.py
+# Add project root so we can import bikefit/db.py
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 SEED_DIR = Path(__file__).resolve().parent
 
 sys.path.insert(0, str(PROJECT_DIR))
 
-from database import get_connection
+from bikefit.db import get_connection
 
 
 def main():

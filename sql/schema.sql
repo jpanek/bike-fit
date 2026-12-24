@@ -1,8 +1,8 @@
--- File: schema.sql
+-- File: sql/schema.sql
 -- Purpose: Create the Bike Fit product catalogue and compatibility database.
 --
 -- This script only creates tables. It never drops anything, and it fails if the
--- tables already exist. To wipe and rebuild, use `python init_db.py --reset`.
+-- tables already exist. To wipe and rebuild, use `python scripts/init_db.py --reset`.
 --
 -- Design notes:
 --   * Component categories have separate tables (stems, handlebars, cockpits, seatposts).

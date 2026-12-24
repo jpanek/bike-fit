@@ -2,7 +2,7 @@
 
 An assistant for bike fitting. You give it the position measured in a bike fit, and it tells you which road bikes, in which sizes, can reproduce that position and what has to be adjusted on each one.
 
-**Status: early.** The bike database works and a terminal fit calculation exists (`python fit_match.py`). There is no web interface yet.
+**Status: early.** The bike database works and a terminal fit calculation exists (`python scripts/fit_match.py`). There is no web interface yet.
 
 - [Purpose and scope](docs/purpose-and-scope.md): what the app is for, what the first version does, and what waits.
 - [Calculations](docs/calculations.md): the formulas, reference points, adjustment limits, and what isn't settled.
@@ -41,7 +41,7 @@ You need Docker and Python 3. Run everything from the project folder.
 3. Create the tables and load the bikes:
 
    ```sh
-   python init_db.py
+   python scripts/init_db.py
    for f in seed/seed_canyon_*.sql; do python seed/run_sql.py "$f"; done
    python seed/run_sql.py seed/seed_estimated_cockpit_geometry.sql
    ```
@@ -52,26 +52,26 @@ The bike files can be loaded again at any time. They update what is there instea
 
 ## Starting over
 
-`python init_db.py` only creates tables. If tables already exist, it stops and changes nothing.
+`python scripts/init_db.py` only creates tables. If tables already exist, it stops and changes nothing.
 
-`python init_db.py --reset` **deletes all tables and data, including every saved rider and fit**, then recreates the tables. It asks you to type the database name first. Load the bikes again afterwards. Anything you added by hand and didn't put in a seed file is lost.
+`python scripts/init_db.py --reset` **deletes all tables and data, including every saved rider and fit**, then recreates the tables. It asks you to type the database name first. Load the bikes again afterwards. Anything you added by hand and didn't put in a seed file is lost.
 
-If your database already has tables, add the rider and fit tables with `python fits.py setup`. It changes nothing that exists.
+If your database already has tables, add the rider and fit tables with `python scripts/fits.py setup`. It changes nothing that exists.
 
-A database created before `width_min_mm`, `width_max_mm` and `max_insertion_mm` were added to `schema.sql` may lack those columns. If loading a bike fails with "column does not exist", reset the database or add the columns by hand.
+A database created before `width_min_mm`, `width_max_mm` and `max_insertion_mm` were added to `sql/schema.sql` may lack those columns. If loading a bike fails with "column does not exist", reset the database or add the columns by hand.
 
 ## Files
 
 | File | What it does |
 | --- | --- |
 | `docker-compose.yml` | Runs PostgreSQL 17 on port 5433 |
-| `database.py` | Opens the database connection using `.env` |
-| `schema.sql` | Defines the tables |
-| `init_db.py` | Creates the tables, or resets the database with `--reset` |
+| `bikefit/db.py` | Opens the database connection using `.env` |
+| `sql/schema.sql` | Defines the tables |
+| `scripts/init_db.py` | Creates the tables, or resets the database with `--reset` |
 | `seed/run_sql.py` | Runs one SQL file against the database |
 | `seed/seed_canyon_*.sql` | One file per bike model (manufacturer data) |
 | `seed/seed_estimated_cockpit_geometry.sql` | Estimated cockpit angle and height, marked as estimates. Run after the bike files |
-| `fit_match.py` | Terminal program: which bikes and sizes match a fit |
-| `fit_calc.py`, `fit_data.py`, `fit_settings.py` | The calculation, reading the bikes, and the tolerance and limits |
-| `fits.py`, `fit_store.py`, `schema_fits.sql` | Save and list riders and their fits in the database |
+| `scripts/fit_match.py` | Terminal program: which bikes and sizes match a fit |
+| `bikefit/calc.py`, `bikefit/data.py`, `bikefit/settings.py` | The calculation, reading the bikes, and the tolerance and limits |
+| `scripts/fits.py`, `bikefit/store.py`, `sql/schema_fits.sql` | Save and list riders and their fits in the database |
 | `tools/estimate_cockpit_geometry.py` | Fits the cockpit angle and height from the database. Read-only |

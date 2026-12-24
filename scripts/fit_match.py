@@ -1,23 +1,27 @@
-# File: fit_match.py
+# File: scripts/fit_match.py
 # Purpose: Terminal program. Give it the fitted H, S from a bike fit; it says
 #          which bikes and sizes in the database match, and with what setup.
 #          It only reads the database, never writes.
 #
-#   python fit_match.py --hx 500 --hy 640 --sx 230 --sy 720
-#   python fit_match.py --fit 3                 (a fit saved with fits.py; see fits.py list)
-#   python fit_match.py --fit 3 --tolerance 15
-#   python fit_match.py --check-stock            (effective-stack check, no fit needed)
+#   python scripts/fit_match.py --hx 500 --hy 640 --sx 230 --sy 720
+#   python scripts/fit_match.py --fit 3                 (a fit saved with scripts/fits.py; see scripts/fits.py list)
+#   python scripts/fit_match.py --fit 3 --tolerance 15
+#   python scripts/fit_match.py --check-stock            (effective-stack check, no fit needed)
 #
 # Match or out of match only; matching bikes are not ranked. Limits and the
-# tolerance are in fit_settings.py.
+# tolerance are in bikefit/settings.py.
 
 import argparse
 import sys
+from pathlib import Path
 from dataclasses import replace
 
-from fit_calc import Fitted, evaluate_all, stock_check
-from fit_data import load_sizes
-from fit_settings import DEFAULTS
+# Make the project root importable, so "bikefit" is found when this file is run directly.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from bikefit.calc import Fitted, evaluate_all, stock_check
+from bikefit.data import load_sizes
+from bikefit.settings import DEFAULTS
 
 # -----------------------------------------------------------------------------
 # Output
@@ -115,7 +119,7 @@ def print_stock_check(sizes, settings):
 def main(argv=None):
     ap = argparse.ArgumentParser(
         description="Find which bikes and sizes match a bike fit. Read-only.")
-    ap.add_argument("--fit", type=int, metavar="ID", help="use a fit saved in the database (python fits.py list)")
+    ap.add_argument("--fit", type=int, metavar="ID", help="use a fit saved in the database (python scripts/fits.py list)")
     ap.add_argument("--hx", type=float, help="fitted Hx (mm)")
     ap.add_argument("--hy", type=float, help="fitted Hy (mm)")
     ap.add_argument("--sx", type=float, help="fitted Sx (mm, positive behind the bottom bracket)")
@@ -138,7 +142,7 @@ def main(argv=None):
         default_max_spacer_mm=args.default_max_spacer,
         saddle_rail_range_mm=args.rail_range)
 
-    from database import get_connection
+    from bikefit.db import get_connection
     with get_connection() as conn:
         sizes = load_sizes(conn)
     if not sizes:
@@ -150,11 +154,11 @@ def main(argv=None):
 
     record = None
     if args.fit is not None:
-        from fit_store import get_fit
+        from bikefit.store import get_fit
         with get_connection() as conn:
             record = get_fit(conn, args.fit)
         if record is None:
-            sys.exit(f"No fit with id {args.fit}. See: python fits.py list")
+            sys.exit(f"No fit with id {args.fit}. See: python scripts/fits.py list")
         fitted = record.fitted
     elif None not in (args.hx, args.hy, args.sx, args.sy):
         fitted = Fitted(args.hx, args.hy, args.sx, args.sy)

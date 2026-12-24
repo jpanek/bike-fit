@@ -1,4 +1,4 @@
-# File: fit_calc.py
+# File: bikefit/calc.py
 # Purpose: The fit calculation itself. No database, no printing: plain data in,
 #          plain results out, so it can be tested without a database.
 #
@@ -11,7 +11,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Optional
 
-from fit_settings import Settings
+from bikefit.settings import Settings
 
 
 # -----------------------------------------------------------------------------

@@ -1,10 +1,10 @@
-# File: fit_settings.py
+# File: bikefit/settings.py
 # Purpose: The limits and tolerances of the fit calculation, in one place.
 #
 # Nothing here is manufacturer data. These are Juraj's working rules and they
 # are expected to change, so no other file may repeat these numbers. Change a
-# value here, or override it for one run with the flags of fit_match.py
-# (for example: python fit_match.py --fit 3 --tolerance 15).
+# value here, or override it for one run with the flags of scripts/fit_match.py
+# (for example: python scripts/fit_match.py --fit 3 --tolerance 15).
 
 from dataclasses import dataclass
 

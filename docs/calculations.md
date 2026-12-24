@@ -80,7 +80,7 @@ A bike is **out of match** if any of these is true:
 2. **No allowed spacer stack gets close enough.** Spacers start at the manufacturer's maximum and come off in 5 mm steps, so a maximum that isn't a multiple of 5 gives stacks such as 18, 13, 8 and 3 mm. The maximum is 35 mm if the manufacturer doesn't give one. Whether 0 mm is also allowed when the maximum is 18 mm is open.
 3. **The saddle height can't be reached.** The seatpost extension must stay inside the seatpost's insertion limits (see above).
 
-"Close enough" is the gap to the fitted Hx and Hy after trying every allowed length and spacer. The tolerance starts at **10 mm on each axis**, which Juraj chose on 24 December 2026. It is a **setting, not a fixed number in the code**, because it may change later. It belongs in application settings together with the other limits: the 35 mm default for spacers, the 5 mm spacer step, the 15 mm saddle movement and the 70 to 140 mm stem range. `schema.sql` already says these defaults live in the application's configuration. A band between 10 and 20 mm could be shown as "near".
+"Close enough" is the gap to the fitted Hx and Hy after trying every allowed length and spacer. The tolerance starts at **10 mm on each axis**, which Juraj chose on 24 December 2026. It is a **setting, not a fixed number in the code**, because it may change later. It belongs in application settings together with the other limits: the 35 mm default for spacers, the 5 mm spacer step, the 15 mm saddle movement and the 70 to 140 mm stem range. `sql/schema.sql` already says these defaults live in the application's configuration. A band between 10 and 20 mm could be shown as "near".
 
 ### Why not a fixed 70 mm on Hy
 
@@ -147,7 +147,7 @@ The Endurace CF uses ST0035 stems, and Canyon doesn't publish the clamp height. 
 
 See also the next section, which gives a figure from Canyon's own numbers.
 
-The spreadsheet uses a stem height of 40 mm in full. `schema.sql` has a provisional factor of 0.5, which would make it 20 mm. The evidence points both ways:
+The spreadsheet uses a stem height of 40 mm in full. `sql/schema.sql` has a provisional factor of 0.5, which would make it 20 mm. The evidence points both ways:
 
 - **Guru's own recommendations fit about 25 mm.** One sample report recommends two Canyon bikes with stem, spacers, stack and reach. With the head tube angles from our database, the formulas land on the target Hy at about 28 mm for one and 23 mm for the other. Guru appears to work in 5 mm spacer steps, so this is approximate.
 - **A hand-measured bike may fit 40 mm.** A private sheet lists Hx and Hy for a hand-measured bike. The spreadsheet gives numbers within 1 mm of them for an Aeroad XL with a 130 mm cockpit and no spacers. This counts only if it is the same bike, and if the bar was measured to its centre. If it was measured to the top, the result is closer to 25 mm.
