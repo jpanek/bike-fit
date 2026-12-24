@@ -18,8 +18,9 @@
 -- NOT PUBLISHED, left empty so the default rules apply (see docs/assumptions.md):
 --   stem angle (-6 degrees), stem clamp height (40 mm) and headset cover (10 mm), spacer maximum
 --   and spacers as shipped (30 mm).
--- NOT PUBLISHED and NO default exists, so the bike stays out of the matches ("Needs measuring"
---   on the Assumptions page): the seatpost setback and its minimum insertion.
+--   seatpost setback (0 mm, any post) and minimum insertion (80 mm): the post is a normal round
+--   27.2 mm post, marked "shape": "round" so the insertion default may apply. A seat mast or a
+--   post of its own shape would not get it and would be listed under "Needs measuring".
 --
 -- Safe to rerun: rows are updated in place. A value changed on the Assumptions page
 -- (manufacturer_specs->'user_values') is never overwritten.
@@ -79,16 +80,23 @@ FROM brands b CROSS JOIN (VALUES (70.0), (80.0), (90.0), (100.0), (110.0)) AS v(
 WHERE b.name = 'Van Rysel'
   AND NOT EXISTS (SELECT 1 FROM stems s WHERE s.brand_id = b.id AND s.model = 'Van Rysel stem' AND s.length_mm = v.length_mm);
 
--- Seatposts: VR carbon, 27.2 mm, 300 / 350 / 400 mm long. Setback and minimum insertion are not
--- published and no default exists: listed on the Assumptions page as "Needs measuring".
+-- Seatposts: VR carbon, round, 27.2 mm, 300 / 350 / 400 mm long. Setback and minimum insertion are
+-- not published and stay empty, so the default rules apply.
 INSERT INTO seatposts (brand_id, model, length_mm, diameter_mm, source_url, last_verified_at, verified, manufacturer_specs)
 SELECT b.id, 'VR Carbon seatpost 27.2', v.length_mm, 27.2,
        'https://www.decathlon.ie/p/357073-1853579-carbon-road-bike-sram-rival-axs-e1-2x12v-edr-cf-black.html',
        NOW(), FALSE,
-       '{"needs_measuring": ["offset_mm", "min_insertion_mm"], "note": "Setback and minimum insertion not published; max insertion is taken as the minimum plus 100 mm once measured."}'::jsonb
+       '{"shape": "round", "note": "Setback and minimum insertion not published: the default rules apply."}'::jsonb
 FROM brands b CROSS JOIN (VALUES (300.0), (350.0), (400.0)) AS v(length_mm)
 WHERE b.name = 'Van Rysel'
   AND NOT EXISTS (SELECT 1 FROM seatposts s WHERE s.brand_id = b.id AND s.model = 'VR Carbon seatpost 27.2' AND s.length_mm = v.length_mm);
+
+-- A database that already has the posts from the first version of this seed: they are round and no
+-- longer need measuring (a real value, once known, goes in the empty columns and wins over the defaults).
+UPDATE seatposts sp SET manufacturer_specs =
+    (sp.manufacturer_specs - 'needs_measuring') || '{"shape": "round", "note": "Setback and minimum insertion not published: the default rules apply."}'::jsonb
+FROM brands b
+WHERE sp.brand_id = b.id AND b.name = 'Van Rysel' AND sp.model = 'VR Carbon seatpost 27.2';
 
 -- Factory stem and seatpost per size.
 INSERT INTO factory_configurations (frame_size_id, configuration_name, configuration_code, stem_id, seatpost_id,

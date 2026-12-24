@@ -107,7 +107,7 @@ docs/ tests/
 | `seed/run_sql.py` | Runs one SQL file against the database |
 | `seed/seed_canyon_*.sql` | One file per bike model (manufacturer data) |
 | `seed/seed_trek_madone_sl_gen8_2025.sql` | Trek Madone SL Gen 8 (2025), stems and seat mast caps |
-| `seed/seed_van_rysel_edr_cf_2026.sql` | Van Rysel EDR CF (2026), stems and carbon seatposts; seatpost setback and insertion left empty (needs measuring) |
+| `seed/seed_van_rysel_edr_cf_2026.sql` | Van Rysel EDR CF (2026), stems and carbon seatposts; seatpost setback and insertion left empty (defaults apply) |
 | `seed/seed_assumption_marks.sql` | Marks the assumed and doubted Canyon numbers. Run after the bike files |
 | `seed/seed_estimated_cockpit_geometry.sql` | Estimated cockpit angle and height, marked as estimates. Run after the bike files |
 | `scripts/fit_match.py` | Terminal program: which bikes and sizes match a fit |

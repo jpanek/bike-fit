@@ -12,12 +12,14 @@ Juraj's rules, 24 December 2026, at the top of the page. They only apply where a
 | Stem or cockpit angle missing | -6 degrees | Any stem or one-piece cockpit |
 | Stem clamp height missing | 40 mm (20 mm to the middle) | **Separate stems only** |
 | Headset cover height missing | 10 mm | **Separate stems only** |
+| Seatpost setback missing | 0 mm (Juraj: "if we cannot find a seatpost setback, we assume zero") | Any seatpost |
+| Seatpost minimum insertion missing | 80 mm; the most is then 100 mm more, as on the Canyon posts | **Normal round seatposts only**, marked `"shape": "round"` in the seatpost's `manufacturer_specs`. Based on the Canyon posts in the database and typical carbon posts. |
 
 The last two together give 30 mm from the top of the frame to the middle of the stem. Sources for them: ENVE stems are 39 to 44 mm tall across eight stems, with their road stem at 41, and the Zipp Service Course is 41 mm, so a 40 mm clamp is right within a millimetre or two. Headset covers vary more: low ones are about 5 to 9 mm, and FSA also sells 10 and 15 mm ones. That was a quick look at a few brands, not a survey, so the 30 mm is usually within about 5 to 8 mm of the real bike.
 
 A **one-piece cockpit with no known height gets no default.** Bikes with it stay out of the matches, and the cockpit shows on the page under "Needs measuring" until a value is entered. In the database the field is left empty for such bikes, and the defaults are applied in `bikefit/` (`spacer_limits` and `resolve_part` in `calc.py`, `load_sizes` in `data.py`), so a real value added later replaces the default by itself. The values in use are in the `rule_defaults` table (`sql/migrate_defaults.sql`).
 
-**Seatpost data has no default.** If a seatpost's setback or minimum insertion is not published, bikes with it stay out of the matches (the saddle check says "needs measuring") and the two values are listed under "Needs measuring" on the page. Once entered, the most insertion is taken as the minimum plus 100 mm, as on the Canyon posts. The Van Rysel EDR CF 2026 is the example: its stems and geometry are published, its VR carbon seatpost's setback and minimum insertion are not.
+**A seatpost of its own shape, or a seat mast, gets no insertion default.** If its minimum insertion is not published, bikes with it stay out of the matches (the saddle check says "needs measuring") and the seatpost is listed under "Needs measuring" on the page (mark it in its seed with `"needs_measuring": ["offset_mm", "min_insertion_mm"]` and leave it without `"shape": "round"`). Once entered, the most insertion is taken as the minimum plus 100 mm. The Van Rysel EDR CF 2026 is the example of a bike that uses the defaults: its VR carbon seatpost is a normal round 27.2 mm post, so it takes the setback and insertion defaults.
 
 Bikes already in the database keep their own values, for example the Madone's 20 mm (clamp 40 mm and cover 0 mm, Juraj's assumption).
 

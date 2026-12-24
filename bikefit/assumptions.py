@@ -77,6 +77,18 @@ FIELDS.update({
         off="Unknown. Carbon posts are usually marked 60 to 110 mm.",
         measure="Read the minimum insertion line printed on the post, and measure from the bottom end to it."),
 })
+FIELDS.update({
+    "default_seatpost_setback_mm": dict(
+        label="Seatpost setback missing", unit="mm", lo=0, hi=40, step=1,
+        plain="Used for any seatpost whose setback cannot be found.",
+        off="Common posts are 0, 15 or 25 mm; each 10 mm moves the saddle about 10 mm.",
+        measure="Measure from the centre line of the shaft to the centre of the saddle clamp, on the post itself."),
+    "default_seatpost_min_insertion_mm": dict(
+        label="Seatpost minimum insertion missing", unit="mm", lo=30, hi=200, step=1,
+        plain="Used for a normal round seatpost whose minimum insertion is not published; the most is taken as 100 mm more. Never for a seat mast or a post of its own shape.",
+        off="Carbon posts are usually marked 60 to 110 mm.",
+        measure="Read the minimum insertion line printed on the post, and measure from the bottom end to it."),
+})
 TABLES = {"stems": "stem", "cockpits": "cockpit", "frame_sizes": "size", "seatposts": "seatpost"}
 
 
@@ -109,7 +121,8 @@ class Item:
         return FIELDS[self.field]
 
 
-DEFAULT_KEYS = {"spacer_mm": "spacers", "stem_angle_deg": "angle", "stem_clamp_mm": "height", "headset_cover_mm": "height"}
+DEFAULT_KEYS = {"spacer_mm": "spacers", "stem_angle_deg": "angle", "stem_clamp_mm": "height", "headset_cover_mm": "height",
+                "seatpost_setback_mm": "setback", "seatpost_min_insertion_mm": "insertion"}
 
 
 def _status(user):
@@ -234,13 +247,14 @@ def load_items(conn):
                                   "Not published, and there is no default for it, so bikes with this seatpost stay out of the matches until it is measured.",
                                   FIELDS[fld]["measure"], None, affects, needs_measuring=value is None))
         # The default rules for missing data, and which bikes use them today.
-        used = {"spacers": set(), "angle": set(), "height": set()}
+        used = {"spacers": set(), "angle": set(), "height": set(), "setback": set(), "insertion": set()}
         for sz in load_sizes(conn):
             for tag in sz.defaults_used:
                 used[tag].add(sz.frame)
         cur.execute("SELECT key, value, original, status, note, changed_at, basis FROM rule_defaults ORDER BY key")
         by_key = {r[0]: r for r in cur.fetchall()}
-        for key in ("spacer_mm", "stem_angle_deg", "stem_clamp_mm", "headset_cover_mm"):
+        for key in ("spacer_mm", "stem_angle_deg", "stem_clamp_mm", "headset_cover_mm",
+                    "seatpost_setback_mm", "seatpost_min_insertion_mm"):
             if key not in by_key:
                 continue
             _, value, original, status, note, changed_at, basis = by_key[key]

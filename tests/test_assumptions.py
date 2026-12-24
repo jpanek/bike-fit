@@ -189,12 +189,13 @@ class DefaultRules(unittest.TestCase):
         with self.get_connection() as conn:
             return {i.key: i for i in A.load_items(conn)}
 
-    def test_the_four_defaults_are_listed_first_with_the_bikes_using_them(self):
+    def test_the_defaults_are_listed_first_with_the_bikes_using_them(self):
         its = self.items()
         d = [i for i in its.values() if i.group == "defaults"]
         self.assertEqual([(i.field, i.current) for i in d], [
             ("default_spacer_mm", 30.0), ("default_stem_angle_deg", -6.0),
-            ("default_stem_clamp_mm", 40.0), ("default_headset_cover_mm", 10.0)])
+            ("default_stem_clamp_mm", 40.0), ("default_headset_cover_mm", 10.0),
+            ("default_seatpost_setback_mm", 0.0), ("default_seatpost_min_insertion_mm", 80.0)])
         self.assertTrue(any("Webtest Speed" in a for a in d[0].affects))        # spacer information missing
         self.assertTrue(d[2].affects)     # a list, either the bikes using it or "no bike uses it"
         self.assertEqual(list(its.values())[0].group, "defaults")
@@ -257,9 +258,9 @@ class DefaultRules(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_DB, "set DB_NAME to a test database (ending in _test)")
-class VanRyselNeedsMeasuring(unittest.TestCase):
-    """The Van Rysel EDR CF: geometry and stems are published, the seatpost setback and minimum
-    insertion are not, and no default exists for them."""
+class VanRyselDefaults(unittest.TestCase):
+    """The Van Rysel EDR CF: geometry and stems are published; the seatpost's setback and minimum
+    insertion are not, and the defaults for a normal round post fill them in."""
 
     def setUp(self):
         from pathlib import Path
@@ -274,6 +275,8 @@ class VanRyselNeedsMeasuring(unittest.TestCase):
     def tearDown(self):
         from bikefit import assumptions as A
         with self.get_connection() as conn:
+            conn.execute("DELETE FROM seatposts WHERE model = 'Webtest Post'")
+            conn.commit()
             for it in A.load_items(conn):
                 if it.table == "seatposts" and it.status not in ("estimate", "needs"):
                     A.undo(conn, it.key)
@@ -283,23 +286,27 @@ class VanRyselNeedsMeasuring(unittest.TestCase):
         with self.get_connection() as conn:
             return [s for s in load_sizes(conn) if s.brand == "Van Rysel"]
 
-    def test_defaults_are_used_and_the_bike_stays_out_until_the_seatpost_is_measured(self):
+    def test_the_defaults_fill_in_everything_that_is_not_published(self):
         from bikefit.calc import Fitted, evaluate_all
         from bikefit.settings import DEFAULTS
         sizes = self.sizes()
         self.assertEqual([s.size for s in sizes], ["XS", "S", "M", "L", "XL"])
         for s in sizes:
-            self.assertEqual(s.defaults_used, ("spacers", "angle", "height"))
+            self.assertEqual(s.defaults_used, ("spacers", "angle", "height", "setback", "insertion"))
             self.assertEqual((s.max_spacer_mm, s.stock_spacer_mm), (30.0, 30.0))
             self.assertEqual((s.stock_part.angle_deg, s.stock_part.height_mm), (-6.0, 30.0))
+            self.assertEqual((s.seatpost.offset_mm, s.seatpost.min_insertion_mm, s.seatpost.max_insertion_mm), (0.0, 80.0, 180.0))
         self.assertEqual([s.stock_part.length_mm for s in sizes], [70, 80, 90, 100, 110])
         r = evaluate_all(sizes, Fitted(400, 640, 230, 720), DEFAULTS)
-        self.assertFalse(any(x.match for x in r))
-        self.assertTrue(all(x.saddle.needs_measuring for x in r))
+        self.assertFalse(any(x.saddle.needs_measuring for x in r))
 
-    def test_the_seatpost_values_are_listed_under_needs_measuring_and_can_be_entered(self):
+    def test_a_post_of_its_own_shape_gets_no_insertion_default_and_needs_measuring(self):
         from bikefit import assumptions as A
-        with self.get_connection() as conn:
+        with self.get_connection() as conn, conn.cursor() as cur:
+            cur.execute("""INSERT INTO seatposts (brand_id, model, length_mm, manufacturer_specs)
+                           SELECT id, 'Webtest Post', 300, '{"needs_measuring": ["offset_mm", "min_insertion_mm"]}'::jsonb
+                           FROM brands WHERE name = 'Van Rysel'""")
+            conn.commit()
             needs = {i.field: i for i in A.load_items(conn) if i.group == "needs" and i.table == "seatposts"}
         self.assertEqual(set(needs), {"offset_mm", "min_insertion_mm"})
         self.assertTrue(all(i.status == "needs" for i in needs.values()))
@@ -308,16 +315,14 @@ class VanRyselNeedsMeasuring(unittest.TestCase):
         for fld, v in (("offset_mm", "15"), ("min_insertion_mm", "80")):
             r = self.client.post("/assumptions/save", data=dict(csrf="tok", key=needs[fld].key, value=v, status="measured", note="measured"))
             self.assertEqual(r.status_code, 302)
-        post = self.sizes()[2].seatpost
-        self.assertEqual((post.offset_mm, post.min_insertion_mm, post.max_insertion_mm), (15.0, 80.0, 180.0))
-        from bikefit.calc import Fitted, evaluate
-        from bikefit.settings import DEFAULTS
-        r = evaluate(self.sizes()[2], Fitted(400, 640, 230, 720), DEFAULTS)
-        self.assertFalse(r.saddle.needs_measuring)
+        with self.get_connection() as conn, conn.cursor() as cur:
+            cur.execute("SELECT offset_mm, min_insertion_mm, max_insertion_mm FROM seatposts WHERE model = 'Webtest Post'")
+            self.assertEqual(cur.fetchone(), (15.0, 80.0, 180.0))
         for fld in needs:
             self.client.post("/assumptions/undo", data=dict(csrf="tok", key=needs[fld].key))
-        post = self.sizes()[2].seatpost
-        self.assertEqual((post.offset_mm, post.min_insertion_mm, post.max_insertion_mm), (None, None, None))
+        with self.get_connection() as conn, conn.cursor() as cur:
+            cur.execute("SELECT offset_mm, min_insertion_mm, max_insertion_mm FROM seatposts WHERE model = 'Webtest Post'")
+            self.assertEqual(cur.fetchone(), (None, None, None))
 
 
 if __name__ == "__main__":

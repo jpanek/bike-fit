@@ -78,6 +78,6 @@ Where the saddle is set by a mast cap, not a seatpost, put one row per cap and s
 
 `frame_sizes.max_spacer_height_mm` is the most spacers allowed; `stock_spacer_mm` is how many the bike ships with, if that is not the same. Leave it empty to mean the maximum.
 
-If a number is missing, leave the database field empty. The default rules fill in spacers (30 mm), stem or cockpit angle (-6 degrees) and, for a separate stem only, its height (40 mm clamp, 10 mm cover); a one-piece cockpit without a height stays out of the matches until measured. See [assumptions.md](assumptions.md).
+If a number is missing, leave the database field empty. The default rules fill in spacers (30 mm), stem or cockpit angle (-6 degrees) and, for a separate stem only, its height (40 mm clamp, 10 mm cover); a one-piece cockpit without a height stays out of the matches until measured. Seatpost setback missing: 0 mm; minimum insertion missing: 80 mm, but only for a normal round post (put `"shape": "round"` in its `manufacturer_specs`); any other post or a seat mast with that missing is marked `"needs_measuring"` and keeps the bike out of the matches. See [assumptions.md](assumptions.md).
 
 Any number you had to assume goes in `manufacturer_specs->'estimated_fields'` so it shows on the Assumptions page; see [assumptions.md](assumptions.md).

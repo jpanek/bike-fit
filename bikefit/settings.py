@@ -35,6 +35,10 @@ class Settings:
     # the frame to the middle of the stem. Never used for a one-piece cockpit.
     default_stem_clamp_mm: float = 40.0
     default_headset_cover_mm: float = 10.0
+    # Seatpost setback missing: any seatpost. Minimum insertion missing: only a normal round
+    # seatpost, never a seat mast or a post of its own shape.
+    default_seatpost_setback_mm: float = 0.0
+    default_seatpost_min_insertion_mm: float = 80.0
 
     # How far the saddle can be moved forward or back on its rails.
     saddle_rail_range_mm: float = 15.0

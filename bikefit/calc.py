@@ -53,6 +53,9 @@ class Seatpost:
     min_rail_mm: Optional[float] = None
     max_rail_mm: Optional[float] = None
     kind: str = "seatpost"         # or "mast"
+    round_post: bool = False       # a normal round post: the default rules may fill in missing numbers
+    setback_default: bool = False
+    insertion_default: bool = False
 
 
 @dataclass
@@ -113,6 +116,23 @@ def resolve_part(p, settings):
         changes.update(height_mm=settings.default_stem_clamp_mm / 2 + settings.default_headset_cover_mm,
                        height_default=True)
     return dataclasses.replace(p, **changes) if changes else p
+
+
+def resolve_post(post, settings):
+    """The seatpost with the default rules applied to what is missing: setback 0 mm for any
+    seatpost, and, for a normal round seatpost only, minimum insertion 80 mm (the most 100 mm
+    more). A seat mast or a post of its own shape keeps a missing insertion: it then needs
+    measuring."""
+    if post is None:
+        return post
+    changes = {}
+    if post.offset_mm is None:
+        changes.update(offset_mm=settings.default_seatpost_setback_mm, setback_default=True)
+    if post.kind == "seatpost" and post.round_post and post.min_insertion_mm is None:
+        mn = settings.default_seatpost_min_insertion_mm
+        changes.update(min_insertion_mm=mn, insertion_default=True,
+                       max_insertion_mm=post.max_insertion_mm if post.max_insertion_mm is not None else mn + 100)
+    return dataclasses.replace(post, **changes) if changes else post
 
 
 def spacer_limits(size, settings):

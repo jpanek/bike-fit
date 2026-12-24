@@ -70,10 +70,19 @@ class MissingSeatpostData(unittest.TestCase):
     def test_unpublished_seatpost_keeps_the_size_out_and_says_so(self):
         from bikefit.calc import Fitted, evaluate
         s = size()
-        s.seatpost = Seatpost("VR Carbon", None, 350.0, None, None, 1)
+        s.seatpost = Seatpost("Own shape", 10.0, 350.0, None, None, 1)      # not a normal round post
         s.seatpost_candidates = []
         r = evaluate(s, Fitted(500, 650, 200, 650), S)
         self.assertFalse(r.match)
         self.assertTrue(r.saddle.needs_measuring)
         self.assertIn("needs measuring", r.saddle.reasons[0])
-        self.assertIn("setback and minimum insertion", r.saddle.reasons[0])
+        self.assertIn("minimum insertion", r.saddle.reasons[0])
+
+    def test_a_round_post_gets_the_defaults_and_a_missing_setback_is_zero_for_any_post(self):
+        from bikefit.calc import resolve_post
+        round_post = resolve_post(Seatpost("Round", None, 350.0, None, None, 1, round_post=True), S)
+        self.assertEqual((round_post.offset_mm, round_post.min_insertion_mm, round_post.max_insertion_mm), (0.0, 80.0, 180.0))
+        own = resolve_post(Seatpost("Own", None, 350.0, None, None, 1), S)
+        self.assertEqual((own.offset_mm, own.min_insertion_mm), (0.0, None))
+        mine = resolve_post(Seatpost("Own", 10.0, 350.0, 70.0, 150.0, 1, round_post=True), S)
+        self.assertEqual((mine.offset_mm, mine.min_insertion_mm, mine.max_insertion_mm), (10.0, 70.0, 150.0))   # published wins
