@@ -206,7 +206,7 @@ class DefaultRules(unittest.TestCase):
         from bikefit.data import load_sizes
         from bikefit.settings import DEFAULTS
         its = self.items()
-        needs = [i for i in its.values() if i.group == "needs" and i.table == "cockpits"]
+        needs = [i for i in its.values() if i.group == "needs" and i.table == "cockpits" and i.part.startswith("Webtest")]
         self.assertEqual([i.part for i in needs], ["Webtest Brand Webtest Cockpit cockpit"])
         self.assertEqual(needs[0].status, "needs")
 
@@ -216,7 +216,7 @@ class DefaultRules(unittest.TestCase):
                 return evaluate_all([s], Fitted(500, 650, 230, 720), DEFAULTS)[0], s
         r, s = result()
         self.assertIn("no height saved", r.cannot_calculate)
-        self.assertEqual(s.defaults_used, ("spacers",))      # the angle default is not reported: the height is what stops it
+        self.assertEqual(s.defaults_used, ("spacers", "angle"))      # the angle default may fill in, but the missing height still stops it
         key = needs[0].key
         page = self.client.get("/assumptions")
         with self.client.session_transaction() as sess:
@@ -285,7 +285,7 @@ class VanRyselDefaults(unittest.TestCase):
     def sizes(self):
         from bikefit.data import load_sizes
         with self.get_connection() as conn:
-            return [s for s in load_sizes(conn) if s.brand == "Van Rysel"]
+            return [s for s in load_sizes(conn) if s.brand == "Van Rysel" and s.model == "EDR CF"]
 
     def test_the_defaults_fill_in_everything_that_is_not_published(self):
         from bikefit.calc import Fitted, evaluate_all
@@ -324,6 +324,40 @@ class VanRyselDefaults(unittest.TestCase):
         with self.get_connection() as conn, conn.cursor() as cur:
             cur.execute("SELECT offset_mm, min_insertion_mm, max_insertion_mm FROM seatposts WHERE model = 'Webtest Post'")
             self.assertEqual(cur.fetchone(), (None, None, None))
+
+
+@unittest.skipUnless(HAVE_DB, "set DB_NAME to a test database (ending in _test)")
+class VanRyselRcrF(unittest.TestCase):
+    """The RCR-F Pro: one-piece cockpit with no published height and an aero post with no published
+    minimum insertion. Both have no default, so the bike stays out of the matches."""
+
+    def setUp(self):
+        from pathlib import Path
+        from bikefit.db import get_connection
+        self.get_connection = get_connection
+        with get_connection() as conn:
+            conn.execute(Path("seed/seed_van_rysel_rcr_f_pro_2025.sql").read_text())
+            conn.commit()
+
+    def test_stays_out_of_the_matches_and_is_listed_under_needs_measuring(self):
+        from bikefit import assumptions as A
+        from bikefit.calc import Fitted, evaluate_all
+        from bikefit.data import load_sizes
+        from bikefit.settings import DEFAULTS
+        with self.get_connection() as conn:
+            sizes = [s for s in load_sizes(conn) if s.model == "RCR-F Pro"]
+            needs = [(i.part, i.field) for i in A.load_items(conn) if i.group == "needs" and i.part.startswith("Van Rysel")
+                     and "RCR-F" in i.part]
+        self.assertEqual([s.size for s in sizes], ["XXS", "XS", "S", "M", "L", "XL"])
+        self.assertEqual(sorted(needs), [("Van Rysel Deda x VR RCR-F cockpit", "height_mm"),
+                                         ("Van Rysel RCR-F carbon aero seatpost", "min_insertion_mm")])
+        for s in sizes:
+            self.assertEqual(s.defaults_used, ("spacers", "angle"))          # no stem height default for a one-piece cockpit
+            self.assertEqual((s.stock_part.angle_deg, s.stock_part.height_mm), (-6.0, None))
+            self.assertEqual((s.seatpost.offset_mm, s.seatpost.shape), (15.0, "aero"))
+        r = evaluate_all(sizes, Fitted(450, 640, 230, 720), DEFAULTS)
+        self.assertFalse(any(x.match for x in r))
+        self.assertTrue(all("no height saved" in x.cannot_calculate for x in r))
 
 
 if __name__ == "__main__":

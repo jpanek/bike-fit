@@ -47,6 +47,19 @@ class BikesPage(unittest.TestCase):
         self.assertIn("Needs measuring", html)
         self.assertIn("needs measuring", html)
 
+    def test_the_rcr_f_pro_shows_needs_measuring_on_both_pages(self):
+        from pathlib import Path
+        with self.get_connection() as conn:
+            conn.execute(Path("seed/seed_van_rysel_rcr_f_pro_2025.sql").read_text())
+            conn.commit()
+        bikes = self.client.get("/bikes").get_data(as_text=True)
+        page = self.client.get("/assumptions").get_data(as_text=True)
+        self.assertIn("RCR-F Pro", bikes)
+        self.assertIn("needs measuring", bikes)
+        self.assertIn("Deda x VR RCR-F cockpit", page)
+        self.assertIn("RCR-F carbon aero seatpost", page)
+        self.assertIn("Needs measuring", page)
+
     def test_the_page_changes_nothing(self):
         r = self.client.post("/bikes")
         self.assertEqual(r.status_code, 405)
