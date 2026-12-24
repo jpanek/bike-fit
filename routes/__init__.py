@@ -16,6 +16,7 @@ def create_app():
     from routes.errors import register_errors
     from routes.filters import register_filters, register_static_version
     from routes.assumptions import bp as assumptions
+    from routes.bikes import bp as bikes
     from routes.pages import pages
     from routes import security
 
@@ -26,6 +27,7 @@ def create_app():
     app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_HTTPONLY=True)
     app.register_blueprint(pages)
     app.register_blueprint(assumptions)
+    app.register_blueprint(bikes)
     register_filters(app)
     register_static_version(app)
     register_errors(app)

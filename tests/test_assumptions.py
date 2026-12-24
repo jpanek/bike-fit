@@ -195,7 +195,8 @@ class DefaultRules(unittest.TestCase):
         self.assertEqual([(i.field, i.current) for i in d], [
             ("default_spacer_mm", 30.0), ("default_stem_angle_deg", -6.0),
             ("default_stem_clamp_mm", 40.0), ("default_headset_cover_mm", 10.0),
-            ("default_seatpost_setback_mm", 0.0), ("default_seatpost_min_insertion_mm", 80.0)])
+            ("default_seatpost_setback_round_mm", 15.0), ("default_seatpost_setback_aero_mm", 0.0),
+            ("default_seatpost_min_insertion_mm", 80.0)])
         self.assertTrue(any("Webtest Speed" in a for a in d[0].affects))        # spacer information missing
         self.assertTrue(d[2].affects)     # a list, either the bikes using it or "no bike uses it"
         self.assertEqual(list(its.values())[0].group, "defaults")
@@ -292,10 +293,10 @@ class VanRyselDefaults(unittest.TestCase):
         sizes = self.sizes()
         self.assertEqual([s.size for s in sizes], ["XS", "S", "M", "L", "XL"])
         for s in sizes:
-            self.assertEqual(s.defaults_used, ("spacers", "angle", "height", "setback", "insertion"))
+            self.assertEqual(s.defaults_used, ("spacers", "angle", "height", "setback_round", "insertion"))
             self.assertEqual((s.max_spacer_mm, s.stock_spacer_mm), (30.0, 30.0))
             self.assertEqual((s.stock_part.angle_deg, s.stock_part.height_mm), (-6.0, 30.0))
-            self.assertEqual((s.seatpost.offset_mm, s.seatpost.min_insertion_mm, s.seatpost.max_insertion_mm), (0.0, 80.0, 180.0))
+            self.assertEqual((s.seatpost.offset_mm, s.seatpost.min_insertion_mm, s.seatpost.max_insertion_mm), (15.0, 80.0, 180.0))
         self.assertEqual([s.stock_part.length_mm for s in sizes], [70, 80, 90, 100, 110])
         r = evaluate_all(sizes, Fitted(400, 640, 230, 720), DEFAULTS)
         self.assertFalse(any(x.saddle.needs_measuring for x in r))

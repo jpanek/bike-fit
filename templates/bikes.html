@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Bikes - Gurufit{% endblock %}
+{% macro cell(c) %}{% if c.link %}<a class="quiet" href="{{ url_for('assumptions.page') }}#{{ c.link }}">{{ c.text }}</a>{% else %}{{ c.text }}{% endif %}{% endmacro %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h1 class="display">Bikes</h1>
+      <p class="lead muted">Every bike in the database, {{ count }} model{{ '' if count == 1 else 's' }}. Open one to see its sizes.</p>
+    </div>
+  </div>
+  <div class="bike-filter" id="bike-filter" hidden aria-label="Show bikes of"></div>
+  <p class="muted py-4 text-center" id="filter-empty" hidden>No bikes shown. Switch a brand or model back on above.</p>
+  {% for brand, models in brands.items() %}
+  <section class="brand-group" data-brand-group="{{ brand }}">
+    <h2 class="group">{{ brand }}</h2>
+    {% for m in models %}
+    <details class="tile model" data-brand="{{ m.brand }}" data-family="{{ m.family }}">
+      <summary>
+        <span class="model-name">{{ m.name }} <span class="muted num">{{ m.year }}</span></span>
+        <span class="model-sizes muted num">{{ m.sizes|join(' ') }}</span>
+        {% if m.needs_measuring %}<span class="model-note small">Needs measuring</span>{% endif %}
+      </summary>
+      <div class="table-wrap">
+        <table class="sizes">
+          <thead><tr><th>Size</th><th>Stack</th><th>Reach</th><th title="Head tube angle">Head angle</th><th title="Seat tube angle">Seat angle</th><th>Stock stem or cockpit</th><th>Spacers</th><th>Seatpost</th></tr></thead>
+          <tbody>
+            {% for r in m.rows %}
+            <tr>
+              <th scope="row">{{ r.size }}</th>
+              <td class="num">{{ cell(r.stack) }}</td><td class="num">{{ r.reach.text }}</td>
+              <td class="num">{{ r.hta.text }}</td><td class="num">{{ r.sta.text }}</td>
+              <td>{{ cell(r.stem) }}</td><td>{{ cell(r.spacers) }}</td><td>{{ cell(r.seatpost) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if m.source_url %}<p class="small muted model-source">Source: <a class="quiet" href="{{ m.source_url }}" target="_blank" rel="noopener noreferrer">{{ m.source_url|replace('https://', '')|truncate(70, True, '...') }}</a></p>{% endif %}
+    </details>
+    {% endfor %}
+  </section>
+  {% endfor %}
+  {% if not brands %}<p class="muted py-4 text-center">No bikes in the database yet.</p>{% endif %}
+</section>
+{% endblock %}

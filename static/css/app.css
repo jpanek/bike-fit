@@ -310,3 +310,28 @@ svg .post, svg .saddle { stroke: #d6d3d1; stroke-width: 3px; }
 .facts dt { color: var(--ink-3); font-weight: 500; } .facts dd { margin: 0; }
 .flash { background: #eaf6ec; color: #1f5a2c; padding: .5rem .9rem; border-radius: 12px; font-size: .875rem; }
 @media (max-width: 600px) { .facts { grid-template-columns: 1fr; } .facts dt { margin-top: .3rem; } }
+
+/* ---- bikes page ---- */
+.model { margin-bottom: .5rem; padding: 0; }
+.model[hidden], .brand-group[hidden] { display: none; }
+.model > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem; padding: .8rem 1.125rem; }
+.model > summary::-webkit-details-marker { display: none; }
+.model > summary::before { content: ""; width: .45rem; height: .45rem; border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3);
+                           transform: rotate(-45deg); transition: transform .15s; align-self: center; flex: none; }
+.model[open] > summary::before { transform: rotate(45deg); }
+.model-name { font-weight: 600; font-size: 1rem; }
+.model-sizes { font-size: .8125rem; }
+.model-note { margin-left: auto; color: var(--ink-2); }
+.table-wrap { overflow-x: auto; padding: 0 1.125rem .5rem; }
+table.sizes { width: 100%; border-collapse: collapse; font-size: .875rem; white-space: nowrap; }
+table.sizes th, table.sizes td { padding: .4rem .75rem .4rem 0; text-align: left; border-top: 1px solid #ececef; }
+table.sizes thead th { border-top: 0; font-size: .75rem; font-weight: 500; color: var(--ink-3); }
+table.sizes td.num { text-align: right; padding-right: 1rem; } table.sizes thead th:nth-child(n+2):nth-child(-n+5) { text-align: right; padding-right: 1rem; }
+.model-source { padding: 0 1.125rem .75rem; margin: 0; overflow-wrap: anywhere; }
+a.quiet { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--ink-3); }
+a.quiet:hover { text-decoration-style: solid; }
+@media (max-width: 600px) {
+  .topbar { flex-wrap: wrap; row-gap: .5rem; }
+  .pills { max-width: 100%; overflow-x: auto; }
+  .pills .pill { white-space: nowrap; }
+}

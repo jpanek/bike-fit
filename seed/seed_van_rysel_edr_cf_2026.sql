@@ -18,9 +18,10 @@
 -- NOT PUBLISHED, left empty so the default rules apply (see docs/assumptions.md):
 --   stem angle (-6 degrees), stem clamp height (40 mm) and headset cover (10 mm), spacer maximum
 --   and spacers as shipped (30 mm).
---   seatpost setback (0 mm, any post) and minimum insertion (80 mm): the post is a normal round
---   27.2 mm post, marked "shape": "round" so the insertion default may apply. A seat mast or a
---   post of its own shape would not get it and would be listed under "Needs measuring".
+--   seatpost setback (15 mm for a round post) and minimum insertion (80 mm): the post is a normal
+--   round 27.2 mm post, marked "shape": "round" in its data. A brand's own aero post is marked
+--   "aero" (setback 0 mm, but no insertion default); a post with no shape, or a seat mast, gets
+--   none of these and is listed under "Needs measuring".
 --
 -- Safe to rerun: rows are updated in place. A value changed on the Assumptions page
 -- (manufacturer_specs->'user_values') is never overwritten.

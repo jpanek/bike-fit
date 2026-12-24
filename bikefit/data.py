@@ -15,7 +15,8 @@ def load_defaults(conn):
     (rule_defaults, editable on the Assumptions page) wins; the built-in values are the fallback."""
     out = {"spacer_mm": DEFAULTS.default_max_spacer_mm, "stem_angle_deg": DEFAULTS.default_stem_angle_deg,
            "stem_clamp_mm": DEFAULTS.default_stem_clamp_mm, "headset_cover_mm": DEFAULTS.default_headset_cover_mm,
-           "seatpost_setback_mm": DEFAULTS.default_seatpost_setback_mm,
+           "seatpost_setback_round_mm": DEFAULTS.default_seatpost_setback_round_mm,
+           "seatpost_setback_aero_mm": DEFAULTS.default_seatpost_setback_aero_mm,
            "seatpost_min_insertion_mm": DEFAULTS.default_seatpost_min_insertion_mm}
     with conn.cursor() as cur:
         cur.execute("SELECT to_regclass('rule_defaults')")
@@ -91,7 +92,7 @@ def load_sizes(conn, category="road"):
         """)
         posts = _rows(cur, """
             SELECT id, model, offset_mm, length_mm, min_insertion_mm, max_insertion_mm,
-                   (manufacturer_specs->>'shape' = 'round') AS round_post
+                   COALESCE(manufacturer_specs->>'shape', '') AS shape
             FROM seatposts
         """)
         masts = _rows(cur, """
@@ -117,7 +118,7 @@ def load_sizes(conn, category="road"):
         family.setdefault((key[0], brand_id, p.model), []).append(key)
     post_by_id = {r["id"]: Seatpost(r["model"], r["offset_mm"], r["length_mm"],
                                     r["min_insertion_mm"], r["max_insertion_mm"], r["id"],
-                                    round_post=bool(r["round_post"]))
+                                    shape=r["shape"])
                   for r in posts}
 
     masts_by_size = {}
@@ -140,7 +141,8 @@ def load_sizes(conn, category="road"):
                                         default_stem_angle_deg=rules["stem_angle_deg"],
                                         default_stem_clamp_mm=rules["stem_clamp_mm"],
                                         default_headset_cover_mm=rules["headset_cover_mm"],
-                                        default_seatpost_setback_mm=rules["seatpost_setback_mm"],
+                                        default_seatpost_setback_round_mm=rules["seatpost_setback_round_mm"],
+                                        default_seatpost_setback_aero_mm=rules["seatpost_setback_aero_mm"],
                                         default_seatpost_min_insertion_mm=rules["seatpost_min_insertion_mm"])
     sizes = []
     for f in frames:
@@ -201,9 +203,13 @@ def load_sizes(conn, category="road"):
         if any(p.height_mm is None and p.kind == "stem"
                and rule_settings.stem_min_mm <= p.length_mm <= rule_settings.stem_max_mm for p in allowed):
             used.append("height")
-        for fld, tag in (("setback_default", "setback"), ("insertion_default", "insertion")):
-            if any(getattr(resolve_post(q, rule_settings), fld) for q in [post] + candidates):
-                used.append(tag)
+        for q in [post] + candidates:
+            rq = resolve_post(q, rule_settings)
+            if rq is not None and rq.setback_default:
+                used.append("setback_" + q.shape)
+            if rq is not None and rq.insertion_default:
+                used.append("insertion")
+        used = list(dict.fromkeys(used))
         post = resolve_post(post, rule_settings)
         candidates = [resolve_post(q, rule_settings) for q in candidates]
         allowed = [resolve_part(p, rule_settings) for p in allowed]

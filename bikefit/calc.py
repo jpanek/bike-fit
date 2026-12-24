@@ -53,7 +53,7 @@ class Seatpost:
     min_rail_mm: Optional[float] = None
     max_rail_mm: Optional[float] = None
     kind: str = "seatpost"         # or "mast"
-    round_post: bool = False       # a normal round post: the default rules may fill in missing numbers
+    shape: str = ""                # "round" (normal round post) or "aero" (the brand's own); from the data
     setback_default: bool = False
     insertion_default: bool = False
 
@@ -119,16 +119,17 @@ def resolve_part(p, settings):
 
 
 def resolve_post(post, settings):
-    """The seatpost with the default rules applied to what is missing: setback 0 mm for any
-    seatpost, and, for a normal round seatpost only, minimum insertion 80 mm (the most 100 mm
-    more). A seat mast or a post of its own shape keeps a missing insertion: it then needs
-    measuring."""
+    """The seatpost with the default rules applied to what is missing: setback 15 mm for a normal
+    round post, 0 mm for a brand's own aero post, and, for a round post only, minimum insertion
+    80 mm (the most 100 mm more). A post whose shape is not in the data, an aero post without an
+    insertion, or a seat mast keeps its gaps: it then needs measuring."""
     if post is None:
         return post
     changes = {}
-    if post.offset_mm is None:
-        changes.update(offset_mm=settings.default_seatpost_setback_mm, setback_default=True)
-    if post.kind == "seatpost" and post.round_post and post.min_insertion_mm is None:
+    if post.offset_mm is None and post.kind == "seatpost" and post.shape in ("round", "aero"):
+        changes.update(offset_mm=(settings.default_seatpost_setback_round_mm if post.shape == "round"
+                                  else settings.default_seatpost_setback_aero_mm), setback_default=True)
+    if post.kind == "seatpost" and post.shape == "round" and post.min_insertion_mm is None:
         mn = settings.default_seatpost_min_insertion_mm
         changes.update(min_insertion_mm=mn, insertion_default=True,
                        max_insertion_mm=post.max_insertion_mm if post.max_insertion_mm is not None else mn + 100)

@@ -78,11 +78,13 @@ class MissingSeatpostData(unittest.TestCase):
         self.assertIn("needs measuring", r.saddle.reasons[0])
         self.assertIn("minimum insertion", r.saddle.reasons[0])
 
-    def test_a_round_post_gets_the_defaults_and_a_missing_setback_is_zero_for_any_post(self):
+    def test_setback_default_depends_on_the_recorded_shape_and_insertion_only_on_round(self):
         from bikefit.calc import resolve_post
-        round_post = resolve_post(Seatpost("Round", None, 350.0, None, None, 1, round_post=True), S)
-        self.assertEqual((round_post.offset_mm, round_post.min_insertion_mm, round_post.max_insertion_mm), (0.0, 80.0, 180.0))
-        own = resolve_post(Seatpost("Own", None, 350.0, None, None, 1), S)
-        self.assertEqual((own.offset_mm, own.min_insertion_mm), (0.0, None))
-        mine = resolve_post(Seatpost("Own", 10.0, 350.0, 70.0, 150.0, 1, round_post=True), S)
+        r = resolve_post(Seatpost("Round", None, 350.0, None, None, 1, shape="round"), S)
+        self.assertEqual((r.offset_mm, r.min_insertion_mm, r.max_insertion_mm), (15.0, 80.0, 180.0))
+        a = resolve_post(Seatpost("Aero", None, 350.0, None, None, 1, shape="aero"), S)
+        self.assertEqual((a.offset_mm, a.min_insertion_mm), (0.0, None))          # insertion still needs measuring
+        n = resolve_post(Seatpost("Unknown", None, 350.0, None, None, 1), S)
+        self.assertEqual((n.offset_mm, n.min_insertion_mm), (None, None))         # never guessed from the name
+        mine = resolve_post(Seatpost("Own", 10.0, 350.0, 70.0, 150.0, 1, shape="round"), S)
         self.assertEqual((mine.offset_mm, mine.min_insertion_mm, mine.max_insertion_mm), (10.0, 70.0, 150.0))   # published wins

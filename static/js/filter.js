@@ -38,6 +38,7 @@
       t.hidden = hide;
       if (!hide) shown++;
     }
+    for (const g of document.querySelectorAll("[data-brand-group]")) g.hidden = !tiles.some(t => !t.hidden && g.contains(t));
     const empty = document.getElementById("filter-empty");
     if (empty) empty.hidden = shown > 0;
     document.dispatchEvent(new CustomEvent("bikefilter"));
@@ -99,7 +100,7 @@
   function init() {
     const root = document.getElementById("bike-filter");
     if (!root) return;
-    const tiles = [...document.querySelectorAll(".bike[data-brand]")];
+    const tiles = [...document.querySelectorAll(".bike[data-brand], details[data-brand][data-family]")];
     open = null;
     off = load();
     apply(tiles);

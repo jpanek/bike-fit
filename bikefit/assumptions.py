@@ -13,6 +13,7 @@
 
 import dataclasses
 import datetime
+import re
 from dataclasses import dataclass, field
 
 from bikefit.calc import evaluate_all
@@ -78,10 +79,15 @@ FIELDS.update({
         measure="Read the minimum insertion line printed on the post, and measure from the bottom end to it."),
 })
 FIELDS.update({
-    "default_seatpost_setback_mm": dict(
-        label="Seatpost setback missing", unit="mm", lo=0, hi=40, step=1,
-        plain="Used for any seatpost whose setback cannot be found.",
-        off="Common posts are 0, 15 or 25 mm; each 10 mm moves the saddle about 10 mm.",
+    "default_seatpost_setback_round_mm": dict(
+        label="Round seatpost setback missing", unit="mm", lo=0, hi=40, step=1,
+        plain="Used for a normal round seatpost whose setback cannot be found. The shape is recorded in the data for each post, not guessed.",
+        off="Usually 15 to 20 mm on a classic round post (0 to 25 mm in all). Each 10 mm moves the saddle about 10 mm.",
+        measure="Measure from the centre line of the shaft to the centre of the saddle clamp, on the post itself."),
+    "default_seatpost_setback_aero_mm": dict(
+        label="Aero seatpost setback missing", unit="mm", lo=0, hi=40, step=1,
+        plain="Used for a brand's own aero seatpost whose setback cannot be found. The shape is recorded in the data for each post, not guessed.",
+        off="Aero posts are often straight (0 mm), but some have a setback of 15 to 25 mm.",
         measure="Measure from the centre line of the shaft to the centre of the saddle clamp, on the post itself."),
     "default_seatpost_min_insertion_mm": dict(
         label="Seatpost minimum insertion missing", unit="mm", lo=30, hi=200, step=1,
@@ -122,7 +128,13 @@ class Item:
 
 
 DEFAULT_KEYS = {"spacer_mm": "spacers", "stem_angle_deg": "angle", "stem_clamp_mm": "height", "headset_cover_mm": "height",
-                "seatpost_setback_mm": "setback", "seatpost_min_insertion_mm": "insertion"}
+                "seatpost_setback_round_mm": "setback_round", "seatpost_setback_aero_mm": "setback_aero",
+                "seatpost_min_insertion_mm": "insertion"}
+
+
+def anchor_id(item):
+    """The id of an item's block on the Assumptions page (links from other pages end with it)."""
+    return "a-" + re.sub(r"[^a-z0-9]+", "-", item.key.lower()).strip("-")
 
 
 def _status(user):
@@ -247,14 +259,14 @@ def load_items(conn):
                                   "Not published, and there is no default for it, so bikes with this seatpost stay out of the matches until it is measured.",
                                   FIELDS[fld]["measure"], None, affects, needs_measuring=value is None))
         # The default rules for missing data, and which bikes use them today.
-        used = {"spacers": set(), "angle": set(), "height": set(), "setback": set(), "insertion": set()}
+        used = {"spacers": set(), "angle": set(), "height": set(), "setback_round": set(), "setback_aero": set(), "insertion": set()}
         for sz in load_sizes(conn):
             for tag in sz.defaults_used:
                 used[tag].add(sz.frame)
         cur.execute("SELECT key, value, original, status, note, changed_at, basis FROM rule_defaults ORDER BY key")
         by_key = {r[0]: r for r in cur.fetchall()}
         for key in ("spacer_mm", "stem_angle_deg", "stem_clamp_mm", "headset_cover_mm",
-                    "seatpost_setback_mm", "seatpost_min_insertion_mm"):
+                    "seatpost_setback_round_mm", "seatpost_setback_aero_mm", "seatpost_min_insertion_mm"):
             if key not in by_key:
                 continue
             _, value, original, status, note, changed_at, basis = by_key[key]

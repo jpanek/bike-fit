@@ -23,8 +23,7 @@ def render_page(errors=None, entered=None, status=200):
               "needs": [i for i in items if i.group == "needs"],
               "spacers": [i for i in items if i.group == "spacers"],
               "doubted": [i for i in items if i.group == "doubted"]}
-    import re
-    return render_template("assumptions.html", loop_id=lambda it: re.sub(r"[^a-z0-9]+", "-", it.key.lower()).strip("-"), groups=groups, errors=errors or {}, entered=entered or {},
+    return render_template("assumptions.html", loop_id=lambda it: A.anchor_id(it)[2:], groups=groups, errors=errors or {}, entered=entered or {},
                            csrf=security.token()), status
 
 

@@ -2,7 +2,8 @@
 -- Purpose: The default rules for bikes with missing data, editable on the Assumptions page:
 --          spacer information missing -> 30 mm; stem or cockpit angle missing -> -6 degrees;
 --          stem clamp height missing -> 40 mm; headset cover missing -> 10 mm (separate stems only);
---          seatpost setback missing -> 0 mm (any seatpost), minimum insertion missing -> 80 mm (normal round posts only).
+--          seatpost setback missing -> 15 mm for a normal round post, 0 mm for a brand's own aero post;
+--          seatpost minimum insertion missing -> 80 mm (normal round posts only).
 --          A published, measured or separately estimated value always wins over a default.
 --          Additive and safe to rerun; an edited value is never overwritten.
 --
@@ -25,8 +26,12 @@ INSERT INTO rule_defaults (key, value, original, basis) VALUES
     ('stem_angle_deg', -6, -6, 'Juraj, 24 December 2026: where a stem or cockpit angle is missing, assume -6 degrees.'),
     ('stem_clamp_mm', 40, 40, 'Juraj, 24 December 2026: where the height of a separate stem is missing, assume a clamp 40 mm tall, so 20 mm to the middle. Normal stems are nearly all about 40 mm tall: ENVE 39 to 44 mm across eight stems (road stem 41), Zipp Service Course 41 mm.'),
     ('headset_cover_mm', 10, 10, 'Juraj, 24 December 2026: where the headset cover height is missing, assume 10 mm. Covers vary: low ones are about 5 to 9 mm, FSA also sells 10 and 15 mm ones. A quick look at a few brands, not a survey.'),
-    ('seatpost_setback_mm', 0, 0, 'Juraj, 24 December 2026: where a seatpost''s setback cannot be found, assume 0 mm. Applies to any seatpost, not only round ones.'),
+    ('seatpost_setback_round_mm', 15, 15, 'Juraj, 24 December 2026: where the setback of a normal round seatpost cannot be found, assume 15 mm. Usually 15 to 20 mm on a classic round post (full range 0 to 25 mm, and shrinking on newer road bikes): Cannondale 15 mm, Specialized 20 mm, Bontrager (Trek) 20 mm, Van Rysel RCR 15 mm (BikeRadar and the makers).'),
+    ('seatpost_setback_aero_mm', 0, 0, 'Juraj, 24 December 2026: where the setback of a brand''s own aero seatpost cannot be found, assume 0 mm. Aero bikes with their own post are often straight, like the Trek Madone at 0.'),
     ('seatpost_min_insertion_mm', 80, 80, 'Juraj, 24 December 2026: where the minimum insertion of a normal round seatpost is missing, assume 80 mm (the most is then 100 mm more, as on the Canyon posts). Based on the Canyon posts in the database and typical carbon posts. Only for normal round posts.')
 ON CONFLICT (key) DO NOTHING;
+
+-- The first version of the setback rule (one setback for every post) was replaced by the two above.
+DELETE FROM rule_defaults WHERE key = 'seatpost_setback_mm';
 
 COMMIT;
