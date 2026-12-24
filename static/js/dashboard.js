@@ -217,7 +217,7 @@
       if (d % (every * step) === 0 && d !== 0 && Y(d) > top + 14 && Y(d) < h - bottom - 8) { const t = text(gridG, left - 6, Y(d) + 4, signed(d), "dim-text"); t.setAttribute("text-anchor", "end"); }
     }
     svgEl("rect", { x: X(-tol), y: Y(tol), width: 2 * tol * k, height: 2 * tol * k, class: "tol", fill: "url(#hatch-" + kind + ")" }, svg);
-    const t = text(svg, w - right - 2, top + 12, `grid ${step} mm \u00b7 tolerance \u00b1${tol}`, "scale-text");
+    const t = text(svg, w - right - 2, top + 12, `grid ${step} mm`, "scale-text");
     t.setAttribute("text-anchor", "end");
 
     const layers = makeLayers(svg);
