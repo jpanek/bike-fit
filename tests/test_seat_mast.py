@@ -1,0 +1,64 @@
+# File: tests/test_seat_mast.py
+# Purpose: The seat mast check (Trek) and the separate stock spacer amount, with made-up numbers
+#          and no database.
+
+import math
+import unittest
+
+from bikefit.calc import Fitted, Part, Seatpost, SizeData, check_saddle, stock_spacers
+from bikefit.settings import Settings
+
+S = Settings()
+STA = 73.4
+SHORT = Seatpost("short seat mast cap", 0, None, None, None, None, 650, 720, "mast")
+TALL = Seatpost("tall seat mast cap", 0, None, None, None, None, 700, 780, "mast")
+
+
+def size(**over):
+    base = dict(frame="Test Mast 2025", model="Mast", size="M", stack_mm=550, reach_mm=385,
+                head_tube_angle_deg=73.0, seat_tube_angle_deg=STA, seat_tube_length_mm=500,
+                effective_stack_mm=None, max_spacer_mm=40,
+                parts=[Part("Stem", float(l), -7, 20, "stem") for l in range(70, 131, 10)],
+                stock_part=Part("Stem", 100.0, -7, 20, "stem"), seatpost=SHORT, seatpost_candidates=[TALL])
+    base.update(over)
+    return SizeData(**base)
+
+
+def fit_at_rail(rail, setback_shift=0.0):
+    """A fit whose saddle rails sit `rail` mm from the bottom bracket along the seat tube line."""
+    a = math.radians(STA)
+    sy = rail * math.sin(a)
+    return Fitted(500, 650, sy / math.tan(a) + setback_shift, sy)
+
+
+class SeatMast(unittest.TestCase):
+    def test_rail_height_inside_the_stock_cap_range_matches_with_it(self):
+        r = check_saddle(size(), fit_at_rail(680), S)
+        self.assertTrue(r.ok)
+        self.assertFalse(r.replaced)
+        self.assertAlmostEqual(r.rail_height_mm, 680, places=3)
+        self.assertEqual(r.rail_range, (650, 720))
+
+    def test_above_the_short_cap_the_tall_cap_is_offered(self):
+        r = check_saddle(size(), fit_at_rail(750), S)
+        self.assertTrue(r.ok)
+        self.assertTrue(r.replaced)
+        self.assertEqual(r.post.model, "tall seat mast cap")
+
+    def test_out_of_both_ranges_says_so(self):
+        for rail, word in ((600, "too low"), (800, "too high")):
+            r = check_saddle(size(), fit_at_rail(rail), S)
+            self.assertFalse(r.ok)
+            self.assertTrue(any(word in x for x in r.reasons), r.reasons)
+
+    def test_the_rails_still_have_to_cover_the_fore_aft_gap(self):
+        self.assertTrue(check_saddle(size(), fit_at_rail(680, 14), S).ok)
+        self.assertFalse(check_saddle(size(), fit_at_rail(680, 16), S).ok)
+
+    def test_stock_spacers_may_differ_from_the_maximum(self):
+        self.assertEqual(stock_spacers(size(), S), 40)
+        self.assertEqual(stock_spacers(size(stock_spacer_mm=35), S), 35)
+
+
+if __name__ == "__main__":
+    unittest.main()

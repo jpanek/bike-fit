@@ -171,7 +171,8 @@ FROM frame_row f
 CROSS JOIN size_data s
 ON CONFLICT (frame_id, size)
 DO UPDATE SET
-    stack_mm = EXCLUDED.stack_mm,
+    stack_mm = CASE WHEN frame_sizes.manufacturer_specs->'user_values' ? 'stack_mm'
+                    THEN frame_sizes.stack_mm ELSE EXCLUDED.stack_mm END,
     reach_mm = EXCLUDED.reach_mm,
     head_tube_angle_deg = EXCLUDED.head_tube_angle_deg,
     head_tube_length_mm = EXCLUDED.head_tube_length_mm,
@@ -185,7 +186,10 @@ DO UPDATE SET
     source_url = EXCLUDED.source_url,
     last_verified_at = EXCLUDED.last_verified_at,
     verified = EXCLUDED.verified,
-    manufacturer_specs = EXCLUDED.manufacturer_specs;
+    manufacturer_specs = EXCLUDED.manufacturer_specs ||
+        (SELECT COALESCE(jsonb_object_agg(k, v), '{}'::jsonb)
+                          FROM jsonb_each(frame_sizes.manufacturer_specs) AS t(k, v)
+                          WHERE k IN ('estimated_fields', 'doubted_fields', 'user_values'));
 
 -- -----------------------------------------------------------------------------
 -- 2. CP0048 PACE T-Bar cockpit variants

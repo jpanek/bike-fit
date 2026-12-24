@@ -12,6 +12,7 @@
   <script src="{{ static_url('js/form.js') }}" defer></script>
   <script src="{{ static_url('js/dashboard.js') }}" defer></script>
   <script src="{{ static_url('js/filter.js') }}" defer></script>
+  <script src="{{ static_url('js/assumptions.js') }}" defer></script>
 </head>
 <body hx-boost="true">
   <div class="shell">
@@ -21,6 +22,7 @@
       <nav class="pills" aria-label="Main">
         <a class="pill{{ ' active' if request.endpoint in ('pages.home', 'pages.show_fit') }}" href="{{ url_for('pages.home') }}">Fits</a>
         <a class="pill{{ ' active' if request.endpoint == 'pages.new_fit' }}" href="{{ url_for('pages.new_fit') }}">New fit</a>
+        <a class="pill{{ ' active' if request.endpoint and request.endpoint.startswith('assumptions.') }}" href="{{ url_for('assumptions.page') }}">Assumptions</a>
       </nav>
     </header>
     <main>{% block content %}{% endblock %}</main>

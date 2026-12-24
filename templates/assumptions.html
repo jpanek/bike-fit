@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% macro val(v, it) %}{% if v is none %}the most the frame allows{% else %}{{ v|mm }} {{ it.info.unit }}{% endif %}{% endmacro %}
+{% macro item(it) %}
+{% set err = errors.get(it.key) %}
+{% set form = entered.get(it.key) %}
+<div class="assume" id="a-{{ loop_id(it) }}">
+  <div class="assume-head">
+    <h3>{{ it.info.label }}{% if it.group == 'doubted' %} <span class="muted">· {{ it.part }}</span>{% endif %}</h3>
+    <span class="status s-{{ it.status }}">{{ {'estimate': 'Estimate', 'adjusted': 'Changed, still an estimate', 'measured': 'Measured'}[it.status] }}</span>
+  </div>
+  <p class="plain">{{ it.info.plain }}</p>
+  <form method="post" action="{{ url_for('assumptions.save') }}" class="assume-form" hx-boost="false" data-preview="{{ url_for('assumptions.preview') }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="key" value="{{ it.key }}">
+    <label class="field value"><span class="label">Value</span>
+      <span class="inline"><input type="text" inputmode="decimal" name="value" autocomplete="off" aria-label="{{ it.info.label }} of {{ it.part }}"
+        value="{{ form.value if form else ('' if it.current is none else it.current|mm) }}"{% if it.info.blank %} placeholder="maximum"{% endif %}><span class="unit">{{ it.info.unit }}</span></span></label>
+    <label class="field"><span class="label">This is</span>
+      <select name="status">
+        <option value="estimate"{{ ' selected' if (form.status if form else it.status) != 'measured' }}>an estimate</option>
+        <option value="measured"{{ ' selected' if (form.status if form else it.status) == 'measured' }}>measured on a real bike</option>
+      </select></label>
+    <label class="field note"><span class="label">Note (optional)</span>
+      <input type="text" name="note" maxlength="300" value="{{ form.note if form else it.note }}" placeholder="for example: measured on a size L"></label>
+    <button class="btn btn-ink" type="submit">Save</button>
+    {% if it.status != 'estimate' %}
+    <button class="btn btn-quiet" type="submit" formaction="{{ url_for('assumptions.undo') }}" formnovalidate>Go back to {{ val(it.original, it) }}</button>
+    {% endif %}
+  </form>
+  {% if err %}<p class="problem" role="alert">{{ err }}</p>{% endif %}
+  <p class="preview muted" aria-live="polite"></p>
+  <dl class="facts">
+    <dt>Original</dt><dd>{{ val(it.original, it) }}{% if it.alternative is not none %}; the other source says {{ it.alternative|mm }} {{ it.info.unit }}{% endif %}</dd>
+    {% if it.changed_at %}<dt>Changed</dt><dd>{{ it.changed_at }}{% if it.note %}: {{ it.note }}{% endif %}</dd>{% endif %}
+    <dt>Affects</dt><dd>{{ it.affects|join('; ') }}</dd>
+    <dt>Where it came from</dt><dd>{{ it.basis }}</dd>
+    <dt>How far off it could be</dt><dd>{{ it.info.off }}</dd>
+    <dt>How to measure</dt><dd>{{ it.info.measure }}</dd>
+  </dl>
+</div>
+{% endmacro %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h1 class="display">Assumptions</h1>
+      <p class="lead muted">Numbers the makers don't publish, or that we doubt. Measure one on a real bike, type it in, and every fit uses it at once.</p>
+    </div>
+  </div>
+  {% for m in get_flashed_messages() %}<p class="flash" role="status">{{ m }}</p>{% endfor %}
+
+  <h2 class="group">Stems and cockpits</h2>
+  {% for part, its in groups.part.items() %}
+  <article class="tile part">
+    <h2>{{ part }}</h2>
+    {% for it in its %}{{ item(it) }}{% endfor %}
+  </article>
+  {% endfor %}
+
+  <h2 class="group">Spacers on the bike as it ships</h2>
+  {% for it in groups.spacers %}
+  <article class="tile part"><h2>{{ it.part }}</h2>{{ item(it) }}</article>
+  {% endfor %}
+
+  <h2 class="group">Published numbers we doubt</h2>
+  {% for it in groups.doubted %}
+  <article class="tile part">{{ item(it) }}</article>
+  {% endfor %}
+</section>
+{% endblock %}

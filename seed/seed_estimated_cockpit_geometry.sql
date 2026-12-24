@@ -24,8 +24,9 @@ BEGIN;
 
 UPDATE cockpits c
 SET
-    angle_deg = -13,
-    height_mm = 43,
+    -- A value Juraj has changed on the Assumptions page ('user_values') is never overwritten.
+    angle_deg = CASE WHEN c.manufacturer_specs->'user_values' ? 'angle_deg' THEN c.angle_deg ELSE -13 END,
+    height_mm = CASE WHEN c.manufacturer_specs->'user_values' ? 'height_mm' THEN c.height_mm ELSE 43 END,
     manufacturer_specs = c.manufacturer_specs || jsonb_build_object(
         'estimated_fields', jsonb_build_object(
             'status', 'estimate, not published by Canyon',
@@ -48,8 +49,9 @@ WHERE c.brand_id = b.id
 
 UPDATE cockpits c
 SET
-    angle_deg = -9,
-    height_mm = 43,
+    -- A value Juraj has changed on the Assumptions page ('user_values') is never overwritten.
+    angle_deg = CASE WHEN c.manufacturer_specs->'user_values' ? 'angle_deg' THEN c.angle_deg ELSE -9 END,
+    height_mm = CASE WHEN c.manufacturer_specs->'user_values' ? 'height_mm' THEN c.height_mm ELSE 43 END,
     manufacturer_specs = c.manufacturer_specs || jsonb_build_object(
         'estimated_fields', jsonb_build_object(
             'status', 'estimate, not published by Canyon',
@@ -73,8 +75,9 @@ WHERE c.brand_id = b.id
 -- ST0035 stem (Endurace CF): same method, 18 mm maximum spacers, 7 sizes.
 UPDATE stems s
 SET
-    angle_deg = -10,
-    height_mm = 49,
+    -- A value Juraj has changed on the Assumptions page ('user_values') is never overwritten.
+    angle_deg = CASE WHEN s.manufacturer_specs->'user_values' ? 'angle_deg' THEN s.angle_deg ELSE -10 END,
+    height_mm = CASE WHEN s.manufacturer_specs->'user_values' ? 'height_mm' THEN s.height_mm ELSE 49 END,
     manufacturer_specs = s.manufacturer_specs || jsonb_build_object(
         'estimated_fields', jsonb_build_object(
             'status', 'estimate, not published by Canyon',

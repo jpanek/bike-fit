@@ -62,7 +62,8 @@ def spec_rows(r):
     a = by_kind.get("seatpost")
     if a is not None:
         rows.append({"label": "Seatpost", "stock": False, "bar": None,
-                     "value": f"{sd.post.model}, setback {fmt_mm(a.to_value)} mm" if sd and sd.post else "Replace"})
+                     "value": ("Replace" if not (sd and sd.post) else sd.post.model if sd.post.kind == "mast"
+                                  else f"{sd.post.model}, setback {fmt_mm(a.to_value)} mm")})
     return rows
 
 
@@ -76,6 +77,9 @@ def tile(r, n):
         f"Bicycle H: Hx {b.hx:.1f}, Hy {b.hy:.1f}",
         f"From the fit: Hx {fmt_signed(b.gap_hx)}, Hy {fmt_signed(b.gap_hy)} mm",
     ]
+    if r.saddle is not None and r.saddle.rail_height_mm is not None:
+        lo, hi = r.saddle.rail_range
+        details.append(f"Saddle rails at {r.saddle.rail_height_mm:.0f} mm, {r.saddle.post.model} reaches {lo:.0f} to {hi:.0f} mm")
     if r.saddle is not None and r.saddle.insertion_mm is not None:
         details.append(f"Seatpost in {r.saddle.insertion_mm:.0f} mm, {r.saddle.extension_mm:.0f} mm showing")
     return {"n": n, "brand": brand, "family": r.size.family or r.size.model, "model": model, "size": r.size.size,

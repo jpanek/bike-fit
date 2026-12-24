@@ -66,6 +66,9 @@ def print_match(r, settings):
         lo, hi = sd.insertion_range
         print(f"    seatpost   inserted {sd.insertion_mm:.0f} mm (allowed {g(lo)} to {g(hi)}), "
               f"{sd.extension_mm:.0f} mm showing")
+    if sd.rail_height_mm is not None:
+        lo, hi = sd.rail_range
+        print(f"    seat mast  {sd.post.model}: rails at {sd.rail_height_mm:.0f} mm (allowed {g(lo)} to {g(hi)})")
     if sd.rail_shift_mm is not None:
         way = "back" if sd.rail_shift_mm > 0 else "forward"
         print(f"    saddle     Sx {sd.sx_bicycle:.1f} at the rail centre; "

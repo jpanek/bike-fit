@@ -83,6 +83,8 @@ CREATE TABLE frame_sizes (
     -- NULL means the manufacturer limit is unknown; application logic should
     -- then apply the agreed 35 mm fallback.
     max_spacer_height_mm DOUBLE PRECISION,
+    -- Spacers the bike ships with, when that is not the maximum. NULL means the maximum.
+    stock_spacer_mm DOUBLE PRECISION,
 
     source_url TEXT,
     source_updated_at TIMESTAMPTZ,
@@ -105,6 +107,28 @@ CREATE TABLE frame_sizes (
     CHECK (chainstay_length_mm IS NULL OR chainstay_length_mm >= 0),
     CHECK (bottom_bracket_drop_mm IS NULL OR bottom_bracket_drop_mm >= 0),
     CHECK (max_spacer_height_mm IS NULL OR max_spacer_height_mm >= 0),
+    CHECK (jsonb_typeof(manufacturer_specs) = 'object')
+);
+
+-- A seat mast (Trek Madone): the saddle height is set by a mast cap, and the maker
+-- publishes the saddle rail height range of each cap for each size. The height is
+-- along the seat tube line from the bottom bracket (checked: the minimum grows by exactly
+-- the seat tube length from size to size). One row per cap and size.
+CREATE TABLE seat_masts (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    frame_size_id BIGINT NOT NULL REFERENCES frame_sizes(id) ON DELETE CASCADE,
+    name VARCHAR(150) NOT NULL,
+    offset_mm DOUBLE PRECISION NOT NULL DEFAULT 0,
+    rail_height_min_mm DOUBLE PRECISION NOT NULL,
+    rail_height_max_mm DOUBLE PRECISION NOT NULL,
+    is_stock BOOLEAN NOT NULL DEFAULT FALSE,
+    source_url TEXT,
+    notes TEXT,
+    manufacturer_specs JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    UNIQUE (frame_size_id, name),
+    CHECK (rail_height_min_mm <= rail_height_max_mm),
     CHECK (jsonb_typeof(manufacturer_specs) = 'object')
 );
 

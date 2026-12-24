@@ -44,6 +44,8 @@ You need Docker and Python 3. Run everything from the project folder.
    python scripts/init_db.py
    for f in seed/seed_canyon_*.sql; do python seed/run_sql.py "$f"; done
    python seed/run_sql.py seed/seed_estimated_cockpit_geometry.sql
+   python seed/run_sql.py seed/seed_trek_madone_sl_gen8_2025.sql
+   python seed/run_sql.py seed/seed_assumption_marks.sql
    ```
 
    The last file is run after the bikes. It sets the estimated cockpit angle and height (see [cockpit-estimates](docs/cockpit-estimates.md)).
@@ -97,12 +99,19 @@ docs/ tests/
 | `docker-compose.yml` | Runs PostgreSQL 17 on port 5433 |
 | `bikefit/db.py` | Opens the database connection using `.env` |
 | `sql/schema.sql` | Defines the tables |
+| `sql/migrate_seat_masts.sql` | Adds seat mast caps and the stock spacer amount to an existing database (safe to rerun) |
 | `sql/migrate_frame_family.sql` | Adds `frames.family` to an existing database (safe to rerun) |
 | `scripts/init_db.py` | Creates the tables, or resets the database with `--reset` |
 | `seed/run_sql.py` | Runs one SQL file against the database |
 | `seed/seed_canyon_*.sql` | One file per bike model (manufacturer data) |
+| `seed/seed_trek_madone_sl_gen8_2025.sql` | Trek Madone SL Gen 8 (2025), stems and seat mast caps |
+| `seed/seed_assumption_marks.sql` | Marks the assumed and doubted Canyon numbers. Run after the bike files |
 | `seed/seed_estimated_cockpit_geometry.sql` | Estimated cockpit angle and height, marked as estimates. Run after the bike files |
 | `scripts/fit_match.py` | Terminal program: which bikes and sizes match a fit |
 | `bikefit/calc.py`, `bikefit/data.py`, `bikefit/settings.py` | The calculation, reading the bikes, and the tolerance and limits |
 | `scripts/fits.py`, `bikefit/store.py`, `sql/schema_fits.sql` | Save and list riders and their fits in the database |
 | `tools/estimate_cockpit_geometry.py` | Fits the cockpit angle and height from the database. Read-only |
+
+## Assumptions
+
+Every estimated, assumed or doubted number is listed on the **Assumptions** page of the app, where it can be corrected against a real bike. How it works: [docs/assumptions.md](docs/assumptions.md).

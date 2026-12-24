@@ -15,12 +15,17 @@ ROOT = Path(__file__).resolve().parents[1]
 def create_app():
     from routes.errors import register_errors
     from routes.filters import register_filters, register_static_version
+    from routes.assumptions import bp as assumptions
     from routes.pages import pages
+    from routes import security
 
     app = Flask(__name__, template_folder=str(ROOT / "templates"),
                 static_folder=str(ROOT / "static"))
     app.config["TEMPLATES_AUTO_RELOAD"] = True      # edited templates show up without a restart
+    app.secret_key = security.secret_key()
+    app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_HTTPONLY=True)
     app.register_blueprint(pages)
+    app.register_blueprint(assumptions)
     register_filters(app)
     register_static_version(app)
     register_errors(app)

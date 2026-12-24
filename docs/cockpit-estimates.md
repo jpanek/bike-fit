@@ -78,3 +78,7 @@ Saved on 24 December 2026 as **-10 degrees and 49 mm**. Estimated with the same 
 - At -6 degrees the same data give 40 to 47 mm. At -17 they give 61 to 64.
 
 The fitted angle is not a usual stem size, and with a stem the handlebar adds its own unknowns. The result is less certain than the CP0048 one, and it is marked as an estimate in the data.
+
+## Trek RCS Pro Blendr stem (Madone SL Gen 8)
+
+The angle, -7 degrees, is published. The height is an **assumption by Juraj, 24 December 2026: 20 mm**. The clamp looks about 40 mm tall, and the headset bearing cover is taken as 0 mm, so the stem centre is 20 mm above the frame top. Trek's FAQ mentions a bearing cover for the RCS Pro headset, so the real height may be larger; each extra 10 mm means 10 mm fewer spacers. Correct it on the Assumptions page once measured.

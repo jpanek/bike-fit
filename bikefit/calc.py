@@ -45,6 +45,11 @@ class Seatpost:
     min_insertion_mm: Optional[float]
     max_insertion_mm: Optional[float]
     id: Optional[int] = None
+    # A seat mast cap (Trek Madone) instead of a seatpost: the maker gives the saddle rail
+    # height range, measured from the bottom bracket along the seat tube line.
+    min_rail_mm: Optional[float] = None
+    max_rail_mm: Optional[float] = None
+    kind: str = "seatpost"         # or "mast"
 
 
 @dataclass
@@ -63,6 +68,7 @@ class SizeData:
     stock_part: Optional[Part] = None
     seatpost: Optional[Seatpost] = None                  # the one it ships with
     seatpost_candidates: list = field(default_factory=list)   # other seatposts known to fit this frame
+    stock_spacer_mm: Optional[float] = None   # spacers it ships with, if not the maximum
     # Only used to draw the bike (bikefit/drawing.py), not by the fit calculation.
     head_tube_length_mm: Optional[float] = None
     chainstay_mm: Optional[float] = None
@@ -224,6 +230,8 @@ class SaddleResult:
     extension_mm: Optional[float] = None
     insertion_mm: Optional[float] = None
     insertion_range: Optional[tuple] = None
+    rail_height_mm: Optional[float] = None      # seat mast bikes: BB to the rails along the seat tube line
+    rail_range: Optional[tuple] = None
     sx_bicycle: Optional[float] = None
     rail_shift_mm: Optional[float] = None   # fitted Sx minus bicycle Sx; + = move back
     post: Optional[Seatpost] = None         # the seatpost the numbers above are for
@@ -243,8 +251,22 @@ def _check_post(size, fitted, settings, post):
     res = SaddleResult(ok=True, checked=True, post=post)
     sta_r = math.radians(size.seat_tube_angle_deg)
 
+    # Height. A seat mast cap: the rail height (along the seat tube line, at the fitted
+    # saddle height) must lie in the range published for that cap.
+    if post is not None and post.min_rail_mm is not None:
+        rail = fitted.sy / math.sin(sta_r)
+        res.rail_height_mm = rail
+        res.rail_range = (post.min_rail_mm, post.max_rail_mm)
+        if rail < post.min_rail_mm:
+            res.ok = False
+            res.reasons.append(f"saddle too low: the rails would be at {rail:.0f} mm, "
+                               f"the lowest this mast cap reaches is {post.min_rail_mm:g} mm")
+        elif rail > post.max_rail_mm:
+            res.ok = False
+            res.reasons.append(f"saddle too high: the rails would be at {rail:.0f} mm, "
+                               f"the highest this mast cap reaches is {post.max_rail_mm:g} mm")
     # Height: seatpost insertion limits.
-    if (size.seat_tube_length_mm is None or post is None or post.length_mm is None
+    elif (size.seat_tube_length_mm is None or post is None or post.length_mm is None
             or post.min_insertion_mm is None or post.max_insertion_mm is None):
         res.notes.append("seat tube length or seatpost insertion limits missing: "
                          "saddle height not checked")
@@ -284,7 +306,8 @@ def _check_post(size, fitted, settings, post):
             res.reasons.append(
                 f"saddle would have to move {abs(shift):.1f} mm {way} on the rails "
                 f"(limit {settings.saddle_rail_range_mm:g} mm)")
-    res.checked = res.extension_mm is not None or res.sx_bicycle is not None
+    res.checked = (res.extension_mm is not None or res.sx_bicycle is not None
+                   or res.rail_height_mm is not None)
     return res
 
 
@@ -360,7 +383,10 @@ class Adjustment:
 
 
 def stock_spacers(size, settings):
-    """Spacers the bike ships with: the manufacturer's maximum (35 mm if unknown)."""
+    """Spacers the bike ships with: the amount stated for the size, else the
+    manufacturer's maximum (35 mm if that is unknown too)."""
+    if size.stock_spacer_mm is not None:
+        return size.stock_spacer_mm
     return size.max_spacer_mm if size.max_spacer_mm is not None else settings.default_max_spacer_mm
 
 
@@ -398,9 +424,13 @@ def adjustments_for(size, handlebar, saddle, settings):
     # Seatpost and saddle position
     if saddle is not None and saddle.replaced and saddle.post is not None:
         old = size.seatpost.offset_mm if size.seatpost else None
-        out.append(Adjustment("seatpost", "replace", old, saddle.post.offset_mm, None,
-                              f"replace the seatpost with the {saddle.post.model} "
-                              f"(setback {saddle.post.offset_mm:g} mm)"))
+        if saddle.post.kind == "mast":
+            out.append(Adjustment("seatpost", "replace", old, saddle.post.offset_mm, None,
+                                  f"switch to the {saddle.post.model}"))
+        else:
+            out.append(Adjustment("seatpost", "replace", old, saddle.post.offset_mm, None,
+                                  f"replace the seatpost with the {saddle.post.model} "
+                                  f"(setback {saddle.post.offset_mm:g} mm)"))
     if saddle is not None and saddle.rail_shift_mm is not None and abs(saddle.rail_shift_mm) >= 0.5:
         sh = saddle.rail_shift_mm
         way = "back" if sh > 0 else "forward"
@@ -466,7 +496,7 @@ def stock_check(size, settings):
             or size.stack_mm is None or size.reach_mm is None
             or size.head_tube_angle_deg is None):
         return None
-    sp = size.max_spacer_mm if size.max_spacer_mm is not None else settings.default_max_spacer_mm
+    sp = stock_spacers(size, settings)
     hx, hy = bicycle_h(size.stack_mm, size.reach_mm, size.head_tube_angle_deg,
                        p.length_mm, p.angle_deg, p.height_mm, sp)
     chk = diff = None

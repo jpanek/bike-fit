@@ -12,6 +12,16 @@ def _rows(cur, sql, params=None):
     return [dict(zip(cols, r)) for r in cur.fetchall()]
 
 
+def _still_estimated(specs):
+    """True while some estimated field of this part has not been replaced by a measurement."""
+    ef = (specs or {}).get("estimated_fields")
+    if not ef:
+        return False
+    user = specs.get("user_values") or {}
+    return any(not isinstance(v, dict) or user.get(k, {}).get("status") != "measured"
+               for k, v in ef.items() if isinstance(v, dict))
+
+
 def load_sizes(conn, category="road"):
     """One SizeData per frame size, with the stem or cockpit lengths that can be
     used on it.
@@ -27,7 +37,7 @@ def load_sizes(conn, category="road"):
                    fs.id AS size_id, fs.size, fs.stack_mm, fs.reach_mm,
                    fs.head_tube_angle_deg, fs.seat_tube_angle_deg,
                    fs.seat_tube_length_mm, fs.effective_stack_mm,
-                   fs.max_spacer_height_mm, fs.head_tube_length_mm,
+                   fs.max_spacer_height_mm, fs.stock_spacer_mm, fs.head_tube_length_mm,
                    fs.chainstay_length_mm, fs.wheelbase_mm,
                    COALESCE(fs.bottom_bracket_drop_mm,
                             CASE WHEN fs.manufacturer_specs->>'Bottom Bracket Offset in mm (l)' ~ '^[0-9.]+$'
@@ -50,17 +60,21 @@ def load_sizes(conn, category="road"):
         """)
         cockpits = _rows(cur, """
             SELECT id, brand_id, model, length_mm, angle_deg, height_mm,
-                   (manufacturer_specs->'estimated_fields' IS NOT NULL) AS estimated
+                   manufacturer_specs AS specs
             FROM cockpits
         """)
         stems = _rows(cur, """
             SELECT id, brand_id, model, length_mm, angle_deg, height_mm,
-                   (manufacturer_specs->'estimated_fields' IS NOT NULL) AS estimated
+                   manufacturer_specs AS specs
             FROM stems
         """)
         posts = _rows(cur, """
             SELECT id, model, offset_mm, length_mm, min_insertion_mm, max_insertion_mm
             FROM seatposts
+        """)
+        masts = _rows(cur, """
+            SELECT id, frame_size_id, name, offset_mm, rail_height_min_mm, rail_height_max_mm, is_stock
+            FROM seat_masts ORDER BY frame_size_id, is_stock DESC, rail_height_min_mm, id
         """)
         post_fitments = _rows(cur, """
             SELECT frame_id, frame_size_id, seatpost_id, status
@@ -75,7 +89,7 @@ def load_sizes(conn, category="road"):
                 continue
             parts[(kind, r["id"])] = (r["brand_id"], Part(
                 r["model"], r["length_mm"], r["angle_deg"], r["height_mm"],
-                kind, bool(r["estimated"])))
+                kind, _still_estimated(r["specs"])))
     family = {}  # (kind, brand_id, model) -> [part keys]
     for key, (brand_id, p) in parts.items():
         family.setdefault((key[0], brand_id, p.model), []).append(key)
@@ -83,6 +97,9 @@ def load_sizes(conn, category="road"):
                                     r["min_insertion_mm"], r["max_insertion_mm"], r["id"])
                   for r in posts}
 
+    masts_by_size = {}
+    for m in masts:
+        masts_by_size.setdefault(m["frame_size_id"], []).append(m)
     configs_by_size = {}
     for c in configs:
         configs_by_size.setdefault(c["frame_size_id"], []).append(c)
@@ -131,6 +148,12 @@ def load_sizes(conn, category="road"):
                     cand_ids.discard(pf["seatpost_id"])
         candidates = [post_by_id[i] for i in sorted(cand_ids)
                       if i in post_by_id and (post is None or i != post.id)]
+        # Seat mast bikes (Trek): the stock cap is the seatpost, the other caps are candidates.
+        mast_posts = [Seatpost(m["name"], m["offset_mm"], None, None, None, None,
+                               m["rail_height_min_mm"], m["rail_height_max_mm"], "mast")
+                      for m in masts_by_size.get(f["size_id"], [])]
+        if mast_posts:
+            post, candidates = mast_posts[0], mast_posts[1:]
         allowed = sorted((parts[k][1] for k in keys), key=lambda p: p.length_mm)
         sizes.append(SizeData(
             frame=f"{f['brand']} {f['model']} {f['model_year']}",
@@ -140,7 +163,7 @@ def load_sizes(conn, category="road"):
             seat_tube_angle_deg=f["seat_tube_angle_deg"],
             seat_tube_length_mm=f["seat_tube_length_mm"],
             effective_stack_mm=f["effective_stack_mm"],
-            max_spacer_mm=f["max_spacer_height_mm"],
+            max_spacer_mm=f["max_spacer_height_mm"], stock_spacer_mm=f["stock_spacer_mm"],
             parts=allowed,
             stock_part=parts[stock_key][1] if stock_key else None,
             seatpost=post, seatpost_candidates=candidates,

@@ -71,3 +71,11 @@ If the effective values are published for some sizes only, the fit uses those si
 ## Databases made before the family column
 
 `frames.family` was added later. On an existing database run `python seed/run_sql.py sql/migrate_frame_family.sql` once (it only adds the column and fills the Canyon models already loaded, and is safe to rerun). New databases get the column from `sql/schema.sql`. Back the database up first.
+
+## Bikes with a seat mast (Trek Madone)
+
+Where the saddle is set by a mast cap, not a seatpost, put one row per cap and size in `seat_masts`: the saddle rail height range the maker publishes, the offset, and `is_stock` for the cap that ships. The app compares Sy / sin(seat tube angle) with that range and, if the stock cap does not reach, tries the other caps. Run `sql/migrate_seat_masts.sql` on an older database first.
+
+`frame_sizes.max_spacer_height_mm` is the most spacers allowed; `stock_spacer_mm` is how many the bike ships with, if that is not the same. Leave it empty to mean the maximum.
+
+Any number you had to assume goes in `manufacturer_specs->'estimated_fields'` so it shows on the Assumptions page; see [assumptions.md](assumptions.md).
