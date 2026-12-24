@@ -1,0 +1,105 @@
+# File: tests/test_fit_match_db.py
+# Purpose: End-to-end check against a database that has the schema and the
+#          seed files loaded. Read-only, but point it at a throwaway database
+#          anyway (DB_NAME etc. in the environment). Skipped if it can't connect.
+#   python -m unittest discover -s tests -t .
+
+import unittest
+
+from fit_calc import Fitted, bicycle_h, evaluate, stock_check
+from fit_settings import Settings
+
+try:
+    from database import get_connection
+    from fit_data import load_sizes
+    with get_connection() as _c:
+        SIZES = load_sizes(_c)
+except Exception:          # no database, or not loaded
+    SIZES = []
+
+
+def find(frame_part, size):
+    for s in SIZES:
+        if frame_part in s.frame and s.size == size:
+            return s
+    raise KeyError((frame_part, size))
+
+
+@unittest.skipUnless(SIZES, "no loaded database to test against")
+class AgainstDatabase(unittest.TestCase):
+    def test_aeroad_xl_example(self):
+        c = stock_check(find("Aeroad CFR", "XL"), Settings())
+        self.assertAlmostEqual(c.hx, 510.9, delta=0.05)
+        self.assertAlmostEqual(c.hy, 673.1, delta=0.05)
+        self.assertAlmostEqual(c.hy_effective_check, 672.1, delta=0.05)
+
+    def test_cockpit_lengths_come_from_the_database(self):
+        lengths = sorted(p.length_mm for p in find("Aeroad CFR", "M").parts)
+        self.assertEqual(lengths, [70, 80, 90, 100, 110, 120, 130, 140])
+        ult = sorted(p.length_mm for p in find("Ultimate", "M").parts)
+        self.assertEqual(ult, [80, 90, 100, 110, 120])      # CP0018, not CP0048
+
+    def test_estimated_flag_is_carried(self):
+        self.assertTrue(find("Aeroad CFR", "M").stock_part.estimated)
+
+    def test_a_fit_built_from_a_stock_bike_matches_that_size(self):
+        # Made up: take the bicycle H of Aeroad L with a 100 mm cockpit and 10 mm
+        # spacers as the "fitted" H. That size must match the handlebar check.
+        size = find("Aeroad CFR", "L")
+        p = next(x for x in size.parts if x.length_mm == 100)
+        hx, hy = bicycle_h(size.stack_mm, size.reach_mm, size.head_tube_angle_deg,
+                           100, p.angle_deg, p.height_mm, 10)
+        r = evaluate(size, Fitted(hx, hy, 230, 740), Settings())
+        self.assertTrue(r.handlebar.ok)
+        self.assertAlmostEqual(r.handlebar.best.distance, 0, places=6)
+        self.assertTrue(r.match)
+
+    def test_made_up_saddle_heights_pick_sizes(self):
+        # Sy 740: Aeroad L reaches it, M needs more seatpost than Canyon allows.
+        fit = Fitted(500, 640, 230, 740)
+        self.assertTrue(evaluate(find("Aeroad CFR", "L"), fit, Settings()).saddle.ok)
+        self.assertFalse(evaluate(find("Aeroad CFR", "M"), fit, Settings()).saddle.ok)
+        # Sy 650: the seat tube of size XL is too long.
+        low = Fitted(500, 640, 230, 650)
+        self.assertFalse(evaluate(find("Aeroad CFR", "XL"), low, Settings()).saddle.ok)
+
+    def test_endurace_cf_stem_is_calculated_once_angle_and_height_are_saved(self):
+        r = evaluate(find("Endurace CF 2026", "S"), Fitted(500, 640, 230, 700), Settings())
+        self.assertIsNone(r.cannot_calculate)
+
+
+    def test_a_seatpost_listed_as_fitting_the_frame_is_used(self):
+        # Inside a transaction that is rolled back: add a made-up seatpost with a
+        # big setback and mark it compatible with the Ultimate CFR, then ask for
+        # a saddle position the stock post's rails can't reach.
+        import math
+        from database import get_connection
+        base = find("Ultimate", "M")
+        sta = math.radians(base.seat_tube_angle_deg)
+        sy = 700.0
+        sx = sy / math.tan(sta) + 45 * math.sin(sta)       # a setback of 45 mm
+        fit = Fitted(500, 640, sx, sy)
+        self.assertFalse(evaluate(base, fit, Settings()).saddle.ok)
+        conn = get_connection()
+        try:
+            with conn.cursor() as cur:
+                cur.execute("""INSERT INTO seatposts (model, offset_mm, length_mm,
+                               min_insertion_mm, max_insertion_mm)
+                               VALUES ('SP-EXAMPLE', 45, 316, 60, 160) RETURNING id""")
+                pid = cur.fetchone()[0]
+                cur.execute("""INSERT INTO frame_component_fitments (frame_id, seatpost_id, status)
+                               SELECT f.id, %s, 'compatible' FROM frames f
+                               WHERE f.model = 'Ultimate CFR'""", (pid,))
+            size = next(s for s in load_sizes(conn)
+                        if "Ultimate" in s.frame and s.size == "M")
+            self.assertEqual([p.model for p in size.seatpost_candidates], ["SP-EXAMPLE"])
+            r = evaluate(size, fit, Settings())
+            self.assertTrue(r.saddle.ok)
+            self.assertTrue(r.saddle.replaced)
+        finally:
+            conn.rollback()
+            conn.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

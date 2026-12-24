@@ -1,0 +1,77 @@
+# Bike Fit
+
+An assistant for bike fitting. You give it the position measured in a bike fit, and it tells you which road bikes, in which sizes, can reproduce that position and what has to be adjusted on each one.
+
+**Status: early.** The bike database works and a terminal fit calculation exists (`python fit_match.py`). There is no web interface yet.
+
+- [Purpose and scope](docs/purpose-and-scope.md): what the app is for, what the first version does, and what waits.
+- [Calculations](docs/calculations.md): the formulas, reference points, adjustment limits, and what isn't settled.
+- [Glossary](docs/glossary.md): fitted H, S and bicycle H, S, and the other terms.
+- [Saved fits and riders](docs/saved-fits.md): where the rider's fits live (in the database only) and how to save and use them.
+- [Running the fit calculation](docs/fit-calculation.md): how to run it, what it checks, and how to reuse it in a web app.
+- [How the bicycle H is calculated](docs/fit-methods.md): one method from the components, with Canyon's effective stack as a check.
+- [Adding a bike](docs/adding-a-bike.md): what it takes to load a new bike, which numbers are required and which can be estimated.
+- [Estimating a cockpit's angle and height](docs/cockpit-estimates.md): how the saved angles and heights were found, and how to repeat it.
+- [Guru fit report](docs/guru-report.md): every field in the fitting machine's PDF, so it needn't be opened again.
+- [Data](docs/data.md): how the database is organised, the data rules, how to add a bike, and known gaps.
+
+## Setup
+
+You need Docker and Python 3. Run everything from the project folder.
+
+1. Create `.env` with the connection settings. The values must match `docker-compose.yml`:
+
+   ```
+   DB_HOST=localhost
+   DB_PORT=5433
+   DB_NAME=bike_fit
+   DB_USER=bike_fit
+   DB_PASSWORD=<the POSTGRES_PASSWORD in docker-compose.yml>
+   ```
+
+2. Start the database and install the Python packages:
+
+   ```sh
+   docker compose up -d
+   python3 -m venv venv
+   source venv/bin/activate
+   pip install -r requirements.txt
+   ```
+
+3. Create the tables and load the bikes:
+
+   ```sh
+   python init_db.py
+   for f in seed/seed_canyon_*.sql; do python seed/run_sql.py "$f"; done
+   python seed/run_sql.py seed/seed_estimated_cockpit_geometry.sql
+   ```
+
+   The last file is run after the bikes. It sets the estimated cockpit angle and height (see [cockpit-estimates](docs/cockpit-estimates.md)).
+
+The bike files can be loaded again at any time. They update what is there instead of duplicating it.
+
+## Starting over
+
+`python init_db.py` only creates tables. If tables already exist, it stops and changes nothing.
+
+`python init_db.py --reset` **deletes all tables and data, including every saved rider and fit**, then recreates the tables. It asks you to type the database name first. Load the bikes again afterwards. Anything you added by hand and didn't put in a seed file is lost.
+
+If your database already has tables, add the rider and fit tables with `python fits.py setup`. It changes nothing that exists.
+
+A database created before `width_min_mm`, `width_max_mm` and `max_insertion_mm` were added to `schema.sql` may lack those columns. If loading a bike fails with "column does not exist", reset the database or add the columns by hand.
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `docker-compose.yml` | Runs PostgreSQL 17 on port 5433 |
+| `database.py` | Opens the database connection using `.env` |
+| `schema.sql` | Defines the tables |
+| `init_db.py` | Creates the tables, or resets the database with `--reset` |
+| `seed/run_sql.py` | Runs one SQL file against the database |
+| `seed/seed_canyon_*.sql` | One file per bike model (manufacturer data) |
+| `seed/seed_estimated_cockpit_geometry.sql` | Estimated cockpit angle and height, marked as estimates. Run after the bike files |
+| `fit_match.py` | Terminal program: which bikes and sizes match a fit |
+| `fit_calc.py`, `fit_data.py`, `fit_settings.py` | The calculation, reading the bikes, and the tolerance and limits |
+| `fits.py`, `fit_store.py`, `schema_fits.sql` | Save and list riders and their fits in the database |
+| `tools/estimate_cockpit_geometry.py` | Fits the cockpit angle and height from the database. Read-only |

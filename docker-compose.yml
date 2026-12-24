@@ -1,0 +1,19 @@
+# File: docker-compose.yml
+# Purpose: Run the Bike Fit PostgreSQL database.
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: bike-fit-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bike_fit
+      POSTGRES_USER: bike_fit
+      POSTGRES_PASSWORD: bike_fit_dev
+    ports:
+      - "5433:5432"
+    volumes:
+      - bike_fit_data:/var/lib/postgresql/data
+
+volumes:
+  bike_fit_data:

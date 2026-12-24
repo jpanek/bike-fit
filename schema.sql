@@ -1,0 +1,369 @@
+-- File: schema.sql
+-- Purpose: Create the Bike Fit product catalogue and compatibility database.
+--
+-- This script only creates tables. It never drops anything, and it fails if the
+-- tables already exist. To wipe and rebuild, use `python init_db.py --reset`.
+--
+-- Design notes:
+--   * Component categories have separate tables (stems, handlebars, cockpits, seatposts).
+--   * Manufacturer data is stored in normalized columns where useful, with the full
+--     source specification preserved in manufacturer_specs (JSONB).
+--   * Factory configurations describe what is supplied together.
+--   * Frame/component fitments describe what can be installed. These are separate.
+--   * Fitment relationships use typed foreign keys; there are no polymorphic IDs.
+--   * Fit coordinates and gaps are calculated by the application, not stored here.
+
+-- -----------------------------------------------------------------------------
+-- Brands / manufacturers
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE brands (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE,
+    website_url TEXT,
+    manufacturer_specs JSONB NOT NULL DEFAULT '{}'::jsonb,
+    source_url TEXT,
+    source_updated_at TIMESTAMPTZ,
+    last_verified_at TIMESTAMPTZ,
+    verified BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CHECK (jsonb_typeof(manufacturer_specs) = 'object')
+);
+
+
+-- -----------------------------------------------------------------------------
+-- Frames and frame sizes
+-- A frame is a model/year; frame_sizes stores size-specific geometry.
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE frames (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    brand_id BIGINT NOT NULL REFERENCES brands(id) ON DELETE RESTRICT,
+    model VARCHAR(150) NOT NULL,
+    model_year SMALLINT NOT NULL,
+    category VARCHAR(10) NOT NULL,
+    type VARCHAR(50) NOT NULL,
+    source_url TEXT,
+    source_updated_at TIMESTAMPTZ,
+    last_verified_at TIMESTAMPTZ,
+    verified BOOLEAN NOT NULL DEFAULT FALSE,
+    manufacturer_specs JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    UNIQUE (brand_id, model, model_year),
+
+    CHECK (model_year BETWEEN 1900 AND 2200),
+    CHECK (category IN ('road', 'gravel', 'mtb', 'tt')),
+    CHECK (jsonb_typeof(manufacturer_specs) = 'object')
+);
+
+CREATE TABLE frame_sizes (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    frame_id BIGINT NOT NULL REFERENCES frames(id) ON DELETE CASCADE,
+    size VARCHAR(30) NOT NULL,
+
+    -- Core frame geometry (millimetres / degrees)
+    stack_mm DOUBLE PRECISION,
+    reach_mm DOUBLE PRECISION,
+    head_tube_angle_deg DOUBLE PRECISION,
+    head_tube_length_mm DOUBLE PRECISION,
+    seat_tube_angle_deg DOUBLE PRECISION,
+    seat_tube_length_mm DOUBLE PRECISION,
+
+    -- Additional published geometry
+    effective_stack_mm DOUBLE PRECISION,
+    effective_reach_mm DOUBLE PRECISION,
+    effective_top_tube_mm DOUBLE PRECISION,
+    wheelbase_mm DOUBLE PRECISION,
+    chainstay_length_mm DOUBLE PRECISION,
+    bottom_bracket_drop_mm DOUBLE PRECISION,
+
+    -- Manufacturer-published maximum spacer height, when available.
+    -- NULL means the manufacturer limit is unknown; application logic should
+    -- then apply the agreed 35 mm fallback.
+    max_spacer_height_mm DOUBLE PRECISION,
+
+    source_url TEXT,
+    source_updated_at TIMESTAMPTZ,
+    last_verified_at TIMESTAMPTZ,
+    verified BOOLEAN NOT NULL DEFAULT FALSE,
+    manufacturer_specs JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    UNIQUE (frame_id, size),
+    CHECK (stack_mm IS NULL OR stack_mm >= 0),
+    CHECK (reach_mm IS NULL OR reach_mm >= 0),
+    CHECK (head_tube_angle_deg IS NULL OR head_tube_angle_deg BETWEEN 0 AND 90),
+    CHECK (head_tube_length_mm IS NULL OR head_tube_length_mm >= 0),
+    CHECK (seat_tube_angle_deg IS NULL OR seat_tube_angle_deg BETWEEN 0 AND 90),
+    CHECK (seat_tube_length_mm IS NULL OR seat_tube_length_mm >= 0),
+    CHECK (effective_stack_mm IS NULL OR effective_stack_mm >= 0),
+    CHECK (effective_reach_mm IS NULL OR effective_reach_mm >= 0),
+    CHECK (effective_top_tube_mm IS NULL OR effective_top_tube_mm >= 0),
+    CHECK (wheelbase_mm IS NULL OR wheelbase_mm >= 0),
+    CHECK (chainstay_length_mm IS NULL OR chainstay_length_mm >= 0),
+    CHECK (bottom_bracket_drop_mm IS NULL OR bottom_bracket_drop_mm >= 0),
+    CHECK (max_spacer_height_mm IS NULL OR max_spacer_height_mm >= 0),
+    CHECK (jsonb_typeof(manufacturer_specs) = 'object')
+);
+
+CREATE INDEX idx_frames_brand_id ON frames(brand_id);
+CREATE INDEX idx_frame_sizes_frame_id ON frame_sizes(frame_id);
+
+
+-- -----------------------------------------------------------------------------
+-- Components
+-- Each component category has its own table, as requested.
+-- All dimensional fields are in millimetres unless the name says degrees.
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE stems (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    brand_id BIGINT REFERENCES brands(id) ON DELETE RESTRICT,
+    model VARCHAR(150) NOT NULL,
+    length_mm DOUBLE PRECISION,
+    angle_deg DOUBLE PRECISION,
+    height_mm DOUBLE PRECISION,
+
+    -- Product-specific factor for how stem height contributes to the vertical
+    -- calculation. Default is provisional (0.5); the current Excel formula
+    -- uses height_mm directly and does not yet apply this factor.
+    height_factor DOUBLE PRECISION NOT NULL DEFAULT 0.5,
+
+    source_url TEXT,
+    source_updated_at TIMESTAMPTZ,
+    last_verified_at TIMESTAMPTZ,
+    verified BOOLEAN NOT NULL DEFAULT FALSE,
+    manufacturer_specs JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CHECK (length_mm IS NULL OR length_mm >= 0),
+    CHECK (height_mm IS NULL OR height_mm >= 0),
+    CHECK (height_factor >= 0),
+    CHECK (jsonb_typeof(manufacturer_specs) = 'object')
+);
+
+CREATE TABLE handlebars (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    brand_id BIGINT REFERENCES brands(id) ON DELETE RESTRICT,
+    model VARCHAR(150) NOT NULL,
+    width_mm DOUBLE PRECISION,
+    drop_mm DOUBLE PRECISION,
+    reach_mm DOUBLE PRECISION,
+    clamp_diameter_mm DOUBLE PRECISION,
+    flare_deg DOUBLE PRECISION,
+    rise_mm DOUBLE PRECISION,
+
+    source_url TEXT,
+    source_updated_at TIMESTAMPTZ,
+    last_verified_at TIMESTAMPTZ,
+    verified BOOLEAN NOT NULL DEFAULT FALSE,
+    manufacturer_specs JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CHECK (width_mm IS NULL OR width_mm >= 0),
+    CHECK (drop_mm IS NULL OR drop_mm >= 0),
+    CHECK (reach_mm IS NULL OR reach_mm >= 0),
+    CHECK (clamp_diameter_mm IS NULL OR clamp_diameter_mm > 0),
+    CHECK (rise_mm IS NULL OR rise_mm >= 0),
+    CHECK (jsonb_typeof(manufacturer_specs) = 'object')
+);
+
+CREATE TABLE cockpits (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    brand_id BIGINT REFERENCES brands(id) ON DELETE RESTRICT,
+    model VARCHAR(150) NOT NULL,
+    length_mm DOUBLE PRECISION,
+    angle_deg DOUBLE PRECISION,
+    height_mm DOUBLE PRECISION,
+
+    -- Same provisional treatment as stems: current Excel calculations use
+    -- height_mm directly; this factor is retained for product-specific rules.
+    height_factor DOUBLE PRECISION NOT NULL DEFAULT 0.5,
+
+    width_mm DOUBLE PRECISION,
+
+    -- Adjustable-width cockpits: the published range. NULL when the cockpit is
+    -- not adjustable or the manufacturer does not publish the limits.
+    width_min_mm DOUBLE PRECISION,
+    width_max_mm DOUBLE PRECISION,
+
+    drop_mm DOUBLE PRECISION,
+    reach_mm DOUBLE PRECISION,
+    clamp_diameter_mm DOUBLE PRECISION,
+    flare_deg DOUBLE PRECISION,
+    rise_mm DOUBLE PRECISION,
+
+    source_url TEXT,
+    source_updated_at TIMESTAMPTZ,
+    last_verified_at TIMESTAMPTZ,
+    verified BOOLEAN NOT NULL DEFAULT FALSE,
+    manufacturer_specs JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CHECK (width_min_mm IS NULL OR width_min_mm >= 0),
+    CHECK (width_max_mm IS NULL OR width_max_mm >= 0),
+    CHECK (width_min_mm <= width_max_mm),
+    CHECK (length_mm IS NULL OR length_mm >= 0),
+    CHECK (height_mm IS NULL OR height_mm >= 0),
+    CHECK (height_factor >= 0),
+    CHECK (width_mm IS NULL OR width_mm >= 0),
+    CHECK (drop_mm IS NULL OR drop_mm >= 0),
+    CHECK (reach_mm IS NULL OR reach_mm >= 0),
+    CHECK (clamp_diameter_mm IS NULL OR clamp_diameter_mm > 0),
+    CHECK (rise_mm IS NULL OR rise_mm >= 0),
+    CHECK (jsonb_typeof(manufacturer_specs) = 'object')
+);
+
+CREATE TABLE seatposts (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    brand_id BIGINT REFERENCES brands(id) ON DELETE RESTRICT,
+    model VARCHAR(150) NOT NULL,
+    offset_mm DOUBLE PRECISION,
+    length_mm DOUBLE PRECISION,
+    max_extension_mm DOUBLE PRECISION,
+    diameter_mm DOUBLE PRECISION,
+    min_insertion_mm DOUBLE PRECISION,
+    max_insertion_mm DOUBLE PRECISION,
+
+    source_url TEXT,
+    source_updated_at TIMESTAMPTZ,
+    last_verified_at TIMESTAMPTZ,
+    verified BOOLEAN NOT NULL DEFAULT FALSE,
+    manufacturer_specs JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CHECK (length_mm IS NULL OR length_mm >= 0),
+    CHECK (max_extension_mm IS NULL OR max_extension_mm >= 0),
+    CHECK (diameter_mm IS NULL OR diameter_mm > 0),
+    CHECK (min_insertion_mm IS NULL OR min_insertion_mm >= 0),
+    CHECK (max_insertion_mm IS NULL OR max_insertion_mm >= 0),
+    CHECK (min_insertion_mm <= max_insertion_mm),
+    CHECK (jsonb_typeof(manufacturer_specs) = 'object')
+);
+
+CREATE INDEX idx_stems_brand_id ON stems(brand_id);
+CREATE INDEX idx_handlebars_brand_id ON handlebars(brand_id);
+CREATE INDEX idx_cockpits_brand_id ON cockpits(brand_id);
+CREATE INDEX idx_seatposts_brand_id ON seatposts(brand_id);
+
+
+-- -----------------------------------------------------------------------------
+-- Factory configurations
+-- One frame size can have multiple configurations (e.g. different build levels).
+-- A front end is either an integrated cockpit OR separate stem/handlebar parts.
+-- Separate component fields may be incomplete when manufacturer data is incomplete.
+-- The seatpost is independent.
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE factory_configurations (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    frame_size_id BIGINT NOT NULL REFERENCES frame_sizes(id) ON DELETE CASCADE,
+    configuration_name VARCHAR(150) NOT NULL,
+    configuration_code VARCHAR(100),
+
+    stem_id BIGINT REFERENCES stems(id) ON DELETE RESTRICT,
+    handlebar_id BIGINT REFERENCES handlebars(id) ON DELETE RESTRICT,
+    cockpit_id BIGINT REFERENCES cockpits(id) ON DELETE RESTRICT,
+    seatpost_id BIGINT REFERENCES seatposts(id) ON DELETE RESTRICT,
+
+    notes TEXT,
+    source_url TEXT,
+    source_updated_at TIMESTAMPTZ,
+    last_verified_at TIMESTAMPTZ,
+    verified BOOLEAN NOT NULL DEFAULT FALSE,
+    manufacturer_specs JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    UNIQUE (frame_size_id, configuration_name),
+
+    -- Do not mix an integrated cockpit with separate stem/handlebar parts.
+    CHECK (
+        cockpit_id IS NULL
+        OR (stem_id IS NULL AND handlebar_id IS NULL)
+    ),
+    CHECK (jsonb_typeof(manufacturer_specs) = 'object')
+);
+
+CREATE INDEX idx_factory_configurations_frame_size_id
+    ON factory_configurations(frame_size_id);
+
+
+-- -----------------------------------------------------------------------------
+-- Frame/component fitments
+-- Records whether a component can be installed on a frame model or exact size.
+-- A row refers to exactly one frame scope and exactly one component type.
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE frame_component_fitments (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+
+    -- Exactly one of these must be populated:
+    frame_id BIGINT REFERENCES frames(id) ON DELETE CASCADE,
+    frame_size_id BIGINT REFERENCES frame_sizes(id) ON DELETE CASCADE,
+
+    -- Exactly one typed component reference must be populated:
+    stem_id BIGINT REFERENCES stems(id) ON DELETE RESTRICT,
+    handlebar_id BIGINT REFERENCES handlebars(id) ON DELETE RESTRICT,
+    cockpit_id BIGINT REFERENCES cockpits(id) ON DELETE RESTRICT,
+    seatpost_id BIGINT REFERENCES seatposts(id) ON DELETE RESTRICT,
+
+    status VARCHAR(20) NOT NULL CHECK (
+        status IN ('stock', 'optional', 'compatible', 'incompatible', 'unknown')
+    ),
+    notes TEXT,
+    source_url TEXT,
+    source_updated_at TIMESTAMPTZ,
+    last_verified_at TIMESTAMPTZ,
+    verified BOOLEAN NOT NULL DEFAULT FALSE,
+    manufacturer_specs JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CHECK (num_nonnulls(frame_id, frame_size_id) = 1),
+    CHECK (num_nonnulls(stem_id, handlebar_id, cockpit_id, seatpost_id) = 1),
+    CHECK (jsonb_typeof(manufacturer_specs) = 'object')
+);
+
+CREATE INDEX idx_fitments_frame_id ON frame_component_fitments(frame_id);
+CREATE INDEX idx_fitments_frame_size_id ON frame_component_fitments(frame_size_id);
+CREATE INDEX idx_fitments_stem_id ON frame_component_fitments(stem_id);
+CREATE INDEX idx_fitments_handlebar_id ON frame_component_fitments(handlebar_id);
+CREATE INDEX idx_fitments_cockpit_id ON frame_component_fitments(cockpit_id);
+CREATE INDEX idx_fitments_seatpost_id ON frame_component_fitments(seatpost_id);
+
+-- Prevent duplicate model-level and size-level records for the same pairing.
+CREATE UNIQUE INDEX uq_fitment_frame_stem
+    ON frame_component_fitments(frame_id, stem_id)
+    WHERE frame_id IS NOT NULL AND stem_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_fitment_frame_handlebar
+    ON frame_component_fitments(frame_id, handlebar_id)
+    WHERE frame_id IS NOT NULL AND handlebar_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_fitment_frame_cockpit
+    ON frame_component_fitments(frame_id, cockpit_id)
+    WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_fitment_frame_seatpost
+    ON frame_component_fitments(frame_id, seatpost_id)
+    WHERE frame_id IS NOT NULL AND seatpost_id IS NOT NULL;
+
+CREATE UNIQUE INDEX uq_fitment_size_stem
+    ON frame_component_fitments(frame_size_id, stem_id)
+    WHERE frame_size_id IS NOT NULL AND stem_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_fitment_size_handlebar
+    ON frame_component_fitments(frame_size_id, handlebar_id)
+    WHERE frame_size_id IS NOT NULL AND handlebar_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_fitment_size_cockpit
+    ON frame_component_fitments(frame_size_id, cockpit_id)
+    WHERE frame_size_id IS NOT NULL AND cockpit_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_fitment_size_seatpost
+    ON frame_component_fitments(frame_size_id, seatpost_id)
+    WHERE frame_size_id IS NOT NULL AND seatpost_id IS NOT NULL;
+
+
+-- -----------------------------------------------------------------------------
+-- Application calculation rules (not frame/component specifications)
+-- These defaults can initially live in application configuration:
+--   * If frame_sizes.max_spacer_height_mm is NULL, assume 35 mm maximum.
+--   * Spacer heights are tested in 5 mm increments.
+--   * Saddle fore/aft rail adjustment is tested over +/- 15 mm.
+-- They are deliberately not mixed into manufacturer_specs or component records.
+-- -----------------------------------------------------------------------------

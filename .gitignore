@@ -1,0 +1,17 @@
+# Secrets and local settings
+.env
+
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# Personal and report files that must not be published
+*.pdf
+
+# Private fit data (real riders' measurements) and the original docs text
+fit_samples.json
+private/
