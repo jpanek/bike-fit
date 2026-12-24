@@ -36,10 +36,3 @@ def parse_form(form):
     if errors:
         return values, errors, None
     return values, [], (fit_date, Fitted(nums["hx"], nums["hy"], nums["sx"], nums["sy"]))
-
-
-def form_from_fit(fit, email):
-    f = fit.fitted
-    return {"rider": fit.rider, "email": email or "", "fit_date": fit.fit_date.isoformat(),
-            "label": fit.label or "", "notes": fit.notes or "",
-            "hx": f"{f.hx:g}", "hy": f"{f.hy:g}", "sx": f"{f.sx:g}", "sy": f"{f.sy:g}"}

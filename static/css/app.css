@@ -53,10 +53,6 @@ h1, h2, h3 { margin: 0; }
 .btn-ink { --bs-btn-bg: var(--ink); --bs-btn-color: #fff; --bs-btn-border-color: var(--ink);
            --bs-btn-hover-bg: #000; --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: #000;
            --bs-btn-active-bg: #000; --bs-btn-active-color: #fff; --bs-btn-active-border-color: #000; }
-.btn-quiet { --bs-btn-bg: var(--tile-bg); --bs-btn-color: var(--ink); --bs-btn-border-color: transparent;
-             --bs-btn-hover-bg: #fff; --bs-btn-hover-color: var(--ink); --bs-btn-hover-border-color: var(--line);
-             --bs-btn-active-bg: #fff; --bs-btn-active-color: var(--ink); --bs-btn-active-border-color: var(--line);
-             box-shadow: var(--shadow-tile); }
 
 /* ---- panels and tiles ---- */
 .panel { background: var(--panel-bg); border-radius: var(--radius-panel); padding: 1rem; margin-top: .625rem;

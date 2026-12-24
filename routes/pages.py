@@ -11,14 +11,10 @@ from bikefit.drawing import schematic_svg
 from bikefit.settings import DEFAULTS
 from bikefit.store import add_fit, get_fit, list_fits, list_riders
 from bikefit.plot import plot_data
-from routes.forms import blank_form, form_from_fit, parse_form
+from routes.forms import blank_form, parse_form
 from routes.presenters import tiles
 
 pages = Blueprint("pages", __name__)
-
-
-def rider_email(conn, fit):
-    return next((r.email for r in list_riders(conn) if r.name == fit.rider), None)
 
 
 def render_new(form, errors=None, status=200):
@@ -37,15 +33,7 @@ def home():
 
 @pages.get("/fits/new")
 def new_fit():
-    form = blank_form()
-    source = request.args.get("source", type=int)
-    if source is not None:
-        with get_connection() as conn:
-            fit = get_fit(conn, source)
-            if fit is not None:
-                form = form_from_fit(fit, rider_email(conn, fit))
-                form["fit_date"] = blank_form()["fit_date"]
-    return render_new(form)
+    return render_new(blank_form())
 
 
 @pages.post("/fits")

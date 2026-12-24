@@ -65,13 +65,6 @@ class WebApp(unittest.TestCase):
         self.assertRegex(page, r"/static/js/dashboard\.js\?v=\d+")
         self.assertIn('<svg class="schematic"', self.client.get("/fits/new").get_data(as_text=True))
 
-    def test_new_fit_can_start_from_a_saved_one(self):
-        r = self.post()
-        fit_id = r.location.rsplit("/", 1)[1]
-        page = self.client.get(f"/fits/new?source={fit_id}").get_data(as_text=True)
-        self.assertIn('value="Webtest Rider"', page)
-        self.assertIn('value="640"', page)
-
     def test_a_fit_nothing_matches_says_so_in_one_line(self):
         r = self.post(hx="900", hy="1200", sx="50", sy="1500")
         page = self.client.get(r.location).get_data(as_text=True)
