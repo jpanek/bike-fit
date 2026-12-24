@@ -25,7 +25,7 @@
 
   function state() {
     const mode = (document.querySelector('input[name="mode"]:checked') || {}).value || "adjusted";
-    const ticked = new Set([...document.querySelectorAll(".tick:checked")].map(t => +t.value));
+    const ticked = new Set([...document.querySelectorAll(".tick:checked")].filter(t => !t.closest(".bike").hidden).map(t => +t.value));
     const shown = data.setups.filter(s => ticked.has(s.id) && s[mode]).map(s => ({ id: s.id, st: s[mode] }));
     return { mode, shown };
   }
@@ -322,6 +322,7 @@
     draw();
   }
 
+  document.addEventListener("bikefilter", draw);            // a brand or model was switched on or off
   document.addEventListener("change", e => {
     if (e.target.matches(".tick, input[name=mode]")) draw();
   });

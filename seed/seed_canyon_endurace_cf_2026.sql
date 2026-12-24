@@ -22,6 +22,7 @@ WITH frame_row AS (
         brand_id,
         model,
         model_year,
+        family,
         category,
         type,
         source_url,
@@ -33,6 +34,7 @@ WITH frame_row AS (
         b.id,
         'Endurace CF',
         2026,
+        'Endurace',
         'road',
         'endurance',
         'https://www.canyon.com/en-us/productpdf/geometry/?pid=4627',
@@ -49,6 +51,7 @@ WITH frame_row AS (
     WHERE b.name = 'Canyon'
     ON CONFLICT (brand_id, model, model_year)
     DO UPDATE SET
+        family = EXCLUDED.family,
         category = EXCLUDED.category,
         type = EXCLUDED.type,
         source_url = EXCLUDED.source_url,

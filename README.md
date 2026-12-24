@@ -97,6 +97,7 @@ docs/ tests/
 | `docker-compose.yml` | Runs PostgreSQL 17 on port 5433 |
 | `bikefit/db.py` | Opens the database connection using `.env` |
 | `sql/schema.sql` | Defines the tables |
+| `sql/migrate_frame_family.sql` | Adds `frames.family` to an existing database (safe to rerun) |
 | `scripts/init_db.py` | Creates the tables, or resets the database with `--reset` |
 | `seed/run_sql.py` | Runs one SQL file against the database |
 | `seed/seed_canyon_*.sql` | One file per bike model (manufacturer data) |

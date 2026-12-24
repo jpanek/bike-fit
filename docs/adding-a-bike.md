@@ -6,6 +6,7 @@ What it takes to load a new bike, which numbers the calculations cannot do witho
 
 1. Copy the seed file closest to the new bike: `seed_canyon_endurace_cf_2026.sql` for a separate stem and handlebar, or `seed_canyon_aeroad_cfr_2026.sql` for an integrated cockpit.
 2. Replace the model, year, geometry, parts and source links throughout the file, including the filters near the end. Only put manufacturer data there. Leave unknown values empty.
+2a. Set the model family in the frame insert (`family`, and again in the `DO UPDATE SET` list): Aeroad, Endurace, Ultimate. Families are what the brand and model filter on the results page lists, so one family covers all versions and years of a model line. Do not leave it out; a frame without one is filtered under its full model name.
 3. Load it with `python seed/run_sql.py <file>`, and again, to check that it can be rerun safely.
 4. If the stem or cockpit angle and height are not published, estimate them (below) and add them to `seed/seed_estimated_cockpit_geometry.sql` (or a similar file) marked as estimates. Run that file after the bike files.
 
@@ -66,3 +67,7 @@ If the effective values are published for some sizes only, the fit uses those si
 - Run the load twice. The result should be the same.
 - Run `tools/estimate_cockpit_geometry.py` and read the largest error. Over 2 mm means a data error or a wrong assumption. Look for one size that is out, as with the Endurace CF SLX 2XL.
 - Compare bicycle Hy of the stock setup with the effective-stack check. Within a few millimetres from the mid sizes up is expected.
+
+## Databases made before the family column
+
+`frames.family` was added later. On an existing database run `python seed/run_sql.py sql/migrate_frame_family.sql` once (it only adds the column and fills the Canyon models already loaded, and is safe to rerun). New databases get the column from `sql/schema.sql`. Back the database up first.

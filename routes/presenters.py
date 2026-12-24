@@ -70,6 +70,7 @@ def tile(r, n):
     """One tile: a matching size of a frame."""
     b = r.handlebar.best
     brand, _, model = r.size.frame.partition(" ")
+    brand = r.size.brand or brand
     details = [
         f"{b.part.kind.capitalize()} {b.part.model} {fmt_mm(b.part.length_mm)} mm, spacers {fmt_mm(b.spacers_mm)} mm",
         f"Bicycle H: Hx {b.hx:.1f}, Hy {b.hy:.1f}",
@@ -77,7 +78,7 @@ def tile(r, n):
     ]
     if r.saddle is not None and r.saddle.insertion_mm is not None:
         details.append(f"Seatpost in {r.saddle.insertion_mm:.0f} mm, {r.saddle.extension_mm:.0f} mm showing")
-    return {"n": n, "brand": brand, "model": model, "size": r.size.size,
+    return {"n": n, "brand": brand, "family": r.size.family or r.size.model, "model": model, "size": r.size.size,
             "rows": spec_rows(r), "details": details}
 
 

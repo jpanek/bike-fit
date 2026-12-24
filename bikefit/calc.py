@@ -67,6 +67,8 @@ class SizeData:
     head_tube_length_mm: Optional[float] = None
     chainstay_mm: Optional[float] = None
     wheelbase_mm: Optional[float] = None
+    brand: str = ""                       # e.g. "Canyon"; for the results filter, not the calculation
+    family: Optional[str] = None          # e.g. "Aeroad" (frames.family)
     bb_drop_mm: Optional[float] = None    # Canyon's "Bottom Bracket Offset" when the drop column is empty
 
 

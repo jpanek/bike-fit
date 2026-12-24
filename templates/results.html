@@ -34,17 +34,18 @@
 
 <section class="panel">
   <div class="panel-head">
-    {# A brand filter can go here later: tiles carry data-brand. #}
     <h2 class="title">Bikes that match</h2>
     <span class="muted small">Tick a bike to compare it on the plot</span>
   </div>
+  <div class="bike-filter" id="bike-filter" hidden aria-label="Show bikes of"></div>
   {% if not tiles %}
   <p class="muted py-4 text-center">No frame in the database matches this fit.</p>
   {% else %}
+  <p class="muted py-4 text-center" id="filter-empty" hidden>No bikes shown. Switch a brand or model back on above.</p>
   <div class="tile-grid">
     {% for t in tiles %}
     {% set st = plot.setups[loop.index0] %}
-    <article class="tile bike c{{ (t.n - 1) % 8 + 1 }}" data-id="{{ t.n }}" data-brand="{{ t.brand }}">
+    <article class="tile bike c{{ (t.n - 1) % 8 + 1 }}" data-id="{{ t.n }}" data-brand="{{ t.brand }}" data-family="{{ t.family }}">
       <input class="tick" type="checkbox" id="tick{{ t.n }}" value="{{ t.n }}"{{ ' checked' if t.n == plot.closest }}>
       <label class="hit" for="tick{{ t.n }}"><span class="visually-hidden">Compare {{ t.brand }} {{ t.model }}, size {{ t.size }}</span></label>
       <div class="bike-top">

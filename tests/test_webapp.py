@@ -65,6 +65,25 @@ class WebApp(unittest.TestCase):
         self.assertRegex(page, r"/static/js/dashboard\.js\?v=\d+")
         self.assertIn('<svg class="schematic"', self.client.get("/fits/new").get_data(as_text=True))
 
+    def test_tiles_and_plot_carry_brand_and_model_family_for_the_filter(self):
+        import json, re
+        from tests import second_brand
+        with self.get_connection() as conn:
+            second_brand.add(conn)
+        try:
+            page = self.client.get(self.post().location).get_data(as_text=True)
+            tiles = re.findall(r'data-brand="([^"]*)" data-family="([^"]*)"', page)
+            self.assertIn(("Canyon", "Aeroad"), tiles)
+            self.assertIn(("Canyon", "Endurace"), tiles)
+            self.assertIn(("Webtest Brand", "Speed"), tiles)
+            plot = json.loads(re.search(r'id="plot-data">(.*?)</script>', page, re.S).group(1))
+            self.assertEqual([(s["brand"], s["family"]) for s in plot["setups"]], tiles)
+            self.assertIn('id="bike-filter"', page)
+            self.assertIn('id="filter-empty"', page)
+        finally:
+            with self.get_connection() as conn:
+                second_brand.remove(conn)
+
     def test_a_fit_nothing_matches_says_so_in_one_line(self):
         r = self.post(hx="900", hy="1200", sx="50", sy="1500")
         page = self.client.get(r.location).get_data(as_text=True)

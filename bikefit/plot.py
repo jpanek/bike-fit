@@ -66,7 +66,8 @@ def plot_data(results, fitted, settings):
     setups = []
     for r in (r for r in results if r.match):
         setups.append({"id": len(setups) + 1,
-                       "name": r.size.frame.partition(" ")[2], "brand": r.size.frame.partition(" ")[0],
+                       "name": r.size.frame.partition(" ")[2], "brand": r.size.brand or r.size.frame.partition(" ")[0],
+                       "family": r.size.family or r.size.model,
                        "size": r.size.size,
                        "adjusted": adjusted_state(r, fitted),
                        "stock": stock_state(r, fitted, settings)})

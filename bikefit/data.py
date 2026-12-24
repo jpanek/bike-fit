@@ -23,7 +23,7 @@ def load_sizes(conn, category="road"):
     """
     with conn.cursor() as cur:
         frames = _rows(cur, """
-            SELECT f.id AS frame_id, b.name AS brand, f.model, f.model_year,
+            SELECT f.id AS frame_id, b.name AS brand, f.model, f.model_year, f.family,
                    fs.id AS size_id, fs.size, fs.stack_mm, fs.reach_mm,
                    fs.head_tube_angle_deg, fs.seat_tube_angle_deg,
                    fs.seat_tube_length_mm, fs.effective_stack_mm,
@@ -134,7 +134,7 @@ def load_sizes(conn, category="road"):
         allowed = sorted((parts[k][1] for k in keys), key=lambda p: p.length_mm)
         sizes.append(SizeData(
             frame=f"{f['brand']} {f['model']} {f['model_year']}",
-            model=f["model"], size=f["size"],
+            model=f["model"], size=f["size"], brand=f["brand"], family=f["family"],
             stack_mm=f["stack_mm"], reach_mm=f["reach_mm"],
             head_tube_angle_deg=f["head_tube_angle_deg"],
             seat_tube_angle_deg=f["seat_tube_angle_deg"],

@@ -41,6 +41,7 @@ CREATE TABLE frames (
     brand_id BIGINT NOT NULL REFERENCES brands(id) ON DELETE RESTRICT,
     model VARCHAR(150) NOT NULL,
     model_year SMALLINT NOT NULL,
+    family VARCHAR(100),          -- model family for the results filter: Aeroad, Endurace, Ultimate
     category VARCHAR(10) NOT NULL,
     type VARCHAR(50) NOT NULL,
     source_url TEXT,
