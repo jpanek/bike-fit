@@ -95,6 +95,8 @@ The web app imports these and nothing from the terminal files (`scripts/fit_matc
 
 ## Reusing it in a web app
 
+The web app in `routes/` does exactly this.
+
 The calculation is kept apart from the terminal on purpose. A Flask route needs only:
 
 ```python
@@ -111,4 +113,4 @@ results = evaluate_all(sizes, fitted, DEFAULTS)
 payload = [result_to_dict(r) for r in results]     # plain dicts, ready for jsonify
 ```
 
-`bikefit/calc.py` takes plain values and returns plain dataclasses; `result_to_dict` turns them into JSON-friendly dicts. Only `scripts/fit_match.py` prints. No web app exists yet.
+`bikefit/calc.py` takes plain values and returns plain dataclasses; `result_to_dict` turns them into JSON-friendly dicts. Only `scripts/fit_match.py` prints.

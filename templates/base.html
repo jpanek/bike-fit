@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Gurufit{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <script src="{{ url_for('static', filename='js/htmx.min.js') }}" defer></script>
+</head>
+<body hx-boost="true">
+  <header class="brand">
+    <a href="{{ url_for('pages.home') }}" class="logo">
+      {# To use the real logo, save it as static/img/logo.png and swap in the <img> line. #}
+      {# <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Gurufit"> #}
+      <span class="logo-text">GURUFIT</span>
+    </a>
+    <span class="tagline">Which bike reproduces your fit</span>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

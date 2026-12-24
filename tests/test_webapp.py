@@ -1,0 +1,70 @@
+# File: tests/test_webapp.py
+# Purpose: Tests of the web pages. They write fits, so they only run against a
+#          database named in DB_NAME that ends in "_test" (never bike_fit), and
+#          delete what they add. Rider names and numbers are made up.
+#   DB_NAME=bike_fit_test python -m unittest tests.test_webapp
+
+import os
+import unittest
+
+HAVE_DB = os.getenv("DB_NAME", "").endswith("_test")
+
+
+@unittest.skipUnless(HAVE_DB, "set DB_NAME to a test database (ending in _test)")
+class WebApp(unittest.TestCase):
+    def setUp(self):
+        from bikefit.db import get_connection
+        from routes import create_app
+        self.get_connection = get_connection
+        self.client = create_app().test_client()
+        with get_connection() as conn:
+            from bikefit.store import ensure_tables
+            ensure_tables(conn)
+
+    def tearDown(self):
+        with self.get_connection() as conn, conn.cursor() as cur:
+            cur.execute("DELETE FROM fits WHERE rider_id IN (SELECT id FROM riders WHERE name LIKE 'Webtest %')")
+            cur.execute("DELETE FROM riders WHERE name LIKE 'Webtest %'")
+
+    def post(self, **over):
+        data = dict(rider="Webtest Rider", fit_date="2030-01-02",
+                    hx="500", hy="640", sx="230", sy="720")
+        data.update(over)
+        return self.client.post("/fits", data=data)
+
+    def test_home_loads(self):
+        r = self.client.get("/")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn(b"GURUFIT", r.data)
+
+    def test_save_then_show_matches_with_adjustments(self):
+        r = self.post()
+        self.assertEqual(r.status_code, 302)
+        page = self.client.get(r.location).get_data(as_text=True)
+        self.assertIn("Webtest Rider", page)
+        self.assertIn("size match", page)
+        self.assertIn("Matches are not ranked", page)
+        self.assertIn("estimated", page)
+
+    def test_bad_input_is_refused_and_saves_nothing(self):
+        r = self.post(hx="abc", fit_date="nope")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn(b"must be a number", r.data)
+        with self.get_connection() as conn, conn.cursor() as cur:
+            cur.execute("SELECT count(*) FROM riders WHERE name LIKE 'Webtest %'")
+            self.assertEqual(cur.fetchone()[0], 0)
+
+    def test_unknown_fit_is_404(self):
+        self.assertEqual(self.client.get("/fits/999999999").status_code, 404)
+
+
+class DatabaseDown(unittest.TestCase):
+    def test_plain_message_when_database_is_unreachable(self):
+        from unittest import mock
+        from bikefit.db import DB_DOWN_MESSAGE, check_connection
+        with mock.patch.dict(os.environ, {"DB_PORT": "1"}):
+            self.assertEqual(check_connection(), DB_DOWN_MESSAGE)
+
+
+if __name__ == "__main__":
+    unittest.main()

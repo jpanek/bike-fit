@@ -2,7 +2,7 @@
 
 An assistant for bike fitting. You give it the position measured in a bike fit, and it tells you which road bikes, in which sizes, can reproduce that position and what has to be adjusted on each one.
 
-**Status: early.** The bike database works and a terminal fit calculation exists (`python scripts/fit_match.py`). There is no web interface yet.
+**Status: early.** The bike database works and a terminal fit calculation exists (`python scripts/fit_match.py`). The Gurufit web page runs locally with `python app.py` (see below).
 
 - [Purpose and scope](docs/purpose-and-scope.md): what the app is for, what the first version does, and what waits.
 - [Calculations](docs/calculations.md): the formulas, reference points, adjustment limits, and what isn't settled.
@@ -60,10 +60,38 @@ If your database already has tables, add the rider and fit tables with `python s
 
 A database created before `width_min_mm`, `width_max_mm` and `max_insertion_mm` were added to `sql/schema.sql` may lack those columns. If loading a bike fails with "column does not exist", reset the database or add the columns by hand.
 
+## Run the web app
+
+With the database running (`docker compose up -d`) and the venv active:
+
+```sh
+python app.py
+```
+
+Then open <http://127.0.0.1:5050>. It listens on this computer only, because it shows riders' personal data. Enter a rider and the fitted H, S from the Guru report, save, and the page lists the matching frames and sizes with the adjustments from the stock bike. If the database isn't running it says so and tells you how to start it.
+
+Colours are in `static/css/theme.css`, everything else about the look in `static/css/app.css`. The real logo goes in `static/img/` (see the note there).
+
+## Where things are
+
+```
+app.py        starts the web app, nothing else
+routes/       the web pages and form handling
+templates/    the HTML
+static/       css, js (htmx), images
+bikefit/      the calculation and database code, shared by the web app and the scripts
+scripts/      terminal commands: fit_match.py, fits.py, init_db.py
+sql/          table definitions
+seed/         bike data and the loader
+tools/        one-off analysis
+docs/ tests/
+```
+
 ## Files
 
 | File | What it does |
 | --- | --- |
+| `app.py`, `routes/`, `templates/`, `static/` | The Gurufit web app |
 | `docker-compose.yml` | Runs PostgreSQL 17 on port 5433 |
 | `bikefit/db.py` | Opens the database connection using `.env` |
 | `sql/schema.sql` | Defines the tables |
