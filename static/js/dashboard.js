@@ -100,13 +100,12 @@
     svgEl("circle", { cx: bx, cy: by, r: 15, class: "hit-c" }, g);      // bigger target than the mark
     return [bx, by];
   }
-  // Two lines: the bike, then how far its point is from the fit. Anything missing is left out.
+  // Two lines: the bike, then the two signed differences from the fit (forward / up, mm).
+  // Anything missing is left out.
   function tipText(id, kind, d) {
     const s = data.setups[id - 1] || {};
-    const way = (v, plus, minus) => `${mm(v)} mm ${mm(v) === 0 || v > 0 ? plus : minus}`;
     const title = [[s.brand, s.name].filter(Boolean).join(" "), s.size ? `size ${s.size}` : ""].filter(Boolean).join(", ");
-    const gap = `${kind === "h" ? "Handlebar" : "Saddle"}: ${way(d[0], "forward", "back")}, ${way(d[1], "up", "down")}`;
-    return `${title || "Bike"}\n${gap}`;
+    return `${title || "Bike"}\n${signed(d[0])} / ${signed(d[1])} mm`;
   }
   const makeLayers = svg => ({ under: svgEl("g", {}, svg), over: svgEl("g", {}, svg) });
 
@@ -223,15 +222,12 @@
 
     const layers = makeLayers(svg);
     const bounds = { w, h, x0: left + 2 }, placed = { circles: [[cx, cy, 11]], boxes: [] };
-    const put = [];
     for (const v of items) {
       const d = v.st["d" + kind];
-      const pos = badge(layers, [X(d[0]), Y(d[1])], v.id, placed, bounds, { kind, d });
-      put.push([pos, d, v.id]);
+      badge(layers, [X(d[0]), Y(d[1])], v.id, placed, bounds, { kind, d });
     }
     svgEl("circle", { cx, cy, r: 10, class: "fit-mark" }, svg);
     text(svg, cx, cy + .5, kind.toUpperCase(), "fit-letter");
-    for (const [pos, d, id] of put) tag(svg, pos[0], pos[1], `${signed(d[0])} / ${signed(d[1])}`, placed, bounds, null, 13, id);
   }
 
   // ---- the floating label on a numbered mark: hover, keyboard focus or a tap ----

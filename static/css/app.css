@@ -65,7 +65,8 @@ h1, h2, h3 { margin: 0; }
 .tile { background: var(--tile-bg); border-radius: var(--radius-tile); box-shadow: var(--shadow-tile); }
 
 /* ---- dashboard board ---- */
-.board { container-type: inline-size; display: grid; gap: .625rem; grid-template-columns: repeat(12, 1fr); }
+.board { --plot-cols: 8;   /* wide board, of 12 columns: the plot gets 8, the two zoomed views the other 4 */
+         container-type: inline-size; display: grid; gap: .625rem; grid-template-columns: repeat(12, 1fr); }
 .board > * { grid-column: 1 / -1; min-width: 0; }
 .board-title { order: 1; align-self: center; }
 .board-tools { order: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; }
@@ -107,9 +108,9 @@ h1, h2, h3 { margin: 0; }
   .board-tools { grid-column: 9 / -1; }
   .figure { padding: .5rem .875rem; gap: .1rem; }
   .figure .numeral { font-size: 1.875rem; }
-  .plot-card { grid-column: 1 / 10; grid-row: 2 / 4; height: clamp(24rem, 34vh, 28rem); }
+  .plot-card { grid-column: 1 / span var(--plot-cols); grid-row: 2 / 4; height: clamp(24rem, 34vh, 28rem); }
   .plot-body { aspect-ratio: auto; }
-  .zoom-s { grid-column: 10 / -1; grid-row: 2; } .zoom-h { grid-column: 10 / -1; grid-row: 3; }
+  .zoom-s { grid-column: calc(var(--plot-cols) + 1) / -1; grid-row: 2; } .zoom-h { grid-column: calc(var(--plot-cols) + 1) / -1; grid-row: 3; }
   .zoom { padding: .25rem; min-height: 0; position: relative; }
   .zoom figcaption { position: absolute; top: .625rem; left: .875rem; z-index: 1; margin: 0; }
   .zoom figcaption .muted { display: none; }
