@@ -34,6 +34,7 @@ class RiderRecord:
     notes: Optional[str]
     details: dict
     n_fits: int
+    email: Optional[str] = None
 
 
 def ensure_tables(conn):
@@ -43,8 +44,9 @@ def ensure_tables(conn):
         cur.execute(SCHEMA_FILE.read_text())
 
 
-def add_rider(conn, name, notes=None, details=None):
-    """Id of the rider with this name, created if new."""
+def add_rider(conn, name, notes=None, details=None, email=None):
+    """Id of the rider with this name, created if new. An email given for an
+    existing rider is saved only if they have none yet."""
     name = (name or "").strip()
     if not name:
         raise ValueError("a rider needs a name")
@@ -52,28 +54,39 @@ def add_rider(conn, name, notes=None, details=None):
         cur.execute("SELECT id FROM riders WHERE name = %s", (name,))
         row = cur.fetchone()
         if row:
+            if email and email.strip():
+                cur.execute("UPDATE riders SET email = %s WHERE id = %s AND email IS NULL",
+                            (email.strip(), row[0]))
             return row[0]
         cur.execute(
-            "INSERT INTO riders (name, notes, details) VALUES (%s, %s, %s) RETURNING id",
-            (name, notes, json.dumps(details or {})))
+            "INSERT INTO riders (name, notes, details, email) VALUES (%s, %s, %s, %s) RETURNING id",
+            (name, notes, json.dumps(details or {}), (email or "").strip() or None))
         return cur.fetchone()[0]
 
 
 def list_riders(conn):
     """All riders by name, each with how many fits they have."""
     with conn.cursor() as cur:
-        cur.execute("""SELECT r.id, r.name, r.notes, r.details, COUNT(f.id)
+        cur.execute("""SELECT r.id, r.name, r.notes, r.details, COUNT(f.id), r.email
                        FROM riders r LEFT JOIN fits f ON f.rider_id = r.id
                        GROUP BY r.id ORDER BY r.name""")
         return [RiderRecord(*row) for row in cur.fetchall()]
 
 
+def set_rider_email(conn, rider_name, email):
+    """Set (or with an empty value, clear) a rider's email. False if no such rider."""
+    with conn.cursor() as cur:
+        cur.execute("UPDATE riders SET email = %s WHERE name = %s",
+                    ((email or "").strip() or None, (rider_name or "").strip()))
+        return cur.rowcount == 1
+
+
 def add_fit(conn, rider_name, fit_date, fitted, label=None, notes=None,
-            details=None, source="Guru"):
+            details=None, source="Guru", rider_email=None):
     """Save a fit for a rider (created if new). Returns the fit id."""
     if not isinstance(fit_date, date):
         raise ValueError("fit_date must be a date")
-    rider_id = add_rider(conn, rider_name)
+    rider_id = add_rider(conn, rider_name, email=rider_email)
     with conn.cursor() as cur:
         cur.execute(
             """INSERT INTO fits (rider_id, fit_date, label, source,

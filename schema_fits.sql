@@ -12,6 +12,7 @@
 CREATE TABLE IF NOT EXISTS riders (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name VARCHAR(150) NOT NULL UNIQUE,
+    email VARCHAR(254),                       -- optional
     notes TEXT,
     -- Room for more later (height, inseam, ...) without changing the table.
     details JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -49,3 +50,6 @@ CREATE TABLE IF NOT EXISTS fits (
 );
 
 CREATE INDEX IF NOT EXISTS idx_fits_rider_id ON fits(rider_id);
+
+-- Added after the first version: brings an existing riders table up to date.
+ALTER TABLE riders ADD COLUMN IF NOT EXISTS email VARCHAR(254);

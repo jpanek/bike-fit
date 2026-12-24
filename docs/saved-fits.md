@@ -8,7 +8,7 @@
 
 | Table | One row is | Required |
 | --- | --- | --- |
-| `riders` | A person | `name` (unique). Room for more in `notes` and the `details` JSON |
+| `riders` | A person | `name` (unique). Optional `email`, `notes` and a `details` JSON for more |
 | `fits` | One bike fit of a rider | rider, `fit_date`, fitted `hx_mm`, `hy_mm`, `sx_mm`, `sy_mm` |
 
 A fit also has an optional `label`, `source` (default `Guru`), `notes` and a `details` JSON for anything else from the report. Sx is positive behind the bottom bracket, as the report prints it. Deleting a rider with fits is blocked.
@@ -23,6 +23,8 @@ python fits.py list --rider "NAME"
 python fits.py show 1                  # one fit with its details
 python fit_match.py --fit 1            # find bikes for a saved fit
 ```
+
+`--email` on `add` stores a new rider's email; `python fits.py set-email --rider "NAME" ADDRESS` sets or changes it later (an empty address clears it). `setup` adds the `email` column to a riders table made before it existed. The address is stored only in the database.
 
 A new name creates the rider. The same name later reuses it. The numbers above are made up.
 

@@ -52,6 +52,15 @@ class FitStore(unittest.TestCase):
         b = add_rider(self.conn, "  Example Rider ")
         self.assertEqual(a, b)
 
+    def test_email_is_optional_and_can_be_set(self):
+        from fit_store import set_rider_email
+        add_rider(self.conn, "Example Rider")
+        self.assertIsNone(list_riders(self.conn)[0].email if len(list_riders(self.conn)) == 1 else None)
+        self.assertTrue(set_rider_email(self.conn, "Example Rider", "someone@example.invalid"))
+        r = [x for x in list_riders(self.conn) if x.name == "Example Rider"][0]
+        self.assertEqual(r.email, "someone@example.invalid")
+        self.assertFalse(set_rider_email(self.conn, "Nobody Here", "a@example.invalid"))
+
     def test_list_filters_by_rider(self):
         add_fit(self.conn, "Example Rider", date(2030, 1, 2), Fitted(500, 640, 230, 720))
         add_fit(self.conn, "Other Example", date(2030, 1, 3), Fitted(510, 650, 240, 730))

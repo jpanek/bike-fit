@@ -4,6 +4,8 @@
 #
 #   python fits.py add --rider "NAME" --date 2026-01-31 --hx 500 --hy 640 --sx 230 --sy 720
 #                      [--label TEXT] [--note TEXT] [--detail saddle_height=800 ...]
+#   (add also takes --email ADDRESS for a new rider)
+#   python fits.py set-email --rider "NAME" ADDRESS     (empty "" clears it)
 #   python fits.py list [--rider "NAME"]
 #   python fits.py show ID
 #   python fits.py setup        (create the tables; the other commands do it too)
@@ -15,7 +17,7 @@ import sys
 from datetime import date
 
 from fit_calc import Fitted
-from fit_store import add_fit, ensure_tables, get_fit, list_fits
+from fit_store import add_fit, ensure_tables, get_fit, list_fits, set_rider_email
 
 
 def parse_details(items):
@@ -47,10 +49,15 @@ def main(argv=None):
     a.add_argument("--date", required=True, help="date of the fit, YYYY-MM-DD")
     for k in ("hx", "hy", "sx", "sy"):
         a.add_argument(f"--{k}", type=float, required=True, help=f"fitted {k.capitalize()} (mm)")
+    a.add_argument("--email", help="the rider's email, optional")
     a.add_argument("--label", help="short label for the fit")
     a.add_argument("--note", help="free text")
     a.add_argument("--detail", action="append", metavar="KEY=VALUE",
                    help="any other number or text from the report; repeat as needed")
+
+    e = sub.add_parser("set-email", help="set or clear a rider's email")
+    e.add_argument("--rider", required=True)
+    e.add_argument("email")
 
     l = sub.add_parser("list", help="list saved fits, newest first")
     l.add_argument("--rider")
@@ -73,8 +80,12 @@ def main(argv=None):
                 sys.exit("--date must look like 2026-01-31")
             fid = add_fit(conn, args.rider, d, Fitted(args.hx, args.hy, args.sx, args.sy),
                           label=args.label, notes=args.note,
-                          details=parse_details(args.detail))
+                          details=parse_details(args.detail), rider_email=args.email)
             print(f"Saved fit {fid}. Use it with: python fit_match.py --fit {fid}")
+        elif args.cmd == "set-email":
+            if not set_rider_email(conn, args.rider, args.email):
+                sys.exit(f"No rider called '{args.rider}'.")
+            print("Email saved." if args.email.strip() else "Email cleared.")
         elif args.cmd == "list":
             recs = list_fits(conn, args.rider)
             if not recs:
