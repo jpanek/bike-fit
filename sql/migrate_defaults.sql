@@ -1,0 +1,29 @@
+-- File: sql/migrate_defaults.sql
+-- Purpose: The default rules for bikes with missing data, editable on the Assumptions page:
+--          spacer information missing -> 30 mm; stem or cockpit angle missing -> -6 degrees;
+--          stem clamp height missing -> 40 mm; headset cover missing -> 10 mm (separate stems only).
+--          A published, measured or separately estimated value always wins over a default.
+--          Additive and safe to rerun; an edited value is never overwritten.
+--
+--   python seed/run_sql.py sql/migrate_defaults.sql
+
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS rule_defaults (
+    key VARCHAR(50) PRIMARY KEY,
+    value DOUBLE PRECISION NOT NULL,
+    original DOUBLE PRECISION NOT NULL,
+    status VARCHAR(10) NOT NULL DEFAULT 'estimate' CHECK (status IN ('estimate', 'measured')),
+    note TEXT NOT NULL DEFAULT '',
+    changed_at DATE,
+    basis TEXT NOT NULL DEFAULT ''
+);
+
+INSERT INTO rule_defaults (key, value, original, basis) VALUES
+    ('spacer_mm', 30, 30, 'Juraj, 24 December 2026: where a bike''s spacer information is missing, assume 30 mm. It is used for the most spacers allowed and the amount the bike ships with, whichever is missing (the shipped amount never above the maximum).'),
+    ('stem_angle_deg', -6, -6, 'Juraj, 24 December 2026: where a stem or cockpit angle is missing, assume -6 degrees.'),
+    ('stem_clamp_mm', 40, 40, 'Juraj, 24 December 2026: where the height of a separate stem is missing, assume a clamp 40 mm tall, so 20 mm to the middle. Normal stems are nearly all about 40 mm tall: ENVE 39 to 44 mm across eight stems (road stem 41), Zipp Service Course 41 mm.'),
+    ('headset_cover_mm', 10, 10, 'Juraj, 24 December 2026: where the headset cover height is missing, assume 10 mm. Covers vary: low ones are about 5 to 9 mm, FSA also sells 10 and 15 mm ones. A quick look at a few brands, not a survey.')
+ON CONFLICT (key) DO NOTHING;
+
+COMMIT;

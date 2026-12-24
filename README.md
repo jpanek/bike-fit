@@ -99,6 +99,7 @@ docs/ tests/
 | `docker-compose.yml` | Runs PostgreSQL 17 on port 5433 |
 | `bikefit/db.py` | Opens the database connection using `.env` |
 | `sql/schema.sql` | Defines the tables |
+| `sql/migrate_defaults.sql` | Adds the default rules for missing data (`rule_defaults`) to an existing database (safe to rerun) |
 | `sql/migrate_seat_masts.sql` | Adds seat mast caps and the stock spacer amount to an existing database (safe to rerun) |
 | `sql/migrate_frame_family.sql` | Adds `frames.family` to an existing database (safe to rerun) |
 | `scripts/init_db.py` | Creates the tables, or resets the database with `--reset` |

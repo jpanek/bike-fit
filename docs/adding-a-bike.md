@@ -21,7 +21,7 @@ The bicycle H, S can't be calculated without these. Where to look: the manufactu
 | Head tube angle | `head_tube_angle_deg` | Hx and Hy through the spacer and stem direction | Can't calculate. Some makers list it only per size, so read every size. |
 | Seat tube angle | `seat_tube_angle_deg` | Sx | Can't place the saddle. |
 | Seat tube length | `seat_tube_length_mm` | Saddle extension | Can't check the saddle height is reachable. Takes the check off, which means saddle-height results are unchecked. |
-| Maximum spacer height | `max_spacer_height_mm` | How many spacers can be used | Use the 35 mm fallback agreed with Juraj, and say so. |
+| Maximum spacer height | `max_spacer_height_mm` | How many spacers can be used | Leave it empty. The default rule applies (30 mm, editable on the Assumptions page), and the bike is listed there under that default. |
 | Stock stem or cockpit length | cockpit or stem linked in `factory_configurations` | Stock setup, and the check against effective stack | Can't show the stock bike. Ask the maker or read it off the spec sheet. |
 
 Not used by the formulas, but cheap to keep: head tube length, wheelbase, chainstay, bottom bracket offset.
@@ -77,5 +77,7 @@ If the effective values are published for some sizes only, the fit uses those si
 Where the saddle is set by a mast cap, not a seatpost, put one row per cap and size in `seat_masts`: the saddle rail height range the maker publishes, the offset, and `is_stock` for the cap that ships. The app compares Sy / sin(seat tube angle) with that range and, if the stock cap does not reach, tries the other caps. Run `sql/migrate_seat_masts.sql` on an older database first.
 
 `frame_sizes.max_spacer_height_mm` is the most spacers allowed; `stock_spacer_mm` is how many the bike ships with, if that is not the same. Leave it empty to mean the maximum.
+
+If a number is missing, leave the database field empty. The default rules fill in spacers (30 mm), stem or cockpit angle (-6 degrees) and, for a separate stem only, its height (40 mm clamp, 10 mm cover); a one-piece cockpit without a height stays out of the matches until measured. See [assumptions.md](assumptions.md).
 
 Any number you had to assume goes in `manufacturer_specs->'estimated_fields'` so it shows on the Assumptions page; see [assumptions.md](assumptions.md).

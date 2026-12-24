@@ -56,7 +56,7 @@ class SeatMast(unittest.TestCase):
         self.assertFalse(check_saddle(size(), fit_at_rail(680, 16), S).ok)
 
     def test_stock_spacers_may_differ_from_the_maximum(self):
-        self.assertEqual(stock_spacers(size(), S), 40)
+        self.assertEqual(stock_spacers(size(), S), 30)     # not stated: the default rule, never above the maximum
         self.assertEqual(stock_spacers(size(stock_spacer_mm=35), S), 35)
 
 

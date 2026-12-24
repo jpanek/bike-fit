@@ -36,6 +36,26 @@ def add(conn):
 
 def remove(conn):
     with conn.cursor() as cur:
+        cur.execute("DELETE FROM factory_configurations WHERE frame_size_id IN (SELECT fs.id FROM frame_sizes fs "
+                    "JOIN frames f ON f.id = fs.frame_id JOIN brands b ON b.id = f.brand_id WHERE b.name = %s)", (NAME,))
+        cur.execute("DELETE FROM cockpits WHERE model = 'Webtest Cockpit'")
         cur.execute("DELETE FROM frames WHERE brand_id IN (SELECT id FROM brands WHERE name = %s)", (NAME,))
         cur.execute("DELETE FROM brands WHERE name = %s", (NAME,))
+    conn.commit()
+
+
+def use_defaults(conn):
+    """Make the made-up bike lack its spacer information, and give it a one-piece cockpit with no
+    angle and no height, so the default rules and the needs-measuring rule come into play."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT id FROM brands WHERE name = %s", (NAME,))
+        brand_id = cur.fetchone()[0]
+        cur.execute("""UPDATE frame_sizes SET max_spacer_height_mm = NULL, stock_spacer_mm = NULL
+                       WHERE frame_id IN (SELECT id FROM frames WHERE brand_id = %s)""", (brand_id,))
+        cur.execute("""INSERT INTO cockpits (brand_id, model, length_mm) SELECT %s, 'Webtest Cockpit', l
+                       FROM unnest(ARRAY[90.0, 100.0, 110.0, 120.0]) AS l RETURNING id""", (brand_id,))
+        ids = [r[0] for r in cur.fetchall()]
+        cur.execute("""UPDATE factory_configurations SET stem_id = NULL, handlebar_id = NULL, cockpit_id = %s
+                       WHERE frame_size_id IN (SELECT fs.id FROM frame_sizes fs JOIN frames f ON f.id = fs.frame_id
+                                               WHERE f.brand_id = %s)""", (ids[1], brand_id))
     conn.commit()

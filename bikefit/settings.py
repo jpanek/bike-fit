@@ -23,8 +23,18 @@ class Settings:
     # Spacers count DOWN from the manufacturer's maximum in steps of this size
     # and never go above it (Juraj, 24 Dec 2026).
     spacer_step_mm: float = 5.0
-    # Used when a frame size has no published maximum spacer height.
-    default_max_spacer_mm: float = 35.0
+    # Default rules for missing data (Juraj, 24 Dec 2026). The values in use are kept in the
+    # database (rule_defaults) and edited on the Assumptions page; these are only the starting
+    # values and what the calculation uses when it is given plain data without a database.
+    # Spacer information missing: this much for the most spacers allowed and/or the amount
+    # the bike ships with.
+    default_max_spacer_mm: float = 30.0
+    # Stem or cockpit angle missing.
+    default_stem_angle_deg: float = -6.0
+    # Height of a separate stem missing: half the clamp plus the headset cover, from the top of
+    # the frame to the middle of the stem. Never used for a one-piece cockpit.
+    default_stem_clamp_mm: float = 40.0
+    default_headset_cover_mm: float = 10.0
 
     # How far the saddle can be moved forward or back on its rails.
     saddle_rail_range_mm: float = 15.0

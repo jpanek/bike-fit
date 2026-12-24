@@ -7,7 +7,7 @@
 
 import math
 
-from bikefit.calc import bicycle_h, stock_saddle, stock_spacers
+from bikefit.calc import bicycle_h, resolve_part, stock_saddle, stock_spacers
 from bikefit.drawing import neutral_bike
 
 
@@ -40,8 +40,9 @@ def stock_state(result, fitted, settings):
     """The bike as it ships: factory cockpit or stem with the maximum spacers, and
     the saddle at the fitted height in the middle of its rails."""
     size, part = result.size, result.size.stock_part
+    part = resolve_part(part, settings) if part is not None else None
     h = None
-    if (part is not None and part.angle_deg is not None and part.height_mm is not None
+    if (part is not None and part.height_mm is not None
             and None not in (size.stack_mm, size.reach_mm, size.head_tube_angle_deg)):
         h = bicycle_h(size.stack_mm, size.reach_mm, size.head_tube_angle_deg, part.length_mm,
                       part.angle_deg, part.height_mm, stock_spacers(size, settings))

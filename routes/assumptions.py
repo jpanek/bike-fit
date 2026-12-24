@@ -19,6 +19,8 @@ def render_page(errors=None, entered=None, status=200):
         if it.group == "part":
             parts.setdefault(it.part, []).append(it)
     groups = {"part": parts,
+              "defaults": [i for i in items if i.group == "defaults"],
+              "needs": [i for i in items if i.group == "needs"],
               "spacers": [i for i in items if i.group == "spacers"],
               "doubted": [i for i in items if i.group == "doubted"]}
     import re

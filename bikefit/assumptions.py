@@ -43,6 +43,28 @@ FIELDS = {
         off="Up to 30 mm: the two sources disagree by that much.",
         measure="Measure on a real frame of this size, level on the floor: from the centre of the bottom bracket straight up to the plane of the head tube top, or take the maker's drawing."),
 }
+FIELDS.update({
+    "default_spacer_mm": dict(
+        label="Spacer information missing", unit="mm", lo=0, hi=60, step=5,
+        plain="Used when a bike has no spacer information: for the most spacers allowed and for the amount it ships with, whichever is missing (the shipped amount never goes above the maximum).",
+        off="One or two spacers, 5 to 10 mm. It limits how low the bars can go.",
+        measure="Check a real bike of this make: how many spacers does the frame allow (the maker's manual or build page), and how many come fitted."),
+    "default_stem_angle_deg": dict(
+        label="Stem or cockpit angle missing", unit="degrees", lo=-30, hi=30, step=0.5,
+        plain="Used when a stem or cockpit has no known angle. Negative points down.",
+        off="A few degrees. At 100 mm long, one degree moves the bar about 2 mm up or down.",
+        measure="Lay a digital level along the top of the stem, then on the steerer or head tube, and subtract."),
+    "default_stem_clamp_mm": dict(
+        label="Stem clamp height missing", unit="mm", lo=10, hi=80, step=1,
+        plain="Used for a normal separate stem with no known height: how tall its clamp is. Half of it, to the middle of the clamp, counts. Never used for a one-piece cockpit.",
+        off="Normal road stems are 39 to 44 mm tall, so within about 2 mm of the middle.",
+        measure="Measure the clamp of the stem on a real bike from its bottom face to its top face."),
+    "default_headset_cover_mm": dict(
+        label="Headset cover height missing", unit="mm", lo=0, hi=40, step=1,
+        plain="Used for a normal separate stem when the height of the cover between the frame and the stem is not known.",
+        off="Covers vary: low ones are 5 to 9 mm, others 10 or 15 mm, so up to 5 mm either way.",
+        measure="Measure the headset top cover (the part above the frame, below the first spacer or the stem) on a real bike."),
+})
 TABLES = {"stems": "stem", "cockpits": "cockpit", "frame_sizes": "size"}
 
 
@@ -68,10 +90,14 @@ class Item:
     alternative: object = None
     affects: list = field(default_factory=list)
     limit_hi: object = None   # an upper limit that depends on the data (spacers: the smallest maximum)
+    needs_measuring: bool = False   # a value is missing and no default may be used (a one-piece cockpit)
 
     @property
     def info(self):
         return FIELDS[self.field]
+
+
+DEFAULT_KEYS = {"spacer_mm": "spacers", "stem_angle_deg": "angle", "stem_clamp_mm": "height", "headset_cover_mm": "height"}
 
 
 def _status(user):
@@ -146,6 +172,52 @@ def load_items(conn):
                 f"frame_sizes|{brand}|{model} {year} {size}|stack_mm", "frame_sizes", "stack_mm", "doubted", name, [sid],
                 stack, d.get("published"), _status(user), (user or {}).get("note", ""), (user or {}).get("changed_at", ""),
                 d.get("basis", ""), d.get("meaning", ""), d.get("alternative"), [name]))
+        # Cockpits without a height: no default may be used for a one-piece cockpit.
+        cur.execute("""SELECT t.id, b.name, t.model, t.height_mm, t.manufacturer_specs
+                       FROM cockpits t JOIN brands b ON b.id = t.brand_id
+                       WHERE (t.height_mm IS NULL OR t.manufacturer_specs->'user_values' ? 'height_mm')
+                         AND NOT COALESCE(t.manufacturer_specs->'estimated_fields' ? 'height_mm', FALSE)
+                       ORDER BY b.name, t.model, t.id""")
+        groups = {}
+        for id_, brand, model, height, specs in cur.fetchall():
+            groups.setdefault((brand, model), []).append((id_, height, specs))
+        for (brand, model), rows in groups.items():
+            ids = [r[0] for r in rows]
+            height, specs = rows[0][1], rows[0][2]
+            user = (specs.get("user_values") or {}).get("height_mm")
+            cur.execute("""SELECT DISTINCT b2.name, f.model, f.model_year FROM factory_configurations fc
+                           JOIN frame_sizes fs ON fs.id = fc.frame_size_id JOIN frames f ON f.id = fs.frame_id
+                           JOIN brands b2 ON b2.id = f.brand_id WHERE fc.cockpit_id = ANY(%s) ORDER BY 1, 2, 3""", (ids,))
+            affects = [f"{b} {m} {y}, all sizes" + (" (not matched until measured)" if height is None else "")
+                       for b, m, y in cur.fetchall()]
+            items.append(Item(f"cockpits|{brand}|{model}|height_mm", "cockpits", "height_mm", "needs", f"{brand} {model} cockpit",
+                              ids, height, None, "needs" if height is None else _status(user), (user or {}).get("note", ""),
+                              (user or {}).get("changed_at", ""),
+                              "One-piece cockpit: no default is used for its height, so bikes with it stay out of the matches until it is measured.",
+                              "Frame top to the centre line of the cockpit at the steerer, spacers not included.", None, affects,
+                              needs_measuring=height is None))
+        # The default rules for missing data, and which bikes use them today.
+        used = {"spacers": set(), "angle": set(), "height": set()}
+        for sz in load_sizes(conn):
+            for tag in sz.defaults_used:
+                used[tag].add(sz.frame)
+        cur.execute("SELECT key, value, original, status, note, changed_at, basis FROM rule_defaults ORDER BY key")
+        by_key = {r[0]: r for r in cur.fetchall()}
+        for key in ("spacer_mm", "stem_angle_deg", "stem_clamp_mm", "headset_cover_mm"):
+            if key not in by_key:
+                continue
+            _, value, original, status, note, changed_at, basis = by_key[key]
+            tag = DEFAULT_KEYS[key]
+            if status == "measured":
+                st = "measured"
+            else:
+                st = "adjusted" if changed_at is not None else "estimate"
+            frames = sorted(used[tag])
+            items.append(Item(f"rule_defaults|defaults|{key}|default_{key}", "rule_defaults", f"default_{key}", "defaults",
+                              FIELDS[f"default_{key}"]["label"], [key], value, original, st, note,
+                              changed_at.isoformat() if changed_at else "", basis, "", None,
+                              frames if frames else ["No bike in the database uses this default at the moment."]))
+    items.sort(key=lambda i: {"defaults": 0, "needs": 1}.get(i.group, 2))
     return items
 
 
@@ -180,6 +252,10 @@ def parse_value(item, text):
 
 def _write(cur, item, value, status, note, original_for_record):
     now = datetime.date.today().isoformat()
+    if item.table == "rule_defaults":
+        cur.execute("UPDATE rule_defaults SET value = %s, status = %s, note = %s, changed_at = %s WHERE key = ANY(%s)",
+                    (value, status, note, now, item.rows))
+        return
     cur.execute(
         f"""UPDATE {item.table} SET {item.field} = %s,
                manufacturer_specs = jsonb_set(manufacturer_specs, '{{user_values}}',
@@ -208,6 +284,10 @@ def undo(conn, key):
     """Back to the original value, and the estimate mark returns."""
     item = find(conn, key)
     with conn.cursor() as cur:
+        if item.table == "rule_defaults":
+            cur.execute("UPDATE rule_defaults SET value = original, status = 'estimate', note = '', changed_at = NULL WHERE key = ANY(%s)",
+                        (item.rows,))
+            return item
         cur.execute(
             f"""UPDATE {item.table} SET {item.field} = %s,
                    manufacturer_specs = manufacturer_specs #- ARRAY['user_values', %s::text]

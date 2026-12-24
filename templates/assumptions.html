@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% macro val(v, it) %}{% if v is none %}the most the frame allows{% else %}{{ v|mm }} {{ it.info.unit }}{% endif %}{% endmacro %}
+{% macro val(v, it) %}{% if v is none %}{{ 'no value yet' if it.group == 'needs' else 'the default for missing spacer data' if it.group == 'spacers' else 'empty' }}{% else %}{{ v|mm }} {{ it.info.unit }}{% endif %}{% endmacro %}
 {% macro item(it) %}
 {% set err = errors.get(it.key) %}
 {% set form = entered.get(it.key) %}
 <div class="assume" id="a-{{ loop_id(it) }}">
   <div class="assume-head">
     <h3>{{ it.info.label }}{% if it.group == 'doubted' %} <span class="muted">· {{ it.part }}</span>{% endif %}</h3>
-    <span class="status s-{{ it.status }}">{{ {'estimate': 'Estimate', 'adjusted': 'Changed, still an estimate', 'measured': 'Measured'}[it.status] }}</span>
+    <span class="status s-{{ it.status }}">{{ {'estimate': 'Estimate', 'adjusted': 'Changed, still an estimate', 'measured': 'Measured', 'needs': 'Needs measuring'}[it.status] }}</span>
   </div>
   <p class="plain">{{ it.info.plain }}</p>
   <form method="post" action="{{ url_for('assumptions.save') }}" class="assume-form" hx-boost="false" data-preview="{{ url_for('assumptions.preview') }}">
@@ -23,16 +23,16 @@
     <label class="field note"><span class="label">Note (optional)</span>
       <input type="text" name="note" maxlength="300" value="{{ form.note if form else it.note }}" placeholder="for example: measured on a size L"></label>
     <button class="btn btn-ink" type="submit">Save</button>
-    {% if it.status != 'estimate' %}
+    {% if it.status not in ('estimate', 'needs') %}
     <button class="btn btn-quiet" type="submit" formaction="{{ url_for('assumptions.undo') }}" formnovalidate>Go back to {{ val(it.original, it) }}</button>
     {% endif %}
   </form>
   {% if err %}<p class="problem" role="alert">{{ err }}</p>{% endif %}
   <p class="preview muted" aria-live="polite"></p>
   <dl class="facts">
-    <dt>Original</dt><dd>{{ val(it.original, it) }}{% if it.alternative is not none %}; the other source says {{ it.alternative|mm }} {{ it.info.unit }}{% endif %}</dd>
+    <dt>{{ 'Default from the start' if it.group == 'defaults' else 'Original' }}</dt><dd>{{ val(it.original, it) }}{% if it.alternative is not none %}; the other source says {{ it.alternative|mm }} {{ it.info.unit }}{% endif %}</dd>
     {% if it.changed_at %}<dt>Changed</dt><dd>{{ it.changed_at }}{% if it.note %}: {{ it.note }}{% endif %}</dd>{% endif %}
-    <dt>Affects</dt><dd>{{ it.affects|join('; ') }}</dd>
+    <dt>{{ 'Bikes using it now' if it.group == 'defaults' else 'Affects' }}</dt><dd>{{ it.affects|join('; ') }}</dd>
     <dt>Where it came from</dt><dd>{{ it.basis }}</dd>
     <dt>How far off it could be</dt><dd>{{ it.info.off }}</dd>
     <dt>How to measure</dt><dd>{{ it.info.measure }}</dd>
@@ -48,6 +48,20 @@
     </div>
   </div>
   {% for m in get_flashed_messages() %}<p class="flash" role="status">{{ m }}</p>{% endfor %}
+
+  <h2 class="group">Defaults for missing data</h2>
+  <p class="muted small">Used only where a bike has no number of its own. A published, measured or separately estimated value always wins, and changing a default only affects the bikes still using it.</p>
+  {% for it in groups.defaults %}
+  <article class="tile part">{{ item(it) }}</article>
+  {% endfor %}
+
+  {% if groups.needs %}
+  <h2 class="group">Needs measuring</h2>
+  <p class="muted small">One-piece cockpits with no known height. No default is used for them, so bikes with them stay out of the matches until a value is entered.</p>
+  {% for it in groups.needs %}
+  <article class="tile part"><h2>{{ it.part }}</h2>{{ item(it) }}</article>
+  {% endfor %}
+  {% endif %}
 
   <h2 class="group">Stems and cockpits</h2>
   {% for part, its in groups.part.items() %}

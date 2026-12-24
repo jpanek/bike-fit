@@ -24,7 +24,7 @@ python -m unittest discover -s tests -t .
 ## What it does for each frame size
 
 1. **Allowed parts.** Every length of the same cockpit or stem model that the frame is sold with (the Aeroad CFR: CP0048 70 to 140 mm; the Ultimate CFR: CP0018 80 to 120 mm), plus parts listed as optional or compatible in `frame_component_fitments`, minus any marked incompatible. Only lengths between the stem limits are used.
-2. **Every setup.** Each allowed length with each spacer height, counting down from the frame size's maximum in 5 mm steps and never above it (20, 15, 10, 5, 0; for the Endurace CF 18, 13, 8, 3). 35 mm is the maximum if the frame size has none.
+2. **Every setup.** Each allowed length with each spacer height, counting down from the frame size's maximum in 5 mm steps and never above it (20, 15, 10, 5, 0; for the Endurace CF 18, 13, 8, 3). The default rule gives 30 mm if the frame size has none ([assumptions.md](assumptions.md)).
 3. **Bicycle H** for each setup, from stack, reach, head tube angle, spacers, length and the saved cockpit angle and height. Gap = bicycle minus fitted.
 4. **Handlebar match** if at least one setup has both |gap Hx| and |gap Hy| within the tolerance. The setup shown is the one closest to the fit. Which setups are "closest" is not a ranking of bikes.
 5. **Saddle check.** Sy sets how much seatpost shows: `extension = Sy / sin(seat tube angle) - seat tube length`, and the seatpost insertion (`post length - extension`) must stay within the post's limits. Sx is then `Sy / tan(angle) + setback * sin(angle)`; the saddle can move on its rails by the rail range to make up the difference.
@@ -51,7 +51,7 @@ An out-of-match size says why: bar too low or too high, reach too short or too l
 
 ## Settings
 
-All limits are in `bikefit/settings.py` and nowhere else: tolerance (10 mm per axis), stem range (70 to 140 mm), spacer step (5 mm), default maximum spacer (35 mm), saddle rail range (15 mm), the effective-stack offset (15.9 mm) and the models the check doesn't apply to. A flag overrides one for a single run, for example `--tolerance 15`.
+All limits are in `bikefit/settings.py` and nowhere else: tolerance (10 mm per axis), stem range (70 to 140 mm), spacer step (5 mm), default rules for missing data (spacers 30 mm, stem angle -6 degrees, stem clamp 40 mm, headset cover 10 mm; the values in use are in the database and edited on the Assumptions page), saddle rail range (15 mm), the effective-stack offset (15.9 mm) and the models the check doesn't apply to. A flag overrides one for a single run, for example `--tolerance 15`.
 
 ## Estimates
 

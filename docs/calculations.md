@@ -65,7 +65,7 @@ Zero is a perfect match. Note that the saddle gap is subtracted the other way ro
 
 | Adjustment | Range |
 | --- | --- |
-| Spacers | Count **down** from the manufacturer's maximum in 5 mm steps (Juraj, 24 December 2026): 20, 15, 10, 5, 0 for a 20 mm maximum, and 18, 13, 8, 3 for the Endurace CF's 18 mm. The bike's maximum is the figure in Canyon's table, and the effective values assume it. If the maximum is unknown, 35 mm |
+| Spacers | Count **down** from the manufacturer's maximum in 5 mm steps (Juraj, 24 December 2026): 20, 15, 10, 5, 0 for a 20 mm maximum, and 18, 13, 8, 3 for the Endurace CF's 18 mm. The bike's maximum is the figure in Canyon's table, and the effective values assume it. If the maximum is unknown, the default rule applies: 30 mm (Juraj, 24 December 2026, editable on the Assumptions page, see [assumptions.md](assumptions.md)) |
 | Saddle on its rails | 15 mm forward or back |
 | Saddle height | Within the seatpost insertion limits |
 | Stem or cockpit length | Lengths that are made and fit the frame |
@@ -77,10 +77,10 @@ For now the app does not rank bikes that match. It only decides whether a frame 
 A bike is **out of match** if any of these is true:
 
 1. **No allowed stem or cockpit length gets close enough.** Allowed means the lengths the manufacturer makes for that frame, and never under 70 mm or over 140 mm.
-2. **No allowed spacer stack gets close enough.** Spacers start at the manufacturer's maximum and come off in 5 mm steps, so a maximum that isn't a multiple of 5 gives stacks such as 18, 13, 8 and 3 mm. The maximum is 35 mm if the manufacturer doesn't give one. Whether 0 mm is also allowed when the maximum is 18 mm is open.
+2. **No allowed spacer stack gets close enough.** Spacers start at the manufacturer's maximum and come off in 5 mm steps, so a maximum that isn't a multiple of 5 gives stacks such as 18, 13, 8 and 3 mm. The maximum is the 30 mm default if the manufacturer doesn't give one. Whether 0 mm is also allowed when the maximum is 18 mm is open.
 3. **The saddle height can't be reached.** The seatpost extension must stay inside the seatpost's insertion limits (see above).
 
-"Close enough" is the gap to the fitted Hx and Hy after trying every allowed length and spacer. The tolerance starts at **10 mm on each axis**, which Juraj chose on 24 December 2026. It is a **setting, not a fixed number in the code**, because it may change later. It belongs in application settings together with the other limits: the 35 mm default for spacers, the 5 mm spacer step, the 15 mm saddle movement and the 70 to 140 mm stem range. `sql/schema.sql` already says these defaults live in the application's configuration. A band between 10 and 20 mm could be shown as "near".
+"Close enough" is the gap to the fitted Hx and Hy after trying every allowed length and spacer. The tolerance starts at **10 mm on each axis**, which Juraj chose on 24 December 2026. It is a **setting, not a fixed number in the code**, because it may change later. It belongs in application settings together with the other limits: the 30 mm default for spacers, the 5 mm spacer step, the 15 mm saddle movement and the 70 to 140 mm stem range. `sql/schema.sql` already says these defaults live in the application's configuration. A band between 10 and 20 mm could be shown as "near".
 
 ### Why not a fixed 70 mm on Hy
 

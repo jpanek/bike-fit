@@ -87,11 +87,31 @@ class Handlebar(unittest.TestCase):
         r = evaluate(s, Fitted(500, 650, 200, 600), Settings())
         self.assertIsNotNone(r.cannot_calculate)
 
-    def test_missing_angle_is_not_guessed(self):
-        s = aeroad(parts=[Part("ST0035", 100, None, None, "stem")])
+    def test_a_one_piece_cockpit_without_a_height_is_not_guessed(self):
+        s = aeroad(parts=[Part("CP9999", 100, -10, None, "cockpit")])
         r = evaluate(s, Fitted(500, 650, 200, 600), Settings())
         self.assertFalse(r.match)
-        self.assertIn("no angle or height", r.cannot_calculate)
+        self.assertIn("no height saved", r.cannot_calculate)
+
+    def test_a_separate_stem_without_a_height_uses_half_the_clamp_plus_the_cover(self):
+        fit = Fitted(500, 650, 200, 600)
+        s = aeroad(parts=[Part("ST9999", 100, -10, None, "stem")])
+        known = aeroad(parts=[Part("ST9999", 100, -10, 30, "stem")])       # 40 / 2 + 10
+        a, b = evaluate(s, fit, Settings()).handlebar.best, evaluate(known, fit, Settings()).handlebar.best
+        self.assertEqual((a.hx, a.hy), (b.hx, b.hy))
+        self.assertTrue(a.part.height_default and not b.part.height_default)
+        other = evaluate(s, fit, Settings(default_stem_clamp_mm=60, default_headset_cover_mm=0)).handlebar.best
+        self.assertEqual((other.hx, other.hy), (b.hx, b.hy))               # 60 / 2 + 0 is also 30
+
+    def test_missing_angle_uses_the_default_rule(self):
+        s = aeroad(parts=[Part("ST0035", 100, None, 40, "stem")])
+        known = aeroad(parts=[Part("ST0035", 100, -6, 40, "stem")])
+        fit = Fitted(500, 650, 200, 600)
+        a, b = evaluate(s, fit, Settings()).handlebar.best, evaluate(known, fit, Settings()).handlebar.best
+        self.assertEqual((a.hx, a.hy), (b.hx, b.hy))
+        self.assertTrue(a.part.angle_default and not b.part.angle_default)
+        other = evaluate(s, fit, Settings(default_stem_angle_deg=-10)).handlebar.best
+        self.assertNotEqual(other.hy, a.hy)
 
     def test_bar_too_low_reason(self):
         r = evaluate(aeroad(), Fitted(500, 900, 200, 600), Settings())
@@ -102,9 +122,18 @@ class Handlebar(unittest.TestCase):
         r = evaluate(aeroad(), Fitted(700, 660, 200, 600), Settings())
         self.assertTrue(any("reach too short" in x for x in r.handlebar.reasons))
 
-    def test_default_spacer_maximum_when_unknown(self):
+    def test_default_spacer_rule_when_unknown(self):
         r = evaluate(aeroad(max_spacer_mm=None), Fitted(500, 650, 200, 600), Settings())
-        self.assertEqual(r.handlebar.spacers[0], 35)
+        self.assertEqual(r.handlebar.spacers[0], 30)
+        from bikefit.calc import spacer_limits
+        S = Settings()
+        n = lambda mx, st: spacer_limits(aeroad(max_spacer_mm=mx, stock_spacer_mm=st), S)
+        self.assertEqual(n(None, None), (30, 30))
+        self.assertEqual(n(None, 20), (30, 20))
+        self.assertEqual(n(None, 35), (35, 35))      # the shipped amount is never above the maximum
+        self.assertEqual(n(40, None), (40, 30))
+        self.assertEqual(n(20, None), (20, 20))      # nor the other way round
+        self.assertEqual(n(20, 15), (20, 15))        # published values win
 
 
 class Saddle(unittest.TestCase):

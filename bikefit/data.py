@@ -3,7 +3,24 @@
 #          calc.py works with. Read-only. Used by the terminal program and
 #          reusable by a web app: load_sizes(conn) with any psycopg connection.
 
-from bikefit.calc import Part, Seatpost, SizeData
+import dataclasses
+import types
+
+from bikefit.calc import Part, Seatpost, SizeData, resolve_part, spacer_limits
+from bikefit.settings import DEFAULTS
+
+
+def load_defaults(conn):
+    """The default rules for missing data in use: {'spacer_mm', 'stem_angle_deg'}. The database
+    (rule_defaults, editable on the Assumptions page) wins; the built-in values are the fallback."""
+    out = {"spacer_mm": DEFAULTS.default_max_spacer_mm, "stem_angle_deg": DEFAULTS.default_stem_angle_deg,
+           "stem_clamp_mm": DEFAULTS.default_stem_clamp_mm, "headset_cover_mm": DEFAULTS.default_headset_cover_mm}
+    with conn.cursor() as cur:
+        cur.execute("SELECT to_regclass('rule_defaults')")
+        if cur.fetchone()[0] is not None:
+            cur.execute("SELECT key, value FROM rule_defaults")
+            out.update(dict(cur.fetchall()))
+    return out
 
 
 def _rows(cur, sql, params=None):
@@ -37,7 +54,9 @@ def load_sizes(conn, category="road"):
                    fs.id AS size_id, fs.size, fs.stack_mm, fs.reach_mm,
                    fs.head_tube_angle_deg, fs.seat_tube_angle_deg,
                    fs.seat_tube_length_mm, fs.effective_stack_mm,
-                   fs.max_spacer_height_mm, fs.stock_spacer_mm, fs.head_tube_length_mm,
+                   fs.max_spacer_height_mm, fs.stock_spacer_mm,
+                   (fs.manufacturer_specs->'estimated_fields'->'stock_spacer_mm' IS NOT NULL) AS stock_marked,
+                   fs.head_tube_length_mm,
                    fs.chainstay_length_mm, fs.wheelbase_mm,
                    COALESCE(fs.bottom_bracket_drop_mm,
                             CASE WHEN fs.manufacturer_specs->>'Bottom Bracket Offset in mm (l)' ~ '^[0-9.]+$'
@@ -112,6 +131,11 @@ def load_sizes(conn, category="road"):
             return ("cockpit", row["cockpit_id"])
         return ("stem", row["stem_id"])
 
+    rules = load_defaults(conn)
+    rule_settings = dataclasses.replace(DEFAULTS, default_max_spacer_mm=rules["spacer_mm"],
+                                        default_stem_angle_deg=rules["stem_angle_deg"],
+                                        default_stem_clamp_mm=rules["stem_clamp_mm"],
+                                        default_headset_cover_mm=rules["headset_cover_mm"])
     sizes = []
     for f in frames:
         keys, stock_key, post = set(), None, None
@@ -155,6 +179,25 @@ def load_sizes(conn, category="road"):
         if mast_posts:
             post, candidates = mast_posts[0], mast_posts[1:]
         allowed = sorted((parts[k][1] for k in keys), key=lambda p: p.length_mm)
+        # The default rules for missing data. A value that is published, measured or separately
+        # estimated (a size marked with its own stock spacer assumption) is never replaced.
+        max_sp, stock_sp = f["max_spacer_height_mm"], f["stock_spacer_mm"]
+        if stock_sp is None and max_sp is not None and f["stock_marked"]:
+            stock_sp = max_sp                       # that assumption says: the maximum
+        used = []
+        if max_sp is None or stock_sp is None:
+            used.append("spacers")
+            max_sp, stock_sp = spacer_limits(
+                types.SimpleNamespace(max_spacer_mm=max_sp, stock_spacer_mm=stock_sp), rule_settings)
+        if any(p.angle_deg is None and p.height_mm is not None
+               and rule_settings.stem_min_mm <= p.length_mm <= rule_settings.stem_max_mm for p in allowed):
+            used.append("angle")
+        if any(p.height_mm is None and p.kind == "stem"
+               and rule_settings.stem_min_mm <= p.length_mm <= rule_settings.stem_max_mm for p in allowed):
+            used.append("height")
+        allowed = [resolve_part(p, rule_settings) for p in allowed]
+        stock_part = parts[stock_key][1] if stock_key else None
+        stock_part = resolve_part(stock_part, rule_settings) if stock_part else None
         sizes.append(SizeData(
             frame=f"{f['brand']} {f['model']} {f['model_year']}",
             model=f["model"], size=f["size"], brand=f["brand"], family=f["family"],
@@ -163,9 +206,9 @@ def load_sizes(conn, category="road"):
             seat_tube_angle_deg=f["seat_tube_angle_deg"],
             seat_tube_length_mm=f["seat_tube_length_mm"],
             effective_stack_mm=f["effective_stack_mm"],
-            max_spacer_mm=f["max_spacer_height_mm"], stock_spacer_mm=f["stock_spacer_mm"],
+            max_spacer_mm=max_sp, stock_spacer_mm=stock_sp, defaults_used=tuple(used),
             parts=allowed,
-            stock_part=parts[stock_key][1] if stock_key else None,
+            stock_part=stock_part,
             seatpost=post, seatpost_candidates=candidates,
             head_tube_length_mm=f["head_tube_length_mm"], chainstay_mm=f["chainstay_length_mm"],
             wheelbase_mm=f["wheelbase_mm"], bb_drop_mm=f["bb_drop_mm"]))

@@ -7,6 +7,7 @@
 # Formulas: docs/fit-methods.md and docs/calculations.md. Lengths in mm, angles
 # in degrees, everything measured from the bottom bracket centre.
 
+import dataclasses
 import math
 from dataclasses import dataclass, field
 from typing import Optional
@@ -35,6 +36,8 @@ class Part:
     height_mm: Optional[float]
     kind: str = "cockpit"          # "cockpit" or "stem"
     estimated: bool = False        # angle and height are estimates, not Canyon's
+    angle_default: bool = False    # the angle was missing and the default rule filled it in
+    height_default: bool = False   # the height was missing (separate stem only) and the default rule filled it in
 
 
 @dataclass(frozen=True)
@@ -69,6 +72,7 @@ class SizeData:
     seatpost: Optional[Seatpost] = None                  # the one it ships with
     seatpost_candidates: list = field(default_factory=list)   # other seatposts known to fit this frame
     stock_spacer_mm: Optional[float] = None   # spacers it ships with, if not the maximum
+    defaults_used: tuple = ()      # "spacers" and/or "angle": a default rule filled in missing data
     # Only used to draw the bike (bikefit/drawing.py), not by the fit calculation.
     head_tube_length_mm: Optional[float] = None
     chainstay_mm: Optional[float] = None
@@ -96,6 +100,35 @@ def bicycle_h(stack, reach, head_tube_angle, length, angle, height, spacers):
     hx = reach + length * math.cos(theta) - steerer * math.cos(hta)
     hy = stack + length * math.sin(theta) + steerer * math.sin(hta)
     return hx, hy
+
+
+def resolve_part(p, settings):
+    """The part with the default rules applied to what is missing: the angle (-6 degrees), and,
+    for a separate stem only, the height (half the clamp plus the headset cover). A one-piece
+    cockpit with no height stays without one: it can't be calculated until it is measured."""
+    changes = {}
+    if p.angle_deg is None:
+        changes.update(angle_deg=settings.default_stem_angle_deg, angle_default=True)
+    if p.height_mm is None and p.kind == "stem":
+        changes.update(height_mm=settings.default_stem_clamp_mm / 2 + settings.default_headset_cover_mm,
+                       height_default=True)
+    return dataclasses.replace(p, **changes) if changes else p
+
+
+def spacer_limits(size, settings):
+    """(most spacers allowed, spacers the bike ships with), with the default rule for what is
+    missing: both missing -> the default for both; only the maximum missing -> the default, but
+    not below the shipped amount; only the shipped amount missing -> the default, but not above
+    the maximum."""
+    d = settings.default_max_spacer_mm
+    mx, st = size.max_spacer_mm, size.stock_spacer_mm
+    if mx is None and st is None:
+        return d, d
+    if mx is None:
+        return max(d, st), st
+    if st is None:
+        return mx, min(d, mx)
+    return mx, st
 
 
 def spacer_options(max_spacer_mm, step_mm):
@@ -135,8 +168,7 @@ def all_setups(size, fitted, settings):
         ("head tube angle", size.head_tube_angle_deg)) if v is None]
     if missing:
         raise ValueError("frame data missing: " + ", ".join(missing))
-    max_spacer = (size.max_spacer_mm if size.max_spacer_mm is not None
-                  else settings.default_max_spacer_mm)
+    max_spacer = spacer_limits(size, settings)[0]
     spacers = spacer_options(max_spacer, settings.spacer_step_mm)
 
     in_range = [p for p in size.parts
@@ -145,12 +177,11 @@ def all_setups(size, fitted, settings):
         raise ValueError(
             f"no stem or cockpit length between {settings.stem_min_mm:g} and "
             f"{settings.stem_max_mm:g} mm is known for this frame")
-    usable = [p for p in in_range
-              if p.angle_deg is not None and p.height_mm is not None]
+    usable = [q for q in (resolve_part(p, settings) for p in in_range) if q.height_mm is not None]
     if not usable:
         models = sorted({p.model for p in in_range})
         raise ValueError(
-            f"{', '.join(models)} has no angle or height saved, so bicycle H "
+            f"{', '.join(models)} has no height saved, so bicycle H "
             "can't be calculated")
 
     setups = []
@@ -383,11 +414,9 @@ class Adjustment:
 
 
 def stock_spacers(size, settings):
-    """Spacers the bike ships with: the amount stated for the size, else the
-    manufacturer's maximum (35 mm if that is unknown too)."""
-    if size.stock_spacer_mm is not None:
-        return size.stock_spacer_mm
-    return size.max_spacer_mm if size.max_spacer_mm is not None else settings.default_max_spacer_mm
+    """Spacers the bike ships with: the amount stated for the size, else the default rule
+    (see spacer_limits)."""
+    return spacer_limits(size, settings)[1]
 
 
 def adjustments_for(size, handlebar, saddle, settings):
@@ -492,7 +521,9 @@ def stock_check(size, settings):
     """Bicycle H of the stock setup (maximum spacers, factory length) and its
     difference from effective stack minus the offset. None if not possible."""
     p = size.stock_part
-    if (p is None or p.angle_deg is None or p.height_mm is None
+    if p is not None:
+        p = resolve_part(p, settings)
+    if (p is None or p.height_mm is None
             or size.stack_mm is None or size.reach_mm is None
             or size.head_tube_angle_deg is None):
         return None

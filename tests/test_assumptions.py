@@ -163,5 +163,98 @@ class AssumptionsPage(unittest.TestCase):
             self.assertEqual(cur.fetchone()[0], 622.0)
 
 
+@unittest.skipUnless(HAVE_DB, "set DB_NAME to a test database (ending in _test)")
+class DefaultRules(unittest.TestCase):
+    def setUp(self):
+        from bikefit.db import get_connection
+        from routes import create_app
+        from tests import second_brand
+        self.get_connection = get_connection
+        self.second_brand = second_brand
+        self.client = create_app().test_client()
+        with get_connection() as conn:
+            second_brand.add(conn)
+            second_brand.use_defaults(conn)
+
+    def tearDown(self):
+        from bikefit import assumptions as A
+        with self.get_connection() as conn:
+            for it in A.load_items(conn):
+                if it.status not in ("estimate", "needs"):
+                    A.undo(conn, it.key)
+            self.second_brand.remove(conn)
+
+    def items(self):
+        from bikefit import assumptions as A
+        with self.get_connection() as conn:
+            return {i.key: i for i in A.load_items(conn)}
+
+    def test_the_four_defaults_are_listed_first_with_the_bikes_using_them(self):
+        its = self.items()
+        d = [i for i in its.values() if i.group == "defaults"]
+        self.assertEqual([(i.field, i.current) for i in d], [
+            ("default_spacer_mm", 30.0), ("default_stem_angle_deg", -6.0),
+            ("default_stem_clamp_mm", 40.0), ("default_headset_cover_mm", 10.0)])
+        self.assertTrue(any("Webtest Speed" in a for a in d[0].affects))        # spacer information missing
+        self.assertEqual(d[2].affects, ["No bike in the database uses this default at the moment."])
+        self.assertEqual(list(its.values())[0].group, "defaults")
+
+    def test_a_cockpit_without_a_height_needs_measuring_and_gets_no_default(self):
+        from bikefit.calc import Fitted, evaluate_all
+        from bikefit.data import load_sizes
+        from bikefit.settings import DEFAULTS
+        its = self.items()
+        needs = [i for i in its.values() if i.group == "needs"]
+        self.assertEqual([i.part for i in needs], ["Webtest Brand Webtest Cockpit cockpit"])
+        self.assertEqual(needs[0].status, "needs")
+
+        def result():
+            with self.get_connection() as conn:
+                s = next(s for s in load_sizes(conn) if "Webtest" in s.frame and s.size == "L")
+                return evaluate_all([s], Fitted(500, 650, 230, 720), DEFAULTS)[0], s
+        r, s = result()
+        self.assertIn("no height saved", r.cannot_calculate)
+        self.assertEqual(s.defaults_used, ("spacers",))      # the angle default is not reported: the height is what stops it
+        key = needs[0].key
+        page = self.client.get("/assumptions")
+        with self.client.session_transaction() as sess:
+            sess["csrf"] = "tok"
+        rr = self.client.post("/assumptions/save", data=dict(csrf="tok", key=key, value="43", status="measured", note="measured"))
+        self.assertEqual(rr.status_code, 302)
+        r, s = result()
+        self.assertIsNone(r.cannot_calculate)
+        self.assertIn("angle", s.defaults_used)             # now only the angle is still a default
+        self.assertEqual(self.items()[key].status, "measured")
+        self.client.post("/assumptions/undo", data=dict(csrf="tok", key=key))
+        self.assertEqual(self.items()[key].status, "needs")
+
+    def test_changing_a_default_only_affects_the_bikes_using_it(self):
+        from bikefit import assumptions as A
+        its = self.items()
+        key = [k for k, i in its.items() if i.field == "default_spacer_mm"][0]
+        with self.client.session_transaction() as sess:
+            sess["csrf"] = "tok"
+        self.assertEqual(self.client.post("/assumptions/save", data=dict(csrf="tok", key=key, value="45", status="estimate", note="")).status_code, 302)
+        from bikefit.data import load_sizes
+        with self.get_connection() as conn:
+            sizes = load_sizes(conn)
+        webtest = [s for s in sizes if "Webtest" in s.frame]
+        canyon = [s for s in sizes if s.frame.startswith("Canyon")]
+        self.assertEqual({(s.max_spacer_mm, s.stock_spacer_mm) for s in webtest}, {(45.0, 45.0)})
+        self.assertNotIn(45.0, {s.max_spacer_mm for s in canyon})
+        self.client.post("/assumptions/undo", data=dict(csrf="tok", key=key))
+        with self.get_connection() as conn:
+            self.assertEqual(A.find(conn, key).current, 30.0)
+
+    def test_the_defaults_can_not_be_set_to_nonsense(self):
+        its = self.items()
+        key = [k for k, i in its.items() if i.field == "default_stem_clamp_mm"][0]
+        with self.client.session_transaction() as sess:
+            sess["csrf"] = "tok"
+        r = self.client.post("/assumptions/save", data=dict(csrf="tok", key=key, value="500", status="estimate", note=""))
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("between", r.get_data(as_text=True))
+
+
 if __name__ == "__main__":
     unittest.main()
