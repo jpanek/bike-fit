@@ -70,7 +70,9 @@ h1, h2, h3 { margin: 0; }
 .board-title { order: 1; align-self: center; }
 .board-tools { order: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; }
 .figures { order: 3; display: grid; gap: .625rem; grid-template-columns: repeat(2, 1fr); }
-.plot-card { order: 4; margin: 0; padding: .5rem; }
+.plot-card { order: 4; margin: 0; padding: .5rem; display: flex; position: relative; }
+.plot-body { position: relative; flex: 1; aspect-ratio: var(--plot-ratio, 1); min-width: 0; }
+.plot-body .plot { position: absolute; inset: 0; width: 100%; height: 100%; }
 .zoom-s { order: 5; } .zoom-h { order: 6; }
 .switch { display: inline-flex; padding: .25rem; gap: .125rem; background: var(--tile-bg); border-radius: 999px; box-shadow: var(--shadow-tile); }
 .switch label { margin: 0; cursor: pointer; }
@@ -105,10 +107,13 @@ h1, h2, h3 { margin: 0; }
   .board-tools { grid-column: 9 / -1; }
   .figure { padding: .5rem .875rem; gap: .1rem; }
   .figure .numeral { font-size: 1.875rem; }
-  .plot-card { grid-column: 1 / 6; grid-row: 2 / 4; }
-  .zoom-s { grid-column: 6 / -1; grid-row: 2; } .zoom-h { grid-column: 6 / -1; grid-row: 3; }
-  .zoom { padding: .625rem .75rem .5rem; }
-  .zoom-body { aspect-ratio: auto; flex: 1; min-height: 9rem; }
+  .plot-card { grid-column: 1 / 10; grid-row: 2 / 4; height: clamp(24rem, 34vh, 28rem); }
+  .plot-body { aspect-ratio: auto; }
+  .zoom-s { grid-column: 10 / -1; grid-row: 2; } .zoom-h { grid-column: 10 / -1; grid-row: 3; }
+  .zoom { padding: .25rem; min-height: 0; position: relative; }
+  .zoom figcaption { position: absolute; top: .625rem; left: .875rem; z-index: 1; margin: 0; }
+  .zoom figcaption .muted { display: none; }
+  .zoom-body { aspect-ratio: auto; flex: 1; min-height: 7rem; }
 }
 
 /* ---- bike tiles ---- */
@@ -185,6 +190,20 @@ body[data-mode="stock"] .d-adjusted { display: none; }
 .plot .tag.fit text { font-weight: 600; }
 .plot .scale-text { fill: var(--ink-3); font-size: 11px; }
 .plot .dim-text { fill: var(--ink-3); font-size: 11px; text-anchor: middle; }
+
+/* marks: hover, focus and tap show a label; the matching tile lights up */
+.plot .mark { cursor: pointer; outline: none; }
+.plot .hit-c { fill: transparent; }
+.plot .mark:hover .mk, .plot .mark:focus-visible .mk, .plot .mark.on .mk { stroke: var(--ink); stroke-width: 2.5; }
+.chart-tip { position: fixed; z-index: 20; max-width: 17rem; padding: .5rem .75rem; border-radius: 12px; background: var(--ink); color: #fff;
+             font-size: .8125rem; line-height: 1.35; pointer-events: none; box-shadow: 0 8px 24px -8px rgba(0, 0, 0, .45); }
+.chart-tip strong { display: block; font-weight: 600; }
+.chart-tip span { color: #c8cbd1; font-variant-numeric: tabular-nums; }
+.bike.hl { box-shadow: 0 0 0 2px var(--c), 0 0 0 6px color-mix(in srgb, var(--c) 22%, transparent), var(--shadow-tile); }
+.plot .legend text { fill: var(--ink-2); font-size: 12px; dominant-baseline: central; }
+.plot .legend .mk-n { fill: #fff; font-size: 11px; }
+.plot .grid-major { stroke: #f2f2f4; }
+.plot .grid-z { stroke: #e7e8eb; stroke-width: 1; }
 
 /* ---- fits list ---- */
 .fit-list { display: grid; gap: .5rem; }

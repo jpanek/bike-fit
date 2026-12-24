@@ -4,7 +4,7 @@
 // pixel size, so text stays the same size whatever the page width.
 (() => {
   const NS = "http://www.w3.org/2000/svg";
-  const NICE = [15, 20, 30, 40, 60, 80, 120, 160, 240, 320];     // half-widths (mm) of the zoomed views
+  const NICE = [12, 15, 20, 30, 40, 60, 80, 120, 160, 240, 320];     // half-widths (mm) of the zoomed views
   const COLORS = 8;                                          // accents in theme.css (c1..c8)
   let data = null, observer = null, lastWidth = {};
 
@@ -32,12 +32,11 @@
     return { mode, shown };
   }
 
-  // The main plot sets its own height from its width; the zoomed views fill the box CSS gives them.
-  function prepare(svg, height) {
+  // Every chart fills the box CSS gives it and is drawn at that real pixel size.
+  function prepare(svg) {
     const w = Math.floor(svg.clientWidth);
     svg.replaceChildren();
-    if (height) svg.style.height = height + "px";
-    svg.setAttribute("viewBox", `0 0 ${w} ${height || Math.floor(svg.clientHeight)}`);
+    svg.setAttribute("viewBox", `0 0 ${w} ${Math.floor(svg.clientHeight)}`);
     return w;
   }
 
@@ -88,7 +87,7 @@
     return g;
   }
   // Leaders and dots go in the lower layer so a badge is never covered by another one's dot.
-  function badge(layers, p, n, placed, bounds) {
+  function badge(layers, p, n, placed, bounds, meta) {
     const [bx, by] = freeBadge(p[0], p[1], placed, bounds);
     placed.circles.push([bx, by, 10]);
     if (bx !== p[0] || by !== p[1]) {
@@ -96,10 +95,16 @@
       svgEl("line", { x1: p[0], y1: p[1], x2: bx, y2: by, class: "leader" }, u);
       svgEl("circle", { cx: p[0], cy: p[1], r: 3.5, class: "mk-dot" }, u);
     }
-    const g = svgEl("g", { class: cls(n) }, layers.over);
+    const g = svgEl("g", { class: cls(n) + " mark", tabindex: 0, role: "img", "data-id": n, "data-kind": meta.kind,
+                           "data-dx": meta.d[0], "data-dy": meta.d[1], "aria-label": tipText(n, meta.kind, meta.d).replace("\n", ". ") }, layers.over);
     svgEl("circle", { cx: bx, cy: by, r: 10, class: "mk" }, g);
     text(g, bx, by + .5, n, "mk-n");
+    svgEl("circle", { cx: bx, cy: by, r: 15, class: "hit-c" }, g);      // bigger target than the mark
     return [bx, by];
+  }
+  function tipText(id, kind, d) {
+    const s = data.setups[id - 1], f = v => (v > 0 ? "+" : v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(1);
+    return `${s.brand} ${s.name}, size ${s.size}\n${kind === "h" ? "Handlebar" : "Saddle"}: ${f(d[0])} forward, ${f(d[1])} up (mm from the fit)`;
   }
   const makeLayers = svg => ({ under: svgEl("g", {}, svg), over: svgEl("g", {}, svg) });
 
@@ -109,28 +114,34 @@
     for (const s of data.setups) for (const m of ["adjusted", "stock"]) if (s[m]) { if (s[m].h) all.push(s[m].h); if (s[m].s) all.push(s[m].s); }
     const xmin = Math.min(...all.map(p => p[0])) - 45, xmax = Math.max(...all.map(p => p[0])) + 45;
     const ymin = -35, ymax = Math.max(...all.map(p => p[1])) + 40;
-    const left = 34, right = 8, top = 8, bottom = 26;
+    const left = 34, right = 10, top = 10, bottom = 26;
     const w0 = Math.floor(svg.clientWidth);
     if (!w0) return;
-    const k = (w0 - left - right) / (xmax - xmin);
-    const h = Math.round((ymax - ymin) * k + top + bottom);
-    const w = prepare(svg, h);
-    const X = x => left + (x - xmin) * k, Y = y => top + (ymax - y) * k;
+    // Narrow layouts take their height from the width (this ratio); the wide layout has a fixed height.
+    const kw = (w0 - left - right) / (xmax - xmin);
+    svg.parentElement.style.setProperty("--plot-ratio", w0 / ((ymax - ymin) * kw + top + bottom));
+    const w = prepare(svg), h = Math.floor(svg.clientHeight);
+    if (!h) return;
+    // Equal axes. Spare width shows more range at the sides; that room is for the bike drawing later.
+    const k = Math.min(kw, (h - top - bottom) / (ymax - ymin));
+    const spareX = (w - left - right) - (xmax - xmin) * k, spareY = (h - top - bottom) - (ymax - ymin) * k;
+    const X = x => left + spareX / 2 + (x - xmin) * k, Y = y => top + spareY / 2 + (ymax - y) * k;
+    const xlo = xmin - spareX / 2 / k, xhi = xmax + spareX / 2 / k, ylo = ymin - spareY / 2 / k, yhi = ymax + spareY / 2 / k;
     hatch(svg, "hatch-main");
     const grid = svgEl("g", {}, svg);
     const every = k * 100 >= 40 ? 100 : 200;                  // label every 100 mm, or every 200 when narrow
-    for (let x = Math.ceil(xmin / 100) * 100; x <= xmax; x += 100) {
-      svgEl("line", { x1: X(x), y1: Y(ymax), x2: X(x), y2: Y(ymin), class: "grid-major" }, grid);
-      if (x % every === 0) text(grid, X(x), Y(ymin) + 17, x, "dim-text");
+    for (let x = Math.ceil(xlo / 100) * 100; x <= xhi; x += 100) {
+      svgEl("line", { x1: X(x), y1: Y(yhi), x2: X(x), y2: Y(ylo), class: "grid-major" }, grid);
+      if (x % every === 0) text(grid, X(x), Y(ylo) + 17, x, "dim-text");
     }
-    for (let y = Math.ceil(ymin / 100) * 100; y <= ymax; y += 100) {
-      svgEl("line", { x1: X(xmin), y1: Y(y), x2: X(xmax), y2: Y(y), class: "grid-major" }, grid);
-      if (y % every === 0 && y > 0) { const t = text(grid, left - 8, Y(y) + 4, y, "dim-text"); t.setAttribute("text-anchor", "end"); }
+    for (let y = Math.ceil(ylo / 100) * 100; y <= yhi; y += 100) {
+      svgEl("line", { x1: X(xlo), y1: Y(y), x2: X(xhi), y2: Y(y), class: "grid-major" }, grid);
+      if (y % every === 0 && y > 0) { const t = text(grid, X(xlo) - 4, Y(y) + 4, y, "dim-text"); t.setAttribute("text-anchor", "start"); }
     }
     // The bike drawing (bikefit/drawing.py) goes in this layer later, under the guides and markers.
     svgEl("g", { id: "bike-layer" }, svg);
-    svgEl("line", { x1: X(0), y1: Y(ymax), x2: X(0), y2: Y(ymin), class: "axis" }, svg);
-    svgEl("line", { x1: X(xmin), y1: Y(0), x2: X(xmax), y2: Y(0), class: "axis" }, svg);
+    svgEl("line", { x1: X(0), y1: Y(yhi), x2: X(0), y2: Y(ylo), class: "axis" }, svg);
+    svgEl("line", { x1: X(xlo), y1: Y(0), x2: X(xhi), y2: Y(0), class: "axis" }, svg);
 
     const [hx, hy] = data.fitted.h, [sx, sy] = data.fitted.s;
     for (const [px, py, nameX, nameY] of [[hx, hy, "Hx", "Hy"], [sx, sy, "Sx", "Sy"]]) {
@@ -144,7 +155,7 @@
     text(svg, X(0) + 9, Y(0) + 15, "BB", "dim-text").setAttribute("text-anchor", "start");
 
     const layers = makeLayers(svg);
-    const bounds = { w, h, x0: left + 2 }, placed = { circles: [], boxes: [] };
+    const bounds = { w, h, x0: 4 }, placed = { circles: [], boxes: [] };
     for (const [px, py] of [[hx, hy], [sx, sy]]) {      // keep tags off the guide labels
       placed.boxes.push([(X(0) + X(px)) / 2 - 26, Y(py) - 19, 52, 14]);
       placed.boxes.push([X(px) + (px > 0 ? -61 : 5), (Y(0) + Y(py)) / 2 - 8, 56, 14]);
@@ -153,12 +164,23 @@
     for (const [name, x, y] of fitted) placed.circles.push([X(x), Y(y), 11]);
     for (const v of view.shown) for (const kind of ["h", "s"]) {
       const p = v.st[kind];
-      if (p) badge(layers, [X(p[0]), Y(p[1])], v.id, placed, bounds);
+      if (p) badge(layers, [X(p[0]), Y(p[1])], v.id, placed, bounds, { kind, d: v.st["d" + kind] });
     }
     for (const [name, x, y] of fitted) {
       svgEl("circle", { cx: X(x), cy: Y(y), r: 10, class: "fit-mark" }, svg);
       text(svg, X(x), Y(y) + .5, name, "fit-letter");
       tag(svg, X(x), Y(y), `Fitted ${name}`, { circles: placed.circles, boxes: placed.boxes }, bounds, "fit", 13);
+    }
+    // Legend of the ticked bikes in the empty lower part of the plot (not on a narrow screen).
+    if (w >= 560 && view.shown.length) {
+      const lg = svgEl("g", { class: "legend" }, svg);
+      view.shown.forEach((v, i) => {
+        const s = data.setups[v.id - 1], y = Y(0) - 22 - (view.shown.length - 1 - i) * 24, x = X(xlo) + 44;
+        const c = svgEl("g", { class: cls(v.id) }, lg);
+        svgEl("circle", { cx: x, cy: y, r: 9, class: "mk" }, c);
+        text(c, x, y + .5, v.id, "mk-n");
+        text(lg, x + 16, y, `${s.name} \u00b7 ${s.size}`);
+      });
     }
   }
 
@@ -170,8 +192,8 @@
     const items = view.shown.filter(v => v.st[kind]);
     let far = tol;
     for (const v of items) far = Math.max(far, ...v.st["d" + kind].map(Math.abs));
-    const R = NICE.find(r => r >= far * 1.35) || NICE[NICE.length - 1];
-    const left = 32, right = 8, top = 8, bottom = 22;
+    const R = NICE.find(r => r >= far * 1.15) || NICE[NICE.length - 1];
+    const left = 30, right = 8, top = 8, bottom = 20;
     const w = prepare(svg);
     const h = Math.floor(svg.clientHeight);
     if (!h) return;
@@ -180,19 +202,21 @@
     const xHalf = (w - left - right) / 2 / k, yHalf = (h - top - bottom) / 2 / k;
     const cx = left + (w - left - right) / 2, cy = top + (h - top - bottom) / 2;
     const X = d => cx + d * k, Y = d => cy - d * k;
-    const step = R <= 30 ? 5 : R <= 60 ? 10 : R <= 120 ? 20 : 40;
+    const step = R <= 15 ? 2 : R <= 30 ? 5 : R <= 60 ? 10 : R <= 120 ? 20 : 40;
     hatch(svg, "hatch-" + kind);
     const gridG = svgEl("g", {}, svg);
+    let every = 1;                                      // label every n-th line, so labels never touch
+    while (every * step * k < 36) every++;
     for (let d = -Math.floor(xHalf / step) * step; d <= xHalf; d += step) {
-      svgEl("line", { x1: X(d), y1: Y(yHalf), x2: X(d), y2: Y(-yHalf), class: d === 0 ? "axis" : "grid-major" }, gridG);
-      if (d % (2 * step) === 0 && d !== 0) text(gridG, X(d), h - 6, signed(d), "dim-text");
+      svgEl("line", { x1: X(d), y1: Y(yHalf), x2: X(d), y2: Y(-yHalf), class: d === 0 ? "axis" : "grid-z" }, gridG);
+      if (d % (every * step) === 0 && d !== 0) text(gridG, X(d), h - 6, signed(d), "dim-text");
     }
     for (let d = -Math.floor(yHalf / step) * step; d <= yHalf; d += step) {
-      svgEl("line", { x1: X(-xHalf), y1: Y(d), x2: X(xHalf), y2: Y(d), class: d === 0 ? "axis" : "grid-major" }, gridG);
-      if (d % (2 * step) === 0 && d !== 0) { const t = text(gridG, left - 6, Y(d) + 4, signed(d), "dim-text"); t.setAttribute("text-anchor", "end"); }
+      svgEl("line", { x1: X(-xHalf), y1: Y(d), x2: X(xHalf), y2: Y(d), class: d === 0 ? "axis" : "grid-z" }, gridG);
+      if (d % (every * step) === 0 && d !== 0 && Y(d) > top + 14 && Y(d) < h - bottom - 8) { const t = text(gridG, left - 6, Y(d) + 4, signed(d), "dim-text"); t.setAttribute("text-anchor", "end"); }
     }
     svgEl("rect", { x: X(-tol), y: Y(tol), width: 2 * tol * k, height: 2 * tol * k, class: "tol", fill: "url(#hatch-" + kind + ")" }, svg);
-    const t = text(svg, w - right - 2, top + 12, `grid ${step} mm`, "scale-text");
+    const t = text(svg, w - right - 2, top + 12, `grid ${step} mm \u00b7 tolerance \u00b1${tol}`, "scale-text");
     t.setAttribute("text-anchor", "end");
 
     const layers = makeLayers(svg);
@@ -200,7 +224,7 @@
     const put = [];
     for (const v of items) {
       const d = v.st["d" + kind];
-      const pos = badge(layers, [X(d[0]), Y(d[1])], v.id, placed, bounds);
+      const pos = badge(layers, [X(d[0]), Y(d[1])], v.id, placed, bounds, { kind, d });
       put.push([pos, d, v.id]);
     }
     svgEl("circle", { cx, cy, r: 10, class: "fit-mark" }, svg);
@@ -208,8 +232,53 @@
     for (const [pos, d, id] of put) tag(svg, pos[0], pos[1], `${signed(d[0])} / ${signed(d[1])}`, placed, bounds, null, 13, id);
   }
 
+  // ---- the floating label on a numbered mark: hover, keyboard focus or a tap ----
+  let tipMark = null;
+  function hideTip() {
+    const tip = document.getElementById("chart-tip");
+    if (tip) tip.hidden = true;
+    if (tipMark) tipMark.classList.remove("on");
+    document.querySelectorAll(".bike.hl").forEach(t => t.classList.remove("hl"));
+    tipMark = null;
+  }
+  function showTip(mark) {
+    const tip = document.getElementById("chart-tip");
+    if (!tip || !data) return;
+    hideTip();
+    tipMark = mark;
+    mark.classList.add("on");
+    const [title, line] = tipText(+mark.dataset.id, mark.dataset.kind, [+mark.dataset.dx, +mark.dataset.dy]).split("\n");
+    tip.replaceChildren();
+    tip.append(Object.assign(document.createElement("strong"), { textContent: title }), Object.assign(document.createElement("span"), { textContent: line }));
+    const box = mark.closest("svg").getBoundingClientRect();
+    tip.style.maxWidth = Math.min(272, box.width - 8) + "px";                    // never wider than the chart
+    tip.hidden = false;
+    const m = mark.querySelector(".mk").getBoundingClientRect();
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let x = m.left + m.width / 2 - tw / 2, y = m.top - th - 8;
+    if (y < box.top + 2) y = m.bottom + 8;                                       // no room above: go below
+    x = Math.max(box.left + 4, Math.min(x, box.right - tw - 4));               // stay inside the chart
+    y = Math.max(box.top + 2, Math.min(y, box.bottom - th - 2));
+    tip.style.left = x + "px";
+    tip.style.top = y + "px";
+    const t = document.querySelector(`.bike[data-id="${mark.dataset.id}"]`);
+    if (t) t.classList.add("hl");
+  }
+  const markOf = e => e.target.closest && e.target.closest(".plot .mark");
+  document.addEventListener("pointerover", e => { const m = markOf(e); if (m && e.pointerType === "mouse") showTip(m); });
+  document.addEventListener("pointerout", e => { if (markOf(e) && e.pointerType === "mouse") hideTip(); });
+  document.addEventListener("focusin", e => { const m = markOf(e); if (m) showTip(m); });
+  document.addEventListener("focusout", e => { if (markOf(e)) hideTip(); });
+  document.addEventListener("click", e => {                       // a tap on a phone
+    const m = markOf(e);
+    if (m && e.pointerType === "mouse") return;                    // the mouse already shows it on hover
+    if (m && m !== tipMark) showTip(m); else hideTip();
+  });
+  document.addEventListener("scroll", hideTip, true);
+
   function draw() {
     if (!data) return;
+    hideTip();
     document.body.dataset.mode = state().mode;
     const view = state();
     drawMain(document.getElementById("plot-main"), view);
@@ -227,8 +296,7 @@
     observer = new ResizeObserver(entries => {
       let again = false;
       for (const e of entries) {
-        const size = e.target.id === "plot-main" ? Math.floor(e.contentRect.width)
-                   : Math.floor(e.contentRect.width) + "x" + Math.floor(e.contentRect.height);
+        const size = Math.floor(e.contentRect.width) + "x" + Math.floor(e.contentRect.height);
         if (lastWidth[e.target.id] !== size) { lastWidth[e.target.id] = size; again = true; }
       }
       if (again) draw();

@@ -19,7 +19,7 @@
   </div>
 
   <figure class="tile plot-card">
-    <svg id="plot-main" class="plot" role="img" aria-label="Side view of the fitted saddle and handlebar positions relative to the bottom bracket"></svg>
+    <div class="plot-body"><svg id="plot-main" class="plot" role="img" aria-label="Side view of the fitted saddle and handlebar positions relative to the bottom bracket"></svg></div>
   </figure>
   <figure class="tile zoom zoom-s">
     <figcaption><span class="dot dot-brand"></span>Saddle <span class="muted">around the fitted S</span></figcaption>
@@ -29,11 +29,13 @@
     <figcaption><span class="dot dot-brand"></span>Handlebar <span class="muted">around the fitted H</span></figcaption>
     <div class="zoom-body"><svg id="plot-h" class="plot" role="img" aria-label="Zoomed view around the fitted handlebar position"></svg></div>
   </figure>
+  <div class="chart-tip" id="chart-tip" role="tooltip" hidden></div>
   <script type="application/json" id="plot-data">{{ plot|tojson }}</script>
 </section>
 
 <section class="panel">
   <div class="panel-head">
+    {# A brand filter can go here later: tiles carry data-brand. #}
     <h2 class="title">Bikes that match</h2>
     <span class="muted small">Tick a bike to compare it on the plot</span>
   </div>
@@ -43,7 +45,7 @@
   <div class="tile-grid">
     {% for t in tiles %}
     {% set st = plot.setups[loop.index0] %}
-    <article class="tile bike c{{ (t.n - 1) % 8 + 1 }}" data-id="{{ t.n }}">
+    <article class="tile bike c{{ (t.n - 1) % 8 + 1 }}" data-id="{{ t.n }}" data-brand="{{ t.brand }}">
       <input class="tick" type="checkbox" id="tick{{ t.n }}" value="{{ t.n }}"{{ ' checked' if t.n == plot.closest }}>
       <label class="hit" for="tick{{ t.n }}"><span class="visually-hidden">Compare {{ t.brand }} {{ t.model }}, size {{ t.size }}</span></label>
       <div class="bike-top">

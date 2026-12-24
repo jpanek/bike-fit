@@ -67,6 +67,10 @@ class PlotPoints(unittest.TestCase):
         nearest = min(self.data["setups"], key=lambda s: s["adjusted"]["distance"])
         self.assertEqual(self.data["closest"], nearest["id"])
 
+    def test_setups_carry_the_bike_name_for_the_hover_labels(self):
+        for r, s in zip(self.results, self.data["setups"]):
+            self.assertEqual((s["brand"], s["name"], s["size"]), ("Test", "Aeroad", r.size.size))
+
     def test_no_match_gives_an_empty_plot(self):
         d = plot_data([], FITTED, SETTINGS)
         self.assertEqual((d["setups"], d["closest"]), ([], None))

@@ -1,7 +1,7 @@
 /* Colours and the page width. Change them here and nowhere else. */
 :root {
   /* Width of the whole page shell, padding included. Everything inside adapts to it. */
-  --page-max: 1280px;
+  --page-max: 1440px;
 
   /* Gurufit yellow: the one highlight. Used as a fill with black text. */
   --brand: #f5b800;
