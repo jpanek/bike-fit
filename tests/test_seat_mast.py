@@ -62,3 +62,18 @@ class SeatMast(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MissingSeatpostData(unittest.TestCase):
+    """A seatpost without setback or insertion limits: no default exists, so the size stays out."""
+
+    def test_unpublished_seatpost_keeps_the_size_out_and_says_so(self):
+        from bikefit.calc import Fitted, evaluate
+        s = size()
+        s.seatpost = Seatpost("VR Carbon", None, 350.0, None, None, 1)
+        s.seatpost_candidates = []
+        r = evaluate(s, Fitted(500, 650, 200, 650), S)
+        self.assertFalse(r.match)
+        self.assertTrue(r.saddle.needs_measuring)
+        self.assertIn("needs measuring", r.saddle.reasons[0])
+        self.assertIn("setback and minimum insertion", r.saddle.reasons[0])

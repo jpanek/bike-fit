@@ -189,7 +189,7 @@ def load_sizes(conn, category="road"):
             used.append("spacers")
             max_sp, stock_sp = spacer_limits(
                 types.SimpleNamespace(max_spacer_mm=max_sp, stock_spacer_mm=stock_sp), rule_settings)
-        if any(p.angle_deg is None and p.height_mm is not None
+        if any(p.angle_deg is None and (p.height_mm is not None or p.kind == "stem")
                and rule_settings.stem_min_mm <= p.length_mm <= rule_settings.stem_max_mm for p in allowed):
             used.append("angle")
         if any(p.height_mm is None and p.kind == "stem"

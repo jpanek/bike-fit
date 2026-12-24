@@ -266,6 +266,7 @@ class SaddleResult:
     sx_bicycle: Optional[float] = None
     rail_shift_mm: Optional[float] = None   # fitted Sx minus bicycle Sx; + = move back
     post: Optional[Seatpost] = None         # the seatpost the numbers above are for
+    needs_measuring: bool = False           # seatpost data is missing and no default may be used
     replaced: bool = False                  # True if that is not the seatpost it ships with
     # Setback a seatpost needs so the rails can cover the gap (None if not worked out).
     offset_needed_mm: Optional[float] = None        # with the saddle in the middle of its rails
@@ -281,6 +282,21 @@ def _check_post(size, fitted, settings, post):
     """
     res = SaddleResult(ok=True, checked=True, post=post)
     sta_r = math.radians(size.seat_tube_angle_deg)
+
+    # A seatpost we know too little about: no default exists, so the size stays out of the matches.
+    if post is not None and post.min_rail_mm is None:
+        missing = []
+        if post.offset_mm is None:
+            missing.append("setback")
+        if (post.length_mm is None or post.min_insertion_mm is None or post.max_insertion_mm is None):
+            missing.append("minimum insertion")
+        if missing:
+            res.ok = False
+            res.needs_measuring = True
+            res.reasons.append("needs measuring: the seatpost's " + " and ".join(missing)
+                               + " " + ("is" if len(missing) == 1 else "are") + " not published")
+            res.checked = False
+            return res
 
     # Height. A seat mast cap: the rail height (along the seat tube line, at the fitted
     # saddle height) must lie in the range published for that cap.

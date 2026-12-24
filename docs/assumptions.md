@@ -17,6 +17,8 @@ The last two together give 30 mm from the top of the frame to the middle of the 
 
 A **one-piece cockpit with no known height gets no default.** Bikes with it stay out of the matches, and the cockpit shows on the page under "Needs measuring" until a value is entered. In the database the field is left empty for such bikes, and the defaults are applied in `bikefit/` (`spacer_limits` and `resolve_part` in `calc.py`, `load_sizes` in `data.py`), so a real value added later replaces the default by itself. The values in use are in the `rule_defaults` table (`sql/migrate_defaults.sql`).
 
+**Seatpost data has no default.** If a seatpost's setback or minimum insertion is not published, bikes with it stay out of the matches (the saddle check says "needs measuring") and the two values are listed under "Needs measuring" on the page. Once entered, the most insertion is taken as the minimum plus 100 mm, as on the Canyon posts. The Van Rysel EDR CF 2026 is the example: its stems and geometry are published, its VR carbon seatpost's setback and minimum insertion are not.
+
 Bikes already in the database keep their own values, for example the Madone's 20 mm (clamp 40 mm and cover 0 mm, Juraj's assumption).
 
 ## What is listed

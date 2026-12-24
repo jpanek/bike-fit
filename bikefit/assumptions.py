@@ -65,7 +65,19 @@ FIELDS.update({
         off="Covers vary: low ones are 5 to 9 mm, others 10 or 15 mm, so up to 5 mm either way.",
         measure="Measure the headset top cover (the part above the frame, below the first spacer or the stem) on a real bike."),
 })
-TABLES = {"stems": "stem", "cockpits": "cockpit", "frame_sizes": "size"}
+FIELDS.update({
+    "offset_mm": dict(
+        label="Seatpost setback", unit="mm", lo=0, hi=40, step=1,
+        plain="How far the clamp centre sits behind the centre of the seatpost shaft. No default exists, so bikes with this seatpost stay out of the matches until it is measured.",
+        off="Unknown. Common carbon posts are 0, 15 or 25 mm; each 10 mm moves the saddle about 10 mm.",
+        measure="Measure from the centre line of the shaft to the centre of the saddle clamp, on the post itself."),
+    "min_insertion_mm": dict(
+        label="Seatpost minimum insertion", unit="mm", lo=30, hi=200, step=1,
+        plain="The least of the post that must stay inside the seat tube (the minimum-insertion mark on the post). The most is taken as 100 mm more. No default exists, so bikes with this seatpost stay out of the matches until it is measured.",
+        off="Unknown. Carbon posts are usually marked 60 to 110 mm.",
+        measure="Read the minimum insertion line printed on the post, and measure from the bottom end to it."),
+})
+TABLES = {"stems": "stem", "cockpits": "cockpit", "frame_sizes": "size", "seatposts": "seatpost"}
 
 
 class Invalid(ValueError):
@@ -196,6 +208,31 @@ def load_items(conn):
                               "One-piece cockpit: no default is used for its height, so bikes with it stay out of the matches until it is measured.",
                               "Frame top to the centre line of the cockpit at the steerer, spacers not included.", None, affects,
                               needs_measuring=height is None))
+        # Seatposts whose setback or minimum insertion is not published: no default exists.
+        cur.execute("""SELECT t.id, b.name, t.model, t.offset_mm, t.min_insertion_mm, t.manufacturer_specs
+                       FROM seatposts t JOIN brands b ON b.id = t.brand_id
+                       WHERE t.manufacturer_specs ? 'needs_measuring' ORDER BY b.name, t.model, t.length_mm, t.id""")
+        groups = {}
+        for id_, brand, model, off, mn, specs in cur.fetchall():
+            groups.setdefault((brand, model), []).append((id_, off, mn, specs))
+        for (brand, model), rows in groups.items():
+            ids = [r[0] for r in rows]
+            cur.execute("""SELECT DISTINCT b2.name, f.model, f.model_year FROM factory_configurations fc
+                           JOIN frame_sizes fs ON fs.id = fc.frame_size_id JOIN frames f ON f.id = fs.frame_id
+                           JOIN brands b2 ON b2.id = f.brand_id WHERE fc.seatpost_id = ANY(%s) ORDER BY 1, 2, 3""", (ids,))
+            bikes = cur.fetchall()
+            for fld, col in (("offset_mm", 1), ("min_insertion_mm", 2)):
+                if fld not in rows[0][3]["needs_measuring"]:
+                    continue
+                value = rows[0][col]
+                user = (rows[0][3].get("user_values") or {}).get(fld)
+                affects = [f"{b} {m} {y}, all sizes" + (" (not matched until measured)" if value is None else "")
+                           for b, m, y in bikes]
+                items.append(Item(f"seatposts|{brand}|{model}|{fld}", "seatposts", fld, "needs", f"{brand} {model}",
+                                  ids, value, None, "needs" if value is None else _status(user), (user or {}).get("note", ""),
+                                  (user or {}).get("changed_at", ""),
+                                  "Not published, and there is no default for it, so bikes with this seatpost stay out of the matches until it is measured.",
+                                  FIELDS[fld]["measure"], None, affects, needs_measuring=value is None))
         # The default rules for missing data, and which bikes use them today.
         used = {"spacers": set(), "angle": set(), "height": set()}
         for sz in load_sizes(conn):
@@ -264,6 +301,8 @@ def _write(cur, item, value, status, note, original_for_record):
                                           'changed_at', %s::text, 'original', %s::float8)), true)
             WHERE id = ANY(%s)""",
         (value, item.field, value, status, note, now, original_for_record, item.rows))
+    if item.table == "seatposts" and item.field == "min_insertion_mm":
+        cur.execute("UPDATE seatposts SET max_insertion_mm = min_insertion_mm + 100 WHERE id = ANY(%s)", (item.rows,))
 
 
 def save(conn, key, text, status, note):
@@ -292,6 +331,8 @@ def undo(conn, key):
             f"""UPDATE {item.table} SET {item.field} = %s,
                    manufacturer_specs = manufacturer_specs #- ARRAY['user_values', %s::text]
                 WHERE id = ANY(%s)""", (item.original, item.field, item.rows))
+        if item.table == "seatposts" and item.field == "min_insertion_mm":
+            cur.execute("UPDATE seatposts SET max_insertion_mm = NULL WHERE id = ANY(%s)", (item.rows,))
     return item
 
 
