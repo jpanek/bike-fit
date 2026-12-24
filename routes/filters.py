@@ -19,7 +19,7 @@ def gap_words(dh):
         n = round(abs(v))
         if n:
             parts.append(f"{n} mm {plus if v > 0 else minus}")
-    return ", ".join(parts) if parts else "spot on"
+    return ", ".join(parts) if parts else "exact"
 
 
 def register_filters(app):

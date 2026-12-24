@@ -51,15 +51,16 @@
       <div class="bike-top">
         <span class="mark" aria-hidden="true">{{ t.n }}</span>
         <div class="bike-title">
-          <span class="brand">{{ t.brand }}</span>
+          <span class="brand">{{ t.brand }} <span class="size" title="Frame size">{{ t.size }}</span></span>
           <span class="model">{{ t.model }}</span>
         </div>
         <span class="check" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
       </div>
       <div class="distance">
-        <span class="gap"><span class="label">Handlebar</span>
-          <span class="d-adjusted">{{ st.adjusted.dh|gap_words }}</span><span class="d-stock">{{ st.stock.dh|gap_words if st.stock else '–' }}</span></span>
-        <span class="size" title="Frame size">{{ t.size }}</span>
+        <span class="gap">
+          <span class="gap-line"><span class="label">Handlebar</span> <span class="d-adjusted">{{ st.adjusted.dh|gap_words }}</span><span class="d-stock">{{ st.stock.dh|gap_words if st.stock else '–' }}</span></span>
+          <span class="gap-line"><span class="label">Saddle</span> <span class="d-adjusted">{{ st.adjusted.ds|gap_words }}</span><span class="d-stock">{{ st.stock.ds|gap_words if st.stock else '–' }}</span></span>
+        </span>
       </div>
       <div class="rows">
         {% for row in t.rows %}
