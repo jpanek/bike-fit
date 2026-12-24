@@ -1,49 +1,48 @@
 # File: routes/presenters.py
 # Purpose: Turn calculation results into what the results page shows: only the
-#          frames with a match, each with its matching sizes and short change rows.
+#          frames with a match, each with its matching sizes and a spec sheet
+#          saying what to change and what stays as it ships.
 
 from routes.filters import fmt_mm, fmt_signed
 
-# Bootstrap Icons name per kind of change.
-ICONS = {"spacers": "layers", "cockpit_length": "arrow-left-right", "stem_length": "arrow-left-right",
-         "saddle_position": "arrow-bar-right", "seatpost": "arrow-repeat",
-         "saddle_height": "arrows-vertical", "none": "check2-circle"}
+STOCK = "Stock"
 
 
-def change_row(a, saddle):
-    """One change as {icon, label, value}."""
-    def arrow(unit="mm"):
+def spec_rows(r):
+    """The spec sheet of one matching size: [{label, value, stock}]."""
+    b = r.handlebar.best
+    sd = r.saddle
+    by_kind = {a.kind: a for a in r.adjustments}
+
+    def change(kind, label, text):
+        a = by_kind.get(kind)
+        return {"label": label, "value": text(a) if a else STOCK, "stock": a is None}
+
+    def arrow(a):
         if a.from_value is None:
-            return f"{fmt_mm(a.to_value)} {unit}"
-        return f"{fmt_mm(a.from_value)} → {fmt_mm(a.to_value)} {unit}"
+            return f"{fmt_mm(a.to_value)} mm"
+        return f"{fmt_mm(a.from_value)} → {fmt_mm(a.to_value)} mm"
 
-    if a.kind == "spacers":
-        label, value = "Spacers", arrow()
-    elif a.kind == "cockpit_length":
-        label, value = "Cockpit", arrow()
-    elif a.kind == "stem_length":
-        label, value = "Stem", arrow()
-    elif a.kind == "saddle_position":
-        label = "Saddle"
-        value = f"{a.amount_mm:.0f} mm {'back' if a.action == 'move_back' else 'forward'}"
-    elif a.kind == "seatpost":
-        label = "Seatpost"
-        value = f"{saddle.post.model}, setback {fmt_mm(a.to_value)} mm" if saddle and saddle.post else "replace"
-    elif a.kind == "saddle_height":
-        label = "Saddle height"
-        value = f"post {a.to_value:.0f} mm in"
-        if saddle and saddle.extension_mm is not None:
-            value += f", {saddle.extension_mm:.0f} mm showing"
-    else:
-        label, value = "No changes", "as it ships"
-    return {"icon": ICONS.get(a.kind, "dot"), "label": label, "value": value}
+    part_kind = "stem_length" if b.part.kind == "stem" else "cockpit_length"
+    rows = [
+        change("spacers", "Spacers", arrow),
+        change(part_kind, b.part.kind.capitalize(), arrow),
+        change("saddle_position", "Saddle",
+               lambda a: f"{a.amount_mm:.0f} mm {'back' if a.action == 'move_back' else 'forward'}"),
+        change("seatpost", "Seatpost",
+               lambda a: f"{sd.post.model}, setback {fmt_mm(a.to_value)} mm" if sd and sd.post else "Replace"),
+    ]
+    if sd is not None and sd.insertion_mm is not None:
+        rows.append({"label": "Saddle height", "value": f"Post in {sd.insertion_mm:.0f} mm",
+                     "stock": False})
+    return rows
 
 
 def size_view(r):
     b = r.handlebar.best
     return {
         "size": r.size.size,
-        "rows": [change_row(a, r.saddle) for a in r.adjustments],
+        "rows": spec_rows(r),
         "setup": f"{b.part.kind.capitalize()} {b.part.model} {fmt_mm(b.part.length_mm)} mm, "
                  f"spacers {fmt_mm(b.spacers_mm)} mm",
         "bicycle": f"Hx {b.hx:.1f}, Hy {b.hy:.1f}",

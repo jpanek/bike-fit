@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Gurufit{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   <script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}" defer></script>
@@ -13,10 +12,10 @@
 </head>
 <body hx-boost="true">
   <header class="topbar">
-    <div class="container d-flex align-items-center justify-content-between py-3">
+    <div class="container d-flex align-items-center justify-content-between py-2">
       {# The real logo: save it in static/img/ and put it here instead of the text. #}
       <a class="logo" href="{{ url_for('pages.home') }}">GURUFIT</a>
-      <a class="btn btn-brand btn-sm px-3" href="{{ url_for('pages.new_fit') }}">New fit</a>
+      <a class="nav-link-quiet" href="{{ url_for('pages.new_fit') }}">New fit</a>
     </div>
   </header>
   <main class="container py-4 py-md-5">{% block content %}{% endblock %}</main>

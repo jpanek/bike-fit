@@ -1,24 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
-<h1 class="h2 mb-4">Fits</h1>
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h2 mb-0">Fits</h1>
+  <a class="btn btn-brand" href="{{ url_for('pages.new_fit') }}">New fit</a>
+</div>
 {% if fits %}
-<div class="card overflow-hidden">
+<div class="rows">
   {% for f in fits %}
-  <a class="fit-row" href="{{ url_for('pages.show_fit', fit_id=f.id) }}">
-    <div>
-      <div class="fw-semibold">{{ f.rider }}</div>
-      <div class="text-body-secondary small">{{ f.fit_date }}{% if f.label %} · {{ f.label }}{% endif %}</div>
-    </div>
-    <i class="bi bi-chevron-right"></i>
+  <a class="row-link" href="{{ url_for('pages.show_fit', fit_id=f.id) }}">
+    <span class="fw-semibold">{{ f.rider }}</span>
+    <span class="muted num">{{ f.fit_date }}{% if f.label %} · {{ f.label }}{% endif %}</span>
   </a>
   {% endfor %}
 </div>
 {% else %}
-<div class="card text-center py-5 px-3">
-  <div class="fs-1 text-body-secondary"><i class="bi bi-bicycle"></i></div>
-  <h2 class="h5 mt-2">No fits yet</h2>
-  <p class="text-body-secondary mb-4">Enter the numbers from a Guru fit to see which bikes match.</p>
-  <div><a class="btn btn-brand px-4" href="{{ url_for('pages.new_fit') }}">Enter a fit</a></div>
-</div>
+<p class="muted py-5 text-center">No fits yet. Enter the numbers from a Guru fit to see which bikes match.</p>
 {% endif %}
 {% endblock %}

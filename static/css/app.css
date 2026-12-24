@@ -1,33 +1,37 @@
-/* Look of the app, mostly by setting Bootstrap's own variables. */
+/* Look of the app: Bootstrap's variables, a few small components. Two weights (400, 600),
+   three sizes (small, body, large). */
 @font-face { font-family: "Inter"; font-weight: 100 900; font-display: swap;
              src: url("../vendor/fonts/inter-latin-wght-normal.woff2") format("woff2"); }
 
 :root {
   --bs-body-font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --bs-body-font-size: .9375rem;
-  --bs-body-line-height: 1.55;
+  --bs-body-line-height: 1.5;
   --bs-body-bg: #fafaf9;
   --bs-body-color: #1c1917;
   --bs-secondary-color: #78716c;
   --bs-border-color: #e7e5e4;
-  --bs-border-radius: .625rem;
-  --bs-border-radius-lg: .875rem;
+  --bs-border-radius: .625rem;       /* one radius for buttons, inputs and panels */
   --bs-heading-color: #1c1917;
   --bs-link-color-rgb: 28, 25, 23;
   --bs-link-hover-color-rgb: 87, 83, 78;
 }
-h1, h2, h3, .h1, .h2, .h3 { font-weight: 650; letter-spacing: -.02em; }
-.container { max-width: 1200px; }
-.narrow { max-width: 640px; margin-inline: auto; }
-.eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--bs-secondary-color); }
+h1, h2, h3, .h1, .h2, .h3 { font-weight: 600; letter-spacing: -.02em; }
+.container { max-width: 960px; }
+.narrow { max-width: 560px; margin-inline: auto; }
+.small, small, .form-text, .fine { font-size: .8125rem; }
+.muted { color: var(--bs-secondary-color); }
+.num { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid #1c1917; outline-offset: 2px; }
 
-.topbar { background: #fff; border-bottom: 1px solid var(--bs-border-color); }
-.logo { background: var(--brand); color: #111; font-weight: 800; letter-spacing: .08em; font-size: 1.05rem;
-        padding: .2rem .65rem; border-radius: .4rem; text-decoration: none; }
-.logo:hover { color: #111; }
+/* header: the logo's colours inverted */
+.topbar { background: #111; }
+.logo { color: var(--brand); font-weight: 800; letter-spacing: .1em; font-size: 1.0625rem; text-decoration: none; }
+.logo:hover { color: var(--brand); }
+.topbar .nav-link-quiet { color: #d6d3d1; text-decoration: none; font-size: .875rem; }
+.topbar .nav-link-quiet:hover { color: #fff; }
 
-.btn { --bs-btn-font-weight: 550; --bs-btn-border-radius: .625rem; }
+.btn { --bs-btn-font-weight: 600; --bs-btn-padding-y: .5rem; --bs-btn-padding-x: 1.1rem; }
 .btn-brand { --bs-btn-bg: var(--brand); --bs-btn-border-color: var(--brand); --bs-btn-color: #111;
              --bs-btn-hover-bg: var(--brand-dark); --bs-btn-hover-border-color: var(--brand-dark); --bs-btn-hover-color: #111;
              --bs-btn-active-bg: var(--brand-dark); --bs-btn-active-border-color: var(--brand-dark); --bs-btn-active-color: #111; }
@@ -35,31 +39,37 @@ h1, h2, h3, .h1, .h2, .h3 { font-weight: 650; letter-spacing: -.02em; }
              --bs-btn-hover-bg: #f5f5f4; --bs-btn-hover-border-color: #d6d3d1; --bs-btn-hover-color: var(--bs-body-color);
              --bs-btn-active-bg: #e7e5e4; --bs-btn-active-color: var(--bs-body-color); --bs-btn-active-border-color: #d6d3d1; }
 
-.card { --bs-card-border-color: var(--bs-border-color); --bs-card-border-radius: var(--bs-border-radius-lg);
-        box-shadow: 0 1px 2px rgba(28, 25, 23, .04); }
+/* form */
 .form-control { border-color: #d6d3d1; }
 .form-control:focus { border-color: #1c1917; box-shadow: 0 0 0 .2rem rgba(28, 25, 23, .08); }
+.form-label { font-weight: 600; font-size: .8125rem; margin-bottom: .35rem; }
+.unit { position: relative; }
+.unit .form-control { padding-right: 3rem; }
+.unit span { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); color: var(--bs-secondary-color); pointer-events: none; }
 
-.fit-row { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; text-decoration: none;
-           color: inherit; border-top: 1px solid var(--bs-border-color); transition: background .15s; }
-.fit-row:first-child { border-top: 0; }
-.fit-row:hover { background: #fafaf9; color: inherit; }
-.fit-row .bi { color: #a8a29e; margin-left: auto; }
+/* start page: plain rows */
+.rows { border-top: 1px solid var(--bs-border-color); }
+.row-link { display: flex; justify-content: space-between; align-items: baseline; padding: 1rem .25rem; color: inherit;
+            text-decoration: none; border-bottom: 1px solid var(--bs-border-color); transition: background .15s; }
+.row-link:hover { background: #f5f5f4; color: inherit; }
 
-.size-pills { --bs-nav-pills-link-active-bg: #1c1917; --bs-nav-pills-link-active-color: #fff;
-              --bs-nav-link-color: var(--bs-body-color); --bs-nav-link-hover-color: var(--bs-body-color);
-              --bs-nav-link-padding-y: .3rem; --bs-nav-link-padding-x: .9rem; gap: .5rem; }
-.size-pills .nav-link { border: 1px solid var(--bs-border-color); font-weight: 550; border-radius: 2rem; background: #fff;
-                        transition: border-color .15s, background .15s, color .15s; }
-.size-pills .nav-link:hover { border-color: #a8a29e; }
-.size-pills .nav-link.active { border-color: #1c1917; }
+/* results: list of bikes on the left, one panel on the right */
+.bike-list { --bs-nav-link-padding-x: 1rem; --bs-nav-link-padding-y: .6rem; --bs-nav-link-color: var(--bs-body-color);
+             --bs-nav-link-hover-color: var(--bs-body-color); border-radius: 0; }
+.bike-list .nav-link { border-radius: 0; text-align: left; border-left: 3px solid transparent; }
+.bike-list .nav-link:hover { background: #f5f5f4; }
+.bike-list .nav-link.active { background: transparent; border-left-color: var(--brand); font-weight: 600; color: var(--bs-body-color); }
+.bike-list .sizes { display: block; font-weight: 400; color: var(--bs-secondary-color); font-size: .8125rem; }
 
-.change { display: grid; grid-template-columns: 1.25rem 7rem 1fr; align-items: center; column-gap: .75rem;
-          padding: .6rem 0; border-top: 1px solid var(--bs-border-color); }
-.change:first-child { border-top: 0; }
-.change .bi { color: var(--bs-secondary-color); }
-.change .label { color: var(--bs-secondary-color); }
-.change .value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.panel { background: #fff; border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius); padding: 1.75rem; }
+.segmented { --bs-nav-link-padding-y: .35rem; --bs-nav-link-padding-x: 1rem; --bs-nav-link-color: var(--bs-body-color);
+             --bs-nav-link-hover-color: var(--bs-body-color); display: inline-flex; gap: .25rem; padding: .25rem;
+             background: #f5f5f4; border-radius: var(--bs-border-radius); }
+.segmented .nav-link { border-radius: calc(var(--bs-border-radius) - .2rem); font-weight: 600; }
+.segmented .nav-link.active { background: #1c1917; color: #fff; }
+.spec { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .9rem 0;
+        border-top: 1px solid var(--bs-border-color); }
+.spec .value { font-size: 1.1875rem; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.spec .value.stock { font-weight: 400; color: var(--bs-secondary-color); }
 .details-toggle { font-size: .8125rem; color: var(--bs-secondary-color); text-decoration: none; }
 .details-toggle:hover { color: var(--bs-body-color); }
-.fine { font-size: .8125rem; color: var(--bs-secondary-color); font-variant-numeric: tabular-nums; }

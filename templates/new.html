@@ -1,46 +1,42 @@
 {% extends "base.html" %}
 {% macro field(id, label, value, type='text', extra='') %}
-<div class="form-floating">
-  <input class="form-control" type="{{ type }}" id="{{ id }}" name="{{ id }}" value="{{ value }}" placeholder="{{ label }}" {{ extra|safe }}>
-  <label for="{{ id }}">{{ label }}</label>
-</div>
+<label class="form-label" for="{{ id }}">{{ label }}</label>
+<input class="form-control form-control-lg" type="{{ type }}" id="{{ id }}" name="{{ id }}" value="{{ value }}" {{ extra|safe }}>
+{% endmacro %}
+{% macro mm(id, label, value) %}
+<label class="form-label" for="{{ id }}">{{ label }}</label>
+<div class="unit"><input class="form-control form-control-lg num" id="{{ id }}" name="{{ id }}" value="{{ value }}" inputmode="decimal" required><span>mm</span></div>
 {% endmacro %}
 {% block content %}
 <div class="narrow">
   <h1 class="h2 mb-1">New fit</h1>
-  <p class="text-body-secondary mb-4">Enter the numbers from the Guru report.</p>
+  <p class="muted mb-4">The numbers from the Guru report.</p>
   {% for e in errors %}<div class="alert alert-danger py-2">{{ e }}</div>{% endfor %}
-  <form method="post" action="{{ url_for('pages.save_fit') }}" class="card">
-    <div class="card-body p-4">
-      <div class="row g-3">
-        <div class="col-12">
-          {{ field('rider', 'Rider', form.rider, extra='list="riders" required autocomplete="off"') }}
-          <datalist id="riders">{% for r in riders %}<option value="{{ r.name }}">{% endfor %}</datalist>
-        </div>
-        <div class="col-12">{{ field('email', 'Email (optional)', form.email, 'email', 'autocomplete="off"') }}</div>
-        <div class="col-6">{{ field('fit_date', 'Fit date', form.fit_date, 'date', 'required') }}</div>
-        <div class="col-6">{{ field('label', 'Label (optional)', form.label, extra='maxlength="100"') }}</div>
+  <form method="post" action="{{ url_for('pages.save_fit') }}">
+    <div class="row g-3">
+      <div class="col-12">{{ field('rider', 'Rider', form.rider, extra='list="riders" required autocomplete="off"') }}
+        <datalist id="riders">{% for r in riders %}<option value="{{ r.name }}">{% endfor %}</datalist></div>
+      <div class="col-12">{{ field('email', 'Email (optional)', form.email, 'email', 'autocomplete="off"') }}</div>
+      <div class="col-6">{{ field('fit_date', 'Fit date', form.fit_date, 'date', 'required') }}</div>
+      <div class="col-6">{{ field('label', 'Label (optional)', form.label, extra='maxlength="100"') }}</div>
 
-        <div class="col-12 eyebrow pt-3">Handlebar</div>
-        <div class="col-6">{{ field('hx', 'Hx (mm)', form.hx, extra='inputmode="decimal" required') }}</div>
-        <div class="col-6">{{ field('hy', 'Hy (mm)', form.hy, extra='inputmode="decimal" required') }}</div>
+      <div class="col-12 pt-3"><h2 class="h5 mb-0">Handlebar</h2></div>
+      <div class="col-6">{{ mm('hx', 'Hx', form.hx) }}</div>
+      <div class="col-6">{{ mm('hy', 'Hy', form.hy) }}</div>
 
-        <div class="col-12 eyebrow pt-3">Saddle</div>
-        <div class="col-6">{{ field('sx', 'Sx (mm)', form.sx, extra='inputmode="decimal" required') }}</div>
-        <div class="col-6">{{ field('sy', 'Sy (mm)', form.sy, extra='inputmode="decimal" required') }}</div>
-        <div class="col-12 form-text mt-1">Sx is positive behind the bottom bracket, as on the report.</div>
+      <div class="col-12 pt-3"><h2 class="h5 mb-0">Saddle</h2></div>
+      <div class="col-6">{{ mm('sx', 'Sx', form.sx) }}</div>
+      <div class="col-6">{{ mm('sy', 'Sy', form.sy) }}</div>
+      <div class="col-12 form-text mt-1 muted">Sx is positive behind the bottom bracket, as on the report.</div>
 
-        <div class="col-12 pt-2">
-          <div class="form-floating">
-            <textarea class="form-control" id="notes" name="notes" placeholder="Notes" style="height: 5.5rem">{{ form.notes }}</textarea>
-            <label for="notes">Notes (optional)</label>
-          </div>
-        </div>
+      <div class="col-12 pt-3">
+        <label class="form-label" for="notes">Notes (optional)</label>
+        <textarea class="form-control form-control-lg" id="notes" name="notes" rows="2">{{ form.notes }}</textarea>
       </div>
     </div>
-    <div class="card-footer bg-white border-0 d-flex justify-content-end gap-2 px-4 pb-4 pt-0">
-      <a class="btn btn-quiet" href="{{ url_for('pages.home') }}">Cancel</a>
-      <button type="submit" class="btn btn-brand px-4">Find bikes</button>
+    <div class="d-flex justify-content-end align-items-center gap-3 mt-4">
+      <a class="muted" href="{{ url_for('pages.home') }}">Cancel</a>
+      <button type="submit" class="btn btn-brand btn-lg px-4">Find bikes</button>
     </div>
   </form>
 </div>
