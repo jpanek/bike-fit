@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_assume.html" import editor, about with context %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h1 class="display">Default values</h1>
+      <p class="lead muted">What the app assumes where a bike's own number isn't known. A published or measured number always wins.</p>
+    </div>
+  </div>
+  {% for m in get_flashed_messages() %}<p class="flash" role="status">{{ m }}</p>{% endfor %}
+  {% for title, its in sections %}
+  <h2 class="group">{{ title }}</h2>
+  <div class="tile-grid small-tiles">
+    {% for it in its %}
+    <article class="tile dtile">
+      <h3>{{ it.info.label }}</h3>
+      {{ editor(it) }}
+      {{ about([it]) }}
+    </article>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</section>
+{% endblock %}

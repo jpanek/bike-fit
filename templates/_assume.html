@@ -1,0 +1,38 @@
+{% macro val(v, it) %}{% if v is none %}–{% else %}{{ v|mm }} {{ it.info.unit }}{% endif %}{% endmacro %}
+{# One editable number: the field, its unit, Save, and a way back. The preview line is filled in by assumptions.js. #}
+{% macro editor(it, label=None, back=None, placeholder=None) %}
+{% set err = errors.get(it.key) %}
+{% set form = entered.get(it.key) %}
+<div class="ed" id="a-{{ loop_id(it) }}">
+  <form method="post" action="{{ url_for('assumptions.save') }}" class="assume-form ed-form" hx-boost="false" data-preview="{{ url_for('assumptions.preview') }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="key" value="{{ it.key }}">
+    {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+    <input type="hidden" name="status" value="{{ 'measured' if it.status == 'measured' else 'estimate' }}">
+    <label class="ed-field"><span class="ed-label">{{ label or it.info.label }}</span>
+      <span class="inline"><input type="text" inputmode="decimal" name="value" autocomplete="off" aria-label="{{ it.info.label }} of {{ it.part }}"
+        value="{{ form.value if form else ('' if it.current is none else it.current|mm) }}"{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}><span class="unit">{{ it.info.unit }}</span></span></label>
+    <button class="btn btn-ink btn-sm" type="submit">Save</button>
+    {% if it.status not in ('estimate', 'needs') %}
+    <button class="btn btn-quiet btn-sm" type="submit" formaction="{{ url_for('assumptions.undo') }}" formnovalidate title="Back to {{ val(it.original, it) }}">Reset</button>
+    {% endif %}
+  </form>
+  {% if err %}<p class="problem" role="alert">{{ err }}</p>{% endif %}
+  <p class="preview muted" aria-live="polite"></p>
+</div>
+{% endmacro %}
+{% macro about(its) %}
+<details class="about">
+  <summary>About</summary>
+  {% for it in its %}
+  <dl class="facts">
+    <dt>{{ it.info.label }}</dt><dd>{{ it.info.plain }}</dd>
+    {% if it.changed_at %}<dt>Changed</dt><dd>{{ it.changed_at }}{% if it.note %}: {{ it.note }}{% endif %}</dd>{% endif %}
+    <dt>Basis</dt><dd>{{ it.basis }}</dd>
+    <dt>Could be off by</dt><dd>{{ it.info.off }}</dd>
+    <dt>How to measure</dt><dd>{{ it.info.measure }}</dd>
+    <dt>Used by</dt><dd>{{ it.affects|join('; ') }}</dd>
+  </dl>
+  {% endfor %}
+</details>
+{% endmacro %}

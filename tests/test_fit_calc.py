@@ -87,11 +87,12 @@ class Handlebar(unittest.TestCase):
         r = evaluate(s, Fitted(500, 650, 200, 600), Settings())
         self.assertIsNotNone(r.cannot_calculate)
 
-    def test_a_one_piece_cockpit_without_a_height_is_not_guessed(self):
+    def test_a_one_piece_cockpit_without_a_height_gets_the_same_default_as_a_stem(self):
         s = aeroad(parts=[Part("CP9999", 100, -10, None, "cockpit")])
         r = evaluate(s, Fitted(500, 650, 200, 600), Settings())
-        self.assertFalse(r.match)
-        self.assertIn("no height saved", r.cannot_calculate)
+        self.assertIsNone(r.cannot_calculate)
+        self.assertEqual(r.handlebar.best.part.height_mm, 30.0)      # 40 / 2 + 10
+        self.assertTrue(r.handlebar.best.part.height_default)
 
     def test_a_separate_stem_without_a_height_uses_half_the_clamp_plus_the_cover(self):
         fit = Fitted(500, 650, 200, 600)

@@ -34,31 +34,27 @@ class BikesPage(unittest.TestCase):
         self.assertIn('data-family="Speed"', html)
         self.assertIn('href="/bikes"', html)
 
-    def test_assumed_numbers_link_to_their_entry_and_needs_measuring_is_said(self):
+    def test_stems_and_seatposts_lead_to_their_component_and_defaults_to_the_default_value(self):
         from bikefit import assumptions as A
+        from bikefit.components import anchor
         html = self.client.get("/bikes").get_data(as_text=True)
         with self.get_connection() as conn:
             ids = {i.key: A.anchor_id(i) for i in A.load_items(conn)}
         spacer = ids["rule_defaults|defaults|spacer_mm|default_spacer_mm"]
-        self.assertIn(f'href="/assumptions#{spacer}"', html)           # spacer information missing -> default
-        needs = [v for k, v in ids.items() if k.startswith("cockpits|Webtest Brand|Webtest Cockpit")]
-        self.assertTrue(needs)
-        self.assertIn(f'href="/inputs#{needs[0]}"', html)               # a value to type in lives on Manual inputs
-        self.assertIn("Needs measuring", html)
-        self.assertIn("needs measuring", html)
+        self.assertIn(f'href="/assumptions#{spacer}"', html)           # spacer figures missing -> default
+        self.assertIn(f'href="/components#{anchor("cockpits", "Canyon", "CP0048 PACE T-Bar")}"', html)
 
-    def test_the_rcr_f_pro_shows_needs_measuring_on_both_pages(self):
+    def test_the_rcr_f_pro_is_listed_and_its_gaps_are_on_the_components_page(self):
         from pathlib import Path
         with self.get_connection() as conn:
             conn.execute(Path("seed/seed_van_rysel_rcr_f_pro_2025.sql").read_text())
             conn.commit()
         bikes = self.client.get("/bikes").get_data(as_text=True)
-        page = self.client.get("/inputs").get_data(as_text=True)
+        page = self.client.get("/components").get_data(as_text=True)
         self.assertIn("RCR-F Pro", bikes)
-        self.assertIn("needs measuring", bikes)
-        self.assertIn("Deda x VR RCR-F cockpit", page)
+        self.assertIn("Deda x VR RCR-F", page)
         self.assertIn("RCR-F carbon aero seatpost", page)
-        self.assertIn("Needs measuring", page)
+        self.assertIn("Default", page)
 
     def test_the_page_changes_nothing(self):
         r = self.client.post("/bikes")
@@ -68,8 +64,8 @@ class BikesPage(unittest.TestCase):
         import re
         bikes = self.client.get("/bikes").get_data(as_text=True)
         pages = {"assumptions": self.client.get("/assumptions").get_data(as_text=True),
-                 "inputs": self.client.get("/inputs").get_data(as_text=True)}
-        links = set(re.findall(r'href="/(assumptions|inputs)#([^"]+)"', bikes))
+                 "components": self.client.get("/components").get_data(as_text=True)}
+        links = set(re.findall(r'href="/(assumptions|components)#([^"]+)"', bikes))
         self.assertTrue(links)
         for page, a in links:
             self.assertIn(f'id="{a}"', pages[page])

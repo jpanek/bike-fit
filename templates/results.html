@@ -88,7 +88,7 @@
     {% for kind in ('miss', 'unknown') %}
     {% set group = misses|selectattr('kind', 'equalto', kind)|list %}
     {% if group %}
-    {% if kind == 'unknown' %}<p class="miss-sub">Can't be checked yet: a number is missing, so these may still fit. Add it under <a class="quiet" href="{{ url_for('assumptions.inputs_page') }}">Manual inputs</a>.</p>{% endif %}
+    {% if kind == 'unknown' %}<p class="miss-sub">Can't be checked yet: a number is missing, so these may still fit. Add it on the <a class="quiet" href="{{ url_for('assumptions.components_page') }}">Components</a> page.</p>{% endif %}
     <div class="tile-grid">
       {% for m in group %}
       <article class="tile miss {{ kind }}" data-brand="{{ m.brand }}" data-family="{{ m.family }}">

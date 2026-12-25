@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_assume.html" import editor, about with context %}
+{% block title %}Components - Gurufit{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h1 class="display">Components</h1>
+      <p class="lead muted">Every cockpit, stem and seatpost the bikes use, once, with its numbers. A published number is a fact. Where it isn't known the default is used, and you can enter a value here: it then counts for every bike that uses the component.</p>
+    </div>
+  </div>
+  {% for m in get_flashed_messages() %}<p class="flash" role="status">{{ m }}</p>{% endfor %}
+  {% for table, label, brands in kinds %}
+  <h2 class="group kind">{{ label }}</h2>
+  {% for brand, comps in brands.items() %}
+  <h3 class="brandline">{{ brand }}</h3>
+  <div class="tile-grid small-tiles">
+    {% for c in comps %}
+    <article class="tile dtile comp" id="{{ c.anchor }}">
+      <h3>{{ c.model }}</h3>
+      <p class="muted small comp-sub">{{ c.kind }}{% if c.length_text %} · {{ c.length_text }}{% endif %}{% if c.shape %} · {{ c.shape }}{% endif %}</p>
+      {% for v in c.values %}
+      <div class="cval">
+        {% if v.item %}
+        {{ editor(v.item, label=v.label, back='components', placeholder=(v.default|mm ~ ' (default)') if v.state == 'default' else None) }}
+        <span class="chip st-{{ v.state }}">{{ {'default': 'Default', 'estimated': 'Estimate', 'measured': 'Measured'}[v.state] }}</span>
+        {% else %}
+        <span class="ed-label">{{ v.label }}</span>
+        <span class="cfact num">{{ v.value|mm }} <span class="unit">{{ v.unit }}</span></span>
+        <span class="chip st-published">Published</span>
+        {% endif %}
+      </div>
+      {% endfor %}
+      {% set its = c.values|selectattr('item')|map(attribute='item')|list %}
+      {% if its %}{{ about(its) }}{% endif %}
+      {% if c.bikes %}<p class="muted small comp-bikes">Used by {{ c.bikes|join(', ') }}</p>{% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% endfor %}
+  {% endfor %}
+</section>
+{% endblock %}

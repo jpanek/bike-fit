@@ -5,36 +5,44 @@
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, url_for
 
 from bikefit import assumptions as A
+from bikefit import components as C
 from bikefit.db import get_connection
 from routes import security
 
 bp = Blueprint("assumptions", __name__)
 
 
-def _brand_groups(items):
-    """{brand: {owner: [items]}} in brand order; the general default rules are kept apart."""
-    brands = {}
-    for it in sorted(items, key=lambda i: (i.brand, i.part)):
-        brands.setdefault(it.brand, {}).setdefault(it.part, []).append(it)
-    return brands
+ORDER = ["default_spacer_mm", "default_stem_clamp_mm", "default_stem_angle_deg", "default_headset_cover_mm",
+         "default_seatpost_offset_mm", "default_seatpost_min_insertion_mm"]
+SECTIONS = (("Handlebar", ORDER[:4]), ("Seatpost", ORDER[4:]))
+
+
+ORDER = ["default_spacer_mm", "default_stem_clamp_mm", "default_stem_angle_deg", "default_headset_cover_mm",
+         "default_seatpost_offset_mm", "default_seatpost_min_insertion_mm"]
+SECTIONS = (("Handlebar", ORDER[:4]), ("Seatpost", ORDER[4:]))
 
 
 def render_page(section="assumptions", errors=None, entered=None, status=200):
+    common = dict(loop_id=lambda it: A.anchor_id(it)[2:], errors=errors or {}, entered=entered or {}, csrf=security.token())
     with get_connection() as conn:
-        items = A.load_items(conn)
-    inputs = [i for i in items if i.page == "inputs"]
-    assumptions = [i for i in items if i.page == "assumptions"]
-    shown = inputs if section == "inputs" else [i for i in assumptions if i.group != "defaults"]
-    return render_template(
-        "assumptions.html", section=section, defaults=[i for i in assumptions if i.group == "defaults"],
-        brands=_brand_groups(shown), n_inputs=sum(1 for i in inputs if i.status == "needs"),
-        n_assumptions=len(assumptions), n_all_inputs=len(inputs),
-        loop_id=lambda it: A.anchor_id(it)[2:], errors=errors or {}, entered=entered or {},
-        csrf=security.token()), status
+        if section == "components":
+            comps = C.load_components(conn)
+        else:
+            items = A.load_items(conn)
+    if section == "components":
+        brands = {}
+        for c in comps:
+            brands.setdefault(c.kind, {}).setdefault(c.brand, []).append(c)
+        return render_template("components.html", kinds=[(t, label, brands.get(k, {})) for t, k, label in C.KINDS], **common), status
+    by_field = {i.field: i for i in items if i.group == "defaults"}
+    sections = [(t, [by_field[f] for f in fs if f in by_field]) for t, fs in SECTIONS]
+    return render_template("defaults.html", sections=sections, **common), status
 
 
 def back_to(item):
-    return redirect(url_for("assumptions.inputs_page" if item.page == "inputs" else "assumptions.page") + "#" + A.anchor_id(item))
+    if item.page == "components":
+        return redirect(url_for("assumptions.components_page") + "#" + C.anchor(item.table, item.key.split("|")[1], item.owner))
+    return redirect(url_for("assumptions.page") + "#" + A.anchor_id(item))
 
 
 def _section_of(key):
@@ -51,9 +59,15 @@ def page():
     return render_page("assumptions")
 
 
+@bp.get("/components")
+def components_page():
+    return render_page("components")
+
+
+@bp.get("/brands")
 @bp.get("/inputs")
-def inputs_page():
-    return render_page("inputs")
+def old_pages():
+    return redirect(url_for("assumptions.components_page"), 301)
 
 
 @bp.post("/assumptions/save")

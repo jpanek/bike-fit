@@ -15,8 +15,7 @@ def load_defaults(conn):
     (rule_defaults, editable on the Assumptions page) wins; the built-in values are the fallback."""
     out = {"spacer_mm": DEFAULTS.default_max_spacer_mm, "stem_angle_deg": DEFAULTS.default_stem_angle_deg,
            "stem_clamp_mm": DEFAULTS.default_stem_clamp_mm, "headset_cover_mm": DEFAULTS.default_headset_cover_mm,
-           "seatpost_setback_round_mm": DEFAULTS.default_seatpost_setback_round_mm,
-           "seatpost_setback_aero_mm": DEFAULTS.default_seatpost_setback_aero_mm,
+           "seatpost_offset_mm": DEFAULTS.default_seatpost_offset_mm,
            "seatpost_min_insertion_mm": DEFAULTS.default_seatpost_min_insertion_mm}
     with conn.cursor() as cur:
         cur.execute("SELECT to_regclass('rule_defaults')")
@@ -141,8 +140,7 @@ def load_sizes(conn, category="road"):
                                         default_stem_angle_deg=rules["stem_angle_deg"],
                                         default_stem_clamp_mm=rules["stem_clamp_mm"],
                                         default_headset_cover_mm=rules["headset_cover_mm"],
-                                        default_seatpost_setback_round_mm=rules["seatpost_setback_round_mm"],
-                                        default_seatpost_setback_aero_mm=rules["seatpost_setback_aero_mm"],
+                                        default_seatpost_offset_mm=rules["seatpost_offset_mm"],
                                         default_seatpost_min_insertion_mm=rules["seatpost_min_insertion_mm"])
     sizes = []
     for f in frames:
@@ -200,13 +198,13 @@ def load_sizes(conn, category="road"):
         if any(p.angle_deg is None
                and rule_settings.stem_min_mm <= p.length_mm <= rule_settings.stem_max_mm for p in allowed):
             used.append("angle")
-        if any(p.height_mm is None and p.kind == "stem"
+        if any(p.height_mm is None
                and rule_settings.stem_min_mm <= p.length_mm <= rule_settings.stem_max_mm for p in allowed):
             used.append("height")
         for q in [post] + candidates:
             rq = resolve_post(q, rule_settings)
             if rq is not None and rq.setback_default:
-                used.append("setback_" + q.shape)
+                used.append("setback")
             if rq is not None and rq.insertion_default:
                 used.append("insertion")
         used = list(dict.fromkeys(used))

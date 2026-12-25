@@ -1,39 +1,41 @@
 # Assumptions
 
-Some numbers the app uses are not published by the maker, or are published but doubtful. They are listed on two pages in the top menu, both folded and grouped by brand so a long list stays quick to scan:
+Some numbers the app uses are not published by the maker. They live on three pages in the top menu:
 
-- **Assumptions** (`/assumptions`): the default rules for missing data, and the estimates, assumed spacers and doubted numbers, by brand. Each row shows its value and status; open it for the explanation, a form to correct it, and where it came from.
+- **Assumptions** (`/assumptions`), tab **Default values**: what the app assumes where a bike's own number isn't known. Small tiles in two groups, Handlebar (spacers, stem clamp height, stem angle, headset cover) and Seatpost (offset, minimum insertion). Each tile has the number, a Save button and an "About" fold with the basis, how far off it could be and how to measure it.
+- **Brand parameters** (`/brands`, the other tab): the estimated height and angle of a brand's own stems and cockpits (Canyon ST0035, CP0018 and CP0048, the Trek RCS Pro Blendr), a small tile for each part, by brand.
 - **Inputs** (`/inputs`, titled Manual inputs): values to type in for one bike or cockpit, mostly what still needs measuring (a one-piece cockpit's height, an aero seatpost's minimum insertion).
 
-Links from the Bikes page land on the right page and open the entry. A corrected value counts at once for every fit.
+Links from the Bikes page land on the right page at the entry. A corrected value counts at once for every fit.
 
-## Defaults for missing data
+Maker facts are not assumptions and are not listed: the most spacers a frame allows, and published stack figures, even where two sources disagree (the Endurace CF SLX 2XL). They stay in the database with their notes.
 
-Juraj's rules, 24 December 2026, at the top of the page. They only apply where a bike has no number of its own; a published, measured or separately estimated value always wins, and changing a default only affects the bikes still using it. The page lists, under each default, the bikes using it at the moment (today none do).
+## Default values
+
+Juraj's rules, 24 December 2026. They only apply where a bike has no number of its own; a published, measured or separately estimated value always wins, and changing a default only affects the bikes still using it.
 
 | Default | Value | Applies to |
 |---|---|---|
-| Spacer information missing | 30 mm | The most spacers allowed and the amount the bike ships with, whichever is missing. If only one is missing only that one is filled, and the shipped amount never goes above the maximum. |
-| Stem or cockpit angle missing | -6 degrees | Any stem or one-piece cockpit |
-| Stem clamp height missing | 40 mm (20 mm to the middle) | **Separate stems only** |
-| Headset cover height missing | 10 mm | **Separate stems only** |
-| Round seatpost setback missing | 15 mm | A normal round seatpost (`"shape": "round"`). Usually 15 to 20 mm on a classic round post, 0 to 25 mm in all, and shrinking on newer road bikes (BikeRadar). Cannondale 15 mm, Specialized 20 mm, Bontrager (Trek) 20 mm, Van Rysel RCR 15 mm. |
-| Aero seatpost setback missing | 0 mm | A brand's own aero post (`"shape": "aero"`). Aero bikes with their own post are often straight, like the Madone at 0. |
-| Seatpost minimum insertion missing | 80 mm; the most is then 100 mm more, as on the Canyon posts | **Normal round seatposts only.** Based on the Canyon posts in the database and typical carbon posts. |
+| Spacers | 30 mm | The most spacers allowed and the amount the bike ships with, whichever is missing. If only one is missing only that one is filled, and the shipped amount never goes above the maximum. |
+| Stem clamp height | 40 mm (20 mm to the middle) | **Separate stems only** |
+| Stem angle | -6 degrees | Any stem or one-piece cockpit |
+| Headset cover | 10 mm | **Separate stems only** |
+| Seatpost offset | 15 mm | Any seatpost, round or aero. Usually 15 to 20 mm on a classic round post, 0 to 25 mm in all (BikeRadar). Cannondale 15 mm, Specialized 20 mm, Bontrager (Trek) 20 mm, Van Rysel RCR 15 mm. It replaced separate round (15) and aero (0) defaults on 25 December 2026; no bike changed: only the round EDR CF posts lacked an offset. |
+| Seatpost minimum insertion | 80 mm; the most is then 100 mm more, as on the Canyon posts | **Normal round seatposts only.** Based on the Canyon posts in the database and typical carbon posts. |
 
-The last two together give 30 mm from the top of the frame to the middle of the stem. Sources for them: ENVE stems are 39 to 44 mm tall across eight stems, with their road stem at 41, and the Zipp Service Course is 41 mm, so a 40 mm clamp is right within a millimetre or two. Headset covers vary more: low ones are about 5 to 9 mm, and FSA also sells 10 and 15 mm ones. That was a quick look at a few brands, not a survey, so the 30 mm is usually within about 5 to 8 mm of the real bike.
+The clamp and the cover together give 30 mm from the top of the frame to the middle of the stem. Sources for them: ENVE stems are 39 to 44 mm tall across eight stems, with their road stem at 41, and the Zipp Service Course is 41 mm, so a 40 mm clamp is right within a millimetre or two. Headset covers vary more: low ones are about 5 to 9 mm, and FSA also sells 10 and 15 mm ones. That was a quick look at a few brands, not a survey, so the 30 mm is usually within about 5 to 8 mm of the real bike.
 
 A **one-piece cockpit with no known height gets no default.** Bikes with it stay out of the matches, and the cockpit shows on the page under "Needs measuring" until a value is entered. In the database the field is left empty for such bikes, and the defaults are applied in `bikefit/` (`spacer_limits` and `resolve_part` in `calc.py`, `load_sizes` in `data.py`), so a real value added later replaces the default by itself. The values in use are in the `rule_defaults` table (`sql/migrate_defaults.sql`).
 
-**The shape of a seatpost is recorded in its data** (`"shape": "round"` or `"aero"` in the seatpost's `manufacturer_specs`), never guessed from the model name. A post with no shape recorded gets no default at all. **An aero post, a post with no shape, or a seat mast gets no insertion default.** If its minimum insertion is not published, bikes with it stay out of the matches (the saddle check says "needs measuring") and the seatpost is listed under "Needs measuring" on the page (mark it in its seed with `"needs_measuring": ["offset_mm", "min_insertion_mm"]` and leave out `"shape": "round"`). Once entered, the most insertion is taken as the minimum plus 100 mm. The Van Rysel EDR CF 2026 is the example of a bike that uses the defaults: its VR carbon seatpost is a normal round 27.2 mm post, so it takes the setback and insertion defaults.
+**The shape of a seatpost is recorded in its data** (`"shape": "round"` or `"aero"` in the seatpost's `manufacturer_specs`), never guessed from the model name. It only matters for the insertion: **an aero post, a post with no shape, or a seat mast gets no insertion default.** If its minimum insertion is not published, bikes with it stay out of the matches (the saddle check says "needs measuring") and the seatpost is listed under "Needs measuring" on the page (mark it in its seed with `"needs_measuring": ["offset_mm", "min_insertion_mm"]` and leave out `"shape": "round"`). Once entered, the most insertion is taken as the minimum plus 100 mm. The Van Rysel EDR CF 2026 is the example of a bike that uses the defaults: its VR carbon seatpost is a normal round 27.2 mm post, so it takes the offset and insertion defaults.
 
 Bikes already in the database keep their own values, for example the Madone's 20 mm (clamp 40 mm and cover 0 mm, Juraj's assumption).
 
 ## What is listed
 
 - **Stem and cockpit angle and height** where Canyon or Trek publish none (the method for Canyon's is in [cockpit-estimates.md](cockpit-estimates.md)).
-- **Spacers on the bike as it ships.** Canyon publishes only the most spacers a frame allows, so the bike is taken to ship with that much (the value is left empty, meaning "the maximum"). The Madone SL is set to 35 mm, copied from the SLR, because the SL's amount was not found.
-- **Published numbers we doubt.** Today only the Endurace CF SLX 2XL stack: Canyon's page says 622 mm, a third-party table says 652 mm.
+
+**Not listed, still in the database:** the spacers a bike ships with and the Endurace CF SLX 2XL stack. Two figures there are our own, not the maker's, so they are worth a look if they ever matter: the **Ultimate CFR 2026** maximum of 20 mm (Canyon's page doesn't state it; 20 mm is the CP0048's height adjustment, as on the Aeroad), and the **Madone SL** shipped 35 mm (copied from the SLR; the SL's own amount was not found; Trek's 40 mm maximum is published). The Canyon "ships with the maximum" figure follows from Canyon publishing only that maximum.
 
 Match tolerance, the stem range and the rail limit are Juraj's working rules, not estimates. They live in `bikefit/settings.py`.
 

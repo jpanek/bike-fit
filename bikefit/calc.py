@@ -106,30 +106,28 @@ def bicycle_h(stack, reach, head_tube_angle, length, angle, height, spacers):
 
 
 def resolve_part(p, settings):
-    """The part with the default rules applied to what is missing: the angle (-6 degrees), and,
-    for a separate stem only, the height (half the clamp plus the headset cover). A one-piece
-    cockpit with no height stays without one: it can't be calculated until it is measured."""
+    """The part with the default rules applied to what is missing: the angle (-6 degrees) and the
+    height (half the clamp plus the headset cover), for a stem and a one-piece cockpit alike.
+    A number the part has of its own, published, estimated or measured, always wins."""
     changes = {}
     if p.angle_deg is None:
         changes.update(angle_deg=settings.default_stem_angle_deg, angle_default=True)
-    if p.height_mm is None and p.kind == "stem":
+    if p.height_mm is None:
         changes.update(height_mm=settings.default_stem_clamp_mm / 2 + settings.default_headset_cover_mm,
                        height_default=True)
     return dataclasses.replace(p, **changes) if changes else p
 
 
 def resolve_post(post, settings):
-    """The seatpost with the default rules applied to what is missing: setback 15 mm for a normal
-    round post, 0 mm for a brand's own aero post, and, for a round post only, minimum insertion
-    80 mm (the most 100 mm more). A post whose shape is not in the data, an aero post without an
-    insertion, or a seat mast keeps its gaps: it then needs measuring."""
+    """The seatpost with the default rules applied to what is missing: the offset (15 mm) and the
+    minimum insertion (80 mm, the most 100 mm more), for any seatpost, round or aero. A seat
+    mast has neither: it is set by its rail heights."""
     if post is None:
         return post
     changes = {}
-    if post.offset_mm is None and post.kind == "seatpost" and post.shape in ("round", "aero"):
-        changes.update(offset_mm=(settings.default_seatpost_setback_round_mm if post.shape == "round"
-                                  else settings.default_seatpost_setback_aero_mm), setback_default=True)
-    if post.kind == "seatpost" and post.shape == "round" and post.min_insertion_mm is None:
+    if post.offset_mm is None and post.kind == "seatpost":
+        changes.update(offset_mm=settings.default_seatpost_offset_mm, setback_default=True)
+    if post.kind == "seatpost" and post.min_insertion_mm is None:
         mn = settings.default_seatpost_min_insertion_mm
         changes.update(min_insertion_mm=mn, insertion_default=True,
                        max_insertion_mm=post.max_insertion_mm if post.max_insertion_mm is not None else mn + 100)

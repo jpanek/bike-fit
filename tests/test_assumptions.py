@@ -9,7 +9,6 @@ import unittest
 
 HAVE_DB = os.getenv("DB_NAME", "").endswith("_test")
 KEY = "stems|Trek|RCS Pro Blendr|height_mm"
-SPACER_KEY = "frame_sizes|Trek|Madone SL Gen 8 2025|stock_spacer_mm"
 
 
 @unittest.skipUnless(HAVE_DB, "set DB_NAME to a test database (ending in _test)")
@@ -47,28 +46,43 @@ class AssumptionsPage(unittest.TestCase):
             cur.execute(f"SELECT DISTINCT height_mm FROM {table} WHERE model = %s", (model,))
             return [r[0] for r in cur.fetchall()]
 
-    def test_the_page_lists_the_marked_numbers_in_groups(self):
-        page = self.client.get("/assumptions").get_data(as_text=True)
-        for text in ("Default rules for missing data", 'class="fold-name">Canyon<', 'class="fold-name">Trek<', "RCS Pro Blendr stem",
-                     "CP0048 PACE T-Bar", "Endurace CF SLX 2026, size 2XL", "How to measure"):
-            self.assertIn(text, page)
+    def test_assumptions_hold_only_the_general_defaults_in_small_tiles(self):
+        d = self.client.get("/assumptions").get_data(as_text=True)
+        for text in ("Handlebar", "Seatpost", "Spacers", "Stem clamp height", "Stem angle", "Headset cover",
+                     "Seatpost offset", "Seatpost minimum insertion"):
+            self.assertIn(text, d)
+        for text in ("CP0048", "RCS Pro", "2XL", "Brand parameters"):
+            self.assertNotIn(text, d)
 
-    def test_values_to_type_in_are_on_their_own_page_and_both_are_folded(self):
-        a = self.client.get("/assumptions").get_data(as_text=True)
-        i = self.client.get("/inputs").get_data(as_text=True)
-        self.assertIn("Manual inputs", a)                  # the switch between the two
-        self.assertIn('<details class="tile fold"', a)     # groups start folded (no "open" attribute)
-        self.assertNotIn('<details class="tile fold" data-fold open', a)
-        self.assertNotIn("Default rules for missing data", i)
+    def test_components_lists_every_unique_part_with_facts_and_editable_gaps(self):
+        c = self.client.get("/components").get_data(as_text=True)
+        for text in ("Cockpits", "Stems", "Seatposts", "CP0018 Aerocockpit", "CP0048 PACE T-Bar", "RCS Pro Blendr", "ST0035", "Published", "Estimate"):
+            self.assertIn(text, c)
+        self.assertEqual(c.count('id="c-cockpits-canyon-cp0048-pace-t-bar"'), 1)       # once, not per size or length
+        self.assertEqual(self.client.get("/inputs", follow_redirects=False).status_code, 301)
+
+    def test_facts_are_not_listed_but_their_values_are_untouched(self):
+        from bikefit import assumptions as A
+        with self.get_connection() as conn:
+            keys = {i.field for i in A.load_items(conn)}
+            with conn.cursor() as cur:
+                cur.execute("""SELECT fs.stack_mm FROM frame_sizes fs JOIN frames f ON f.id = fs.frame_id
+                               WHERE f.model = 'Endurace CF SLX' AND fs.size = '2XL'""")
+                stack = cur.fetchone()[0]
+                cur.execute("""SELECT DISTINCT fs.stock_spacer_mm FROM frame_sizes fs JOIN frames f ON f.id = fs.frame_id
+                               WHERE f.model = 'Madone SL Gen 8'""")
+                madone = [r[0] for r in cur.fetchall()]
+        self.assertTrue(keys.isdisjoint({"stock_spacer_mm", "stack_mm"}))
+        self.assertEqual((stack, madone), (622.0, [35.0]))
 
     def test_save_changes_the_value_for_every_row_and_records_it(self):
         r = self.post("/assumptions/save", key=KEY, value="31", status="measured", note="size L")
         self.assertEqual(r.status_code, 302)
         self.assertEqual(self.height(), [31.0])
-        page = self.client.get("/assumptions").get_data(as_text=True)
+        page = self.client.get("/components").get_data(as_text=True)
         self.assertIn("Measured", page)
         self.assertIn("size L", page)
-        self.assertIn("Go back to 20 mm", page)
+        self.assertIn("Back to 20 mm", page)
 
     def test_a_changed_value_changes_the_calculation_fewer_spacers_for_a_taller_stem(self):
         from bikefit.calc import Fitted, evaluate_all
@@ -109,8 +123,6 @@ class AssumptionsPage(unittest.TestCase):
             self.assertEqual(r.status_code, 400)
             self.assertIn(text, r.get_data(as_text=True))
         self.assertEqual(self.height(), [20.0])
-        r = self.post("/assumptions/save", key=SPACER_KEY, value="45", status="estimate", note="")   # above Trek's maximum of 40
-        self.assertEqual(r.status_code, 400)
         r = self.post("/assumptions/save", key="stems|Nobody|Nothing|height_mm", value="5", status="estimate", note="")
         self.assertEqual(r.status_code, 400)
         r = self.post("/assumptions/save", key=KEY, value="25", status="whatever", note="")
@@ -155,21 +167,6 @@ class AssumptionsPage(unittest.TestCase):
         with self.get_connection() as conn:
             conn.execute(sql)
 
-    def test_the_canyon_stack_we_doubt_survives_a_bike_seed_rerun(self):
-        key = "frame_sizes|Canyon|Endurace CF SLX 2026 2XL|stack_mm"
-        self.post("/assumptions/save", key=key, value="652", status="estimate", note="BikeInsights")
-        self.run_seed("seed_canyon_endurace_cf_slx_2026.sql")
-        with self.get_connection() as conn, conn.cursor() as cur:
-            cur.execute("""SELECT fs.stack_mm, fs.manufacturer_specs->'doubted_fields' IS NOT NULL
-                           FROM frame_sizes fs JOIN frames f ON f.id = fs.frame_id
-                           WHERE f.model = 'Endurace CF SLX' AND fs.size = '2XL'""")
-            self.assertEqual(cur.fetchone(), (652.0, True))
-        self.post("/assumptions/undo", key=key)
-        with self.get_connection() as conn, conn.cursor() as cur:
-            cur.execute("""SELECT fs.stack_mm FROM frame_sizes fs JOIN frames f ON f.id = fs.frame_id
-                           WHERE f.model = 'Endurace CF SLX' AND fs.size = '2XL'""")
-            self.assertEqual(cur.fetchone()[0], 622.0)
-
 
 @unittest.skipUnless(HAVE_DB, "set DB_NAME to a test database (ending in _test)")
 class DefaultRules(unittest.TestCase):
@@ -203,18 +200,18 @@ class DefaultRules(unittest.TestCase):
         self.assertEqual([(i.field, i.current) for i in d], [
             ("default_spacer_mm", 30.0), ("default_stem_angle_deg", -6.0),
             ("default_stem_clamp_mm", 40.0), ("default_headset_cover_mm", 10.0),
-            ("default_seatpost_setback_round_mm", 15.0), ("default_seatpost_setback_aero_mm", 0.0),
-            ("default_seatpost_min_insertion_mm", 80.0)])
+            ("default_seatpost_offset_mm", 15.0), ("default_seatpost_min_insertion_mm", 80.0)])
         self.assertTrue(any("Webtest Speed" in a for a in d[0].affects))        # spacer information missing
         self.assertTrue(d[2].affects)     # a list, either the bikes using it or "no bike uses it"
         self.assertEqual(list(its.values())[0].group, "defaults")
 
-    def test_a_cockpit_without_a_height_needs_measuring_and_gets_no_default(self):
+    def test_a_cockpit_without_a_height_uses_the_default_until_one_is_entered(self):
         from bikefit.calc import Fitted, evaluate_all
         from bikefit.data import load_sizes
         from bikefit.settings import DEFAULTS
         its = self.items()
-        needs = [i for i in its.values() if i.group == "needs" and i.table == "cockpits" and i.part.startswith("Webtest")]
+        needs = [i for i in its.values() if i.group == "needs" and i.table == "cockpits" and i.part.startswith("Webtest")
+                 and i.field == "height_mm"]
         self.assertEqual([i.part for i in needs], ["Webtest Brand Webtest Cockpit cockpit"])
         self.assertEqual(needs[0].status, "needs")
 
@@ -223,8 +220,8 @@ class DefaultRules(unittest.TestCase):
                 s = next(s for s in load_sizes(conn) if "Webtest" in s.frame and s.size == "L")
                 return evaluate_all([s], Fitted(500, 650, 230, 720), DEFAULTS)[0], s
         r, s = result()
-        self.assertIn("no height saved", r.cannot_calculate)
-        self.assertEqual(s.defaults_used, ("spacers", "angle"))      # the angle default may fill in, but the missing height still stops it
+        self.assertIsNone(r.cannot_calculate)
+        self.assertEqual(s.defaults_used, ("spacers", "angle", "height"))
         key = needs[0].key
         page = self.client.get("/assumptions")
         with self.client.session_transaction() as sess:
@@ -233,7 +230,7 @@ class DefaultRules(unittest.TestCase):
         self.assertEqual(rr.status_code, 302)
         r, s = result()
         self.assertIsNone(r.cannot_calculate)
-        self.assertIn("angle", s.defaults_used)             # now only the angle is still a default
+        self.assertNotIn("height", s.defaults_used)         # the height is the entered one now
         self.assertEqual(self.items()[key].status, "measured")
         self.client.post("/assumptions/undo", data=dict(csrf="tok", key=key))
         self.assertEqual(self.items()[key].status, "needs")
@@ -301,7 +298,7 @@ class VanRyselDefaults(unittest.TestCase):
         sizes = self.sizes()
         self.assertEqual([s.size for s in sizes], ["XS", "S", "M", "L", "XL"])
         for s in sizes:
-            self.assertEqual(s.defaults_used, ("spacers", "angle", "height", "setback_round", "insertion"))
+            self.assertEqual(s.defaults_used, ("spacers", "angle", "height", "setback", "insertion"))
             self.assertEqual((s.max_spacer_mm, s.stock_spacer_mm), (30.0, 30.0))
             self.assertEqual((s.stock_part.angle_deg, s.stock_part.height_mm), (-6.0, 30.0))
             self.assertEqual((s.seatpost.offset_mm, s.seatpost.min_insertion_mm, s.seatpost.max_insertion_mm), (15.0, 80.0, 180.0))
@@ -336,8 +333,8 @@ class VanRyselDefaults(unittest.TestCase):
 
 @unittest.skipUnless(HAVE_DB, "set DB_NAME to a test database (ending in _test)")
 class VanRyselRcrF(unittest.TestCase):
-    """The RCR-F Pro: one-piece cockpit with no published height and an aero post with no published
-    minimum insertion. Both have no default, so the bike stays out of the matches."""
+    """The RCR-F Pro: one-piece cockpit with no published angle or height and an aero post with no
+    published minimum insertion. The defaults fill them in, so the bike is calculated like any other."""
 
     def setUp(self):
         from pathlib import Path
@@ -347,25 +344,24 @@ class VanRyselRcrF(unittest.TestCase):
             conn.execute(Path("seed/seed_van_rysel_rcr_f_pro_2025.sql").read_text())
             conn.commit()
 
-    def test_stays_out_of_the_matches_and_is_listed_under_needs_measuring(self):
+    def test_the_defaults_fill_in_what_is_not_published_and_the_gaps_are_listed(self):
         from bikefit import assumptions as A
         from bikefit.calc import Fitted, evaluate_all
         from bikefit.data import load_sizes
         from bikefit.settings import DEFAULTS
         with self.get_connection() as conn:
             sizes = [s for s in load_sizes(conn) if s.model == "RCR-F Pro"]
-            needs = [(i.part, i.field) for i in A.load_items(conn) if i.group == "needs" and i.part.startswith("Van Rysel")
-                     and "RCR-F" in i.part]
+            gaps = [(i.part, i.field) for i in A.load_items(conn) if i.group == "needs" and "RCR-F" in i.part]
         self.assertEqual([s.size for s in sizes], ["XXS", "XS", "S", "M", "L", "XL"])
-        self.assertEqual(sorted(needs), [("Van Rysel Deda x VR RCR-F cockpit", "height_mm"),
-                                         ("Van Rysel RCR-F carbon aero seatpost", "min_insertion_mm")])
+        self.assertEqual(sorted(gaps), [("Van Rysel Deda x VR RCR-F cockpit", "angle_deg"),
+                                        ("Van Rysel Deda x VR RCR-F cockpit", "height_mm"),
+                                        ("Van Rysel RCR-F carbon aero seatpost", "min_insertion_mm")])
         for s in sizes:
-            self.assertEqual(s.defaults_used, ("spacers", "angle"))          # no stem height default for a one-piece cockpit
-            self.assertEqual((s.stock_part.angle_deg, s.stock_part.height_mm), (-6.0, None))
-            self.assertEqual((s.seatpost.offset_mm, s.seatpost.shape), (15.0, "aero"))
+            self.assertEqual(s.defaults_used, ("spacers", "angle", "height", "insertion"))
+            self.assertEqual((s.stock_part.angle_deg, s.stock_part.height_mm), (-6.0, 30.0))
+            self.assertEqual((s.seatpost.offset_mm, s.seatpost.min_insertion_mm), (15.0, 80.0))   # offset published
         r = evaluate_all(sizes, Fitted(450, 640, 230, 720), DEFAULTS)
-        self.assertFalse(any(x.match for x in r))
-        self.assertTrue(all("no height saved" in x.cannot_calculate for x in r))
+        self.assertTrue(all(x.cannot_calculate is None for x in r))
 
 
 if __name__ == "__main__":

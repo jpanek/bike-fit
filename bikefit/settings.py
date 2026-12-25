@@ -31,15 +31,13 @@ class Settings:
     default_max_spacer_mm: float = 30.0
     # Stem or cockpit angle missing.
     default_stem_angle_deg: float = -6.0
-    # Height of a separate stem missing: half the clamp plus the headset cover, from the top of
-    # the frame to the middle of the stem. Never used for a one-piece cockpit.
+    # Height of a stem or cockpit missing: half the clamp plus the headset cover, from the top of
+    # the frame to the middle of the stem.
     default_stem_clamp_mm: float = 40.0
     default_headset_cover_mm: float = 10.0
-    # Seatpost setback missing: 15 mm for a normal round post, 0 mm for a brand's own aero post
-    # (the post's shape comes from the data, never from its name). Minimum insertion missing:
-    # only a normal round seatpost; an aero post or a seat mast then needs measuring.
-    default_seatpost_setback_round_mm: float = 15.0
-    default_seatpost_setback_aero_mm: float = 0.0
+    # Seatpost offset (setback) and minimum insertion missing: one value each for any seatpost,
+    # round or aero.
+    default_seatpost_offset_mm: float = 15.0
     default_seatpost_min_insertion_mm: float = 80.0
 
     # How far the saddle can be moved forward or back on its rails.
