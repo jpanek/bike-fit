@@ -16,9 +16,7 @@ import datetime
 import re
 from dataclasses import dataclass, field
 
-from bikefit.calc import evaluate_all
-from bikefit.data import load_settings, load_sizes
-from bikefit.store import list_fits
+from bikefit.data import load_sizes
 
 # What each editable field is, in plain words, its limits, and how to measure it.
 FIELDS = {
@@ -349,35 +347,3 @@ def undo(conn, key):
         if item.table == "seatposts" and item.field == "min_insertion_mm":
             cur.execute("UPDATE seatposts SET max_insertion_mm = NULL WHERE id = ANY(%s)", (item.rows,))
     return item
-
-
-def _matches(conn):
-    fits = list_fits(conn)
-    sizes = load_sizes(conn)
-    settings = load_settings(conn)
-    out = set()
-    for f in fits:
-        for r in evaluate_all(sizes, f.fitted, settings):
-            if r.match:
-                out.add((f.id, r.size.frame, r.size.size))
-    return fits, out
-
-
-def preview(conn, key, text):
-    """What changing the value would do to the saved fits, without saving anything.
-    Returns a list of plain sentences (empty if nothing changes). Raises Invalid."""
-    item = find(conn, key)
-    value = parse_value(item, text)
-    fits, before = _matches(conn)
-    try:
-        with conn.cursor() as cur:
-            _write(cur, item, value, "estimate", "", item.original)
-        _, after = _matches(conn)
-    finally:
-        conn.rollback()
-    names = {f.id: f"{f.rider}'s fit of {f.fit_date}" for f in fits}
-    lines = []
-    for what, keys in (("no longer matches", sorted(before - after)), ("now matches", sorted(after - before))):
-        for fit_id, frame, size in keys:
-            lines.append(f"{frame}, size {size} {what} {names[fit_id]}")
-    return lines

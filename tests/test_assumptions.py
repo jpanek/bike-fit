@@ -1,5 +1,5 @@
 # File: tests/test_assumptions.py
-# Purpose: The Assumptions page: saving, going back, limits, the live preview, seeds that must not
+# Purpose: The Assumptions page: saving, going back, limits, seeds that must not
 #          overwrite a changed value, and protection against requests from other sites.
 #          Needs a test database (DB_NAME ending in _test); puts every value back afterwards.
 
@@ -137,20 +137,6 @@ class AssumptionsPage(unittest.TestCase):
         self.assertEqual(r.status_code, 403)
         self.assertEqual(self.client.get("/assumptions/save").status_code, 405)      # POST only
         self.assertEqual(self.height(), [20.0])
-
-    def test_preview_says_what_changes_and_saves_nothing(self):
-        import json
-        rider = "Webtest Rider"
-        # A fit the Madone L matches with 15 mm of spacers (made up): it stops matching with a much taller stem.
-        self.client.post("/fits", data=dict(rider=rider, fit_date="2030-01-02", hx="500", hy="650", sx="230", sy="720"))
-        r = self.post("/assumptions/preview", key=KEY, value="20")
-        self.assertEqual(json.loads(r.data)["error"], None)
-        r = self.post("/assumptions/preview", key=KEY, value="120")
-        d = json.loads(r.data)
-        self.assertIsNone(d["error"])
-        self.assertTrue(all(isinstance(x, str) for x in d["lines"]))
-        self.assertEqual(self.height(), [20.0])                                       # nothing saved
-        self.assertIn("between", json.loads(self.post("/assumptions/preview", key=KEY, value="999").data)["error"])
 
     def test_seeds_do_not_overwrite_a_changed_value(self):
         self.post("/assumptions/save", key=KEY, value="27", status="measured", note="")

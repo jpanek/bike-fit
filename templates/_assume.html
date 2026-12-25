@@ -1,10 +1,10 @@
 {% macro val(v, it) %}{% if v is none %}–{% else %}{{ v|mm }} {{ it.info.unit }}{% endif %}{% endmacro %}
-{# One editable number: the field, its unit, Save, and a way back. The preview line is filled in by assumptions.js. #}
+{# One editable number: the field, its unit, Save, and a way back. #}
 {% macro editor(it, label=None, back=None, placeholder=None, show_label=True) %}
 {% set err = errors.get(it.key) %}
 {% set form = entered.get(it.key) %}
 <div class="ed" id="a-{{ loop_id(it) }}">
-  <form method="post" action="{{ url_for('assumptions.save') }}" class="assume-form ed-form" hx-boost="false" data-preview="{{ url_for('assumptions.preview') }}">
+  <form method="post" action="{{ url_for('assumptions.save') }}" class="assume-form ed-form" hx-boost="false">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="key" value="{{ it.key }}">
     {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
@@ -18,6 +18,5 @@
     {% endif %}
   </form>
   {% if err %}<p class="problem" role="alert">{{ err }}</p>{% endif %}
-  <p class="preview muted" aria-live="polite"></p>
 </div>
 {% endmacro %}

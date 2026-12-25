@@ -305,7 +305,6 @@ svg .post, svg .saddle { stroke: #d6d3d1; stroke-width: 3px; }
 .assume-form .value input { width: 6.5rem; } .inline { display: inline-flex; align-items: center; gap: .4rem; }
 .unit { color: var(--ink-3); font-size: .8125rem; }
 .assume .problem { color: #a32020; margin: .4rem 0 0; font-size: .875rem; }
-.assume .preview { margin: .4rem 0 0; font-size: .875rem; min-height: 1.2em; }
 .facts { display: grid; grid-template-columns: 10rem 1fr; gap: .2rem .75rem; margin: .5rem 0 0; font-size: .8125rem; color: var(--ink-2); }
 .facts dt { color: var(--ink-3); font-weight: 500; } .facts dd { margin: 0; }
 .flash { background: #eaf6ec; color: #1f5a2c; padding: .5rem .9rem; border-radius: 12px; font-size: .875rem; }

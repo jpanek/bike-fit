@@ -2,7 +2,7 @@
 # Purpose: The Assumptions page: every estimated, assumed or doubted number, and a way to
 #          correct it. Changes are POST only, with the token from routes/security.py.
 
-from flask import Blueprint, flash, jsonify, redirect, render_template, request, url_for
+from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from bikefit import assumptions as A
 from bikefit import components as C
@@ -99,14 +99,3 @@ def undo():
         return render_page(_section_of(key), {key: str(e)}, {}, 400)
     flash(f"Went back to the original {item.info['label'].lower()} of {item.part}.")
     return back_to(item)
-
-
-@bp.post("/assumptions/preview")
-def preview():
-    security.check()
-    try:
-        with get_connection() as conn:
-            lines = A.preview(conn, request.form.get("key", ""), request.form.get("value"))
-    except A.Invalid as e:
-        return jsonify(error=str(e), lines=[])
-    return jsonify(error=None, lines=lines)
