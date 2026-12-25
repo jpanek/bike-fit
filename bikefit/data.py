@@ -118,7 +118,7 @@ def load_sizes(conn, category="road"):
         """)
         masts = _rows(cur, """
             SELECT id, frame_size_id, name, offset_mm, rail_height_min_mm, rail_height_max_mm, is_stock
-            FROM seat_masts ORDER BY frame_size_id, is_stock DESC, rail_height_min_mm, id
+            FROM seat_masts ORDER BY frame_size_id, is_stock DESC, offset_mm, rail_height_min_mm, id
         """)
         post_fitments = _rows(cur, """
             SELECT frame_id, frame_size_id, seatpost_id, status

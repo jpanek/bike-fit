@@ -145,14 +145,14 @@ DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXC
 -- -----------------------------------------------------------------------------
 -- 4. Seat mast caps and their saddle rail height ranges (Trek's geometry table, cm turned to mm)
 --    Measured from the bottom bracket along the seat tube line (the table's minimum grows by
---    exactly the seat tube length from size to size). Both caps have 0 mm offset.
+--    exactly the seat tube length from size to size). The two caps above have 0 mm offset.
 -- -----------------------------------------------------------------------------
 
 INSERT INTO seat_masts (frame_size_id, name, offset_mm, rail_height_min_mm, rail_height_max_mm, is_stock, source_url, notes)
 SELECT fs.id, c.name, 0, CASE c.name WHEN 'short seat mast cap' THEN v.s_min ELSE v.t_min END,
        CASE c.name WHEN 'short seat mast cap' THEN v.s_max ELSE v.t_max END,
        c.name = 'short seat mast cap', 'https://www.trekbikes.com/us/en_US/bikes/road-bikes/performance-road-bikes/madone/p/46707/',
-       'Saddle rail height range from the Madone SLR table on trekbikes.com. The SL table was not found, so the SL is taken to share it (same frame). All sizes ship with the short cap (Madone Gen 8 FAQ).'
+       'Saddle rail height range from Trek''s Madone SL geometry table (checked by Juraj, 25 December 2026; the same numbers as the SLR table on trekbikes.com). All sizes ship with the short 0 mm cap (Madone Gen 8 FAQ, UK page).'
 FROM frames f
 JOIN brands b ON b.id = f.brand_id
 JOIN frame_sizes fs ON fs.frame_id = f.id
@@ -165,6 +165,34 @@ JOIN (VALUES
         ('XL', 754, 817, 797, 859)
 ) AS v(size, s_min, s_max, t_min, t_max) ON v.size = fs.size
 CROSS JOIN (VALUES ('short seat mast cap'), ('tall seat mast cap')) AS c(name)
+WHERE b.name = 'Trek' AND f.model = 'Madone SL Gen 8' AND f.model_year = 2025
+ON CONFLICT (frame_size_id, name) DO UPDATE SET
+    offset_mm = EXCLUDED.offset_mm, rail_height_min_mm = EXCLUDED.rail_height_min_mm,
+    rail_height_max_mm = EXCLUDED.rail_height_max_mm, is_stock = EXCLUDED.is_stock,
+    source_url = EXCLUDED.source_url, notes = EXCLUDED.notes;
+
+-- The 20 mm offset versions of both masts (Trek sells the Madone Gen 8 seat post, W5316714, as
+-- 150 mm and 190 mm long, each with 0 or 20 mm offset). The short one is the 150 mm post, the long
+-- one the 190 mm post. Trek's table gives the rail heights only for the 0 mm masts; that an offset
+-- mast has the same range is OUR INFERENCE (same length, the clamp only sits further back).
+INSERT INTO seat_masts (frame_size_id, name, offset_mm, rail_height_min_mm, rail_height_max_mm, is_stock, source_url, notes)
+SELECT fs.id, c.name, 20, CASE c.name WHEN 'short seat mast cap, 20 mm offset' THEN v.s_min ELSE v.t_min END,
+       CASE c.name WHEN 'short seat mast cap, 20 mm offset' THEN v.s_max ELSE v.t_max END,
+       FALSE, 'https://www.trekbikes.com/gb/en_GB/p/W5316714',
+       'Madone Gen 8 seat post, 20 mm offset, ' || CASE c.name WHEN 'short seat mast cap, 20 mm offset' THEN '150' ELSE '190' END
+       || ' mm long. The rail height range is the one Trek gives for the 0 mm mast of the same length: our inference, not published.'
+FROM frames f
+JOIN brands b ON b.id = f.brand_id
+JOIN frame_sizes fs ON fs.frame_id = f.id
+JOIN (VALUES
+        ('XS', 549, 612, 592, 654),
+        ('S', 585, 648, 628, 690),
+        ('M', 621, 684, 664, 726),
+        ('ML', 657, 720, 700, 762),
+        ('L', 693, 756, 736, 798),
+        ('XL', 754, 817, 797, 859)
+) AS v(size, s_min, s_max, t_min, t_max) ON v.size = fs.size
+CROSS JOIN (VALUES ('short seat mast cap, 20 mm offset'), ('tall seat mast cap, 20 mm offset')) AS c(name)
 WHERE b.name = 'Trek' AND f.model = 'Madone SL Gen 8' AND f.model_year = 2025
 ON CONFLICT (frame_size_id, name) DO UPDATE SET
     offset_mm = EXCLUDED.offset_mm, rail_height_min_mm = EXCLUDED.rail_height_min_mm,

@@ -41,9 +41,10 @@ Match tolerance, the stem range and the rail limit are Juraj's working rules, no
 ## The Madone SL, in short
 
 - Stem height 20 mm: Juraj's assumption of a 40 mm tall clamp and no headset cover. Trek's FAQ mentions a bearing cover, so the real height may be larger. Every 10 mm more means 10 mm fewer spacers.
-- Geometry and rail heights come from Trek's table for the SLR and a third-party table for the SL. They are the same numbers, but the SL's own table was not found.
+- Geometry and rail heights: checked by Juraj against Trek's own Madone SL geometry table (25 December 2026); all sizes and both masts agree.
 - The saddle is set by a **seat mast cap**, short or tall, with a published saddle rail height range per size. Trek measures that height from the bottom bracket along the seat tube line (the range moves up by exactly the seat tube length from size to size), so it is compared with Sy / sin(seat tube angle). Both caps have 0 mm offset; with that, the rails must cover the rest of Sx within the usual 15 mm.
-- All sizes ship with the short cap (Trek's FAQ).
+- All sizes ship with the short 0 mm cap (Trek's Madone Gen 8 FAQ, UK page: "All sizes come with the short 0 mm offset seat post").
+- Trek also sells the mast with a 20 mm offset (150 mm and 190 mm long, part W5316714). Those are in the database as extra caps for every size, short and tall, with the rail height range of the 0 mm mast of the same length. **That the range is the same is our inference**, not published. A size that needs one shows it as a change ("switch to the tall seat mast cap, 20 mm offset"); the 0 mm caps are tried first.
 
 ## How it is stored
 
