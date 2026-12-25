@@ -10,20 +10,41 @@
     </div>
   </div>
   {% for m in get_flashed_messages() %}<p class="flash" role="status">{{ m }}</p>{% endfor %}
+  <div class="comp-filter" id="comp-filter" data-kinds="{{ kinds|map(attribute=0)|join(',') }}">
+    <div class="filter-row" data-axis="kind" aria-label="Type">
+      <button type="button" class="pill" data-value="" aria-pressed="true">All types</button>
+      {% for table, label, brands in kinds %}{% if brands %}<button type="button" class="pill" data-value="{{ table }}" aria-pressed="false">{{ label }}</button>{% endif %}{% endfor %}
+    </div>
+    <div class="filter-row" data-axis="brand" aria-label="Brand">
+      <button type="button" class="pill" data-value="" aria-pressed="true">All brands</button>
+      {% set seen = [] %}{% for table, label, brands in kinds %}{% for brand in brands %}{% if brand not in seen %}{% set _ = seen.append(brand) %}<button type="button" class="pill" data-value="{{ brand }}" aria-pressed="false">{{ brand }}</button>{% endif %}{% endfor %}{% endfor %}
+    </div>
+  </div>
   {% for table, label, brands in kinds %}
+  <section class="comp-kind" data-kind="{{ table }}">
   <h2 class="group kind">{{ label }}</h2>
   {% for brand, comps in brands.items() %}
+  <div class="comp-brand" data-brand="{{ brand }}">
   <h3 class="brandline">{{ brand }}</h3>
-  <div class="tile-grid small-tiles">
+  <div class="comp-grid">
     {% for c in comps %}
-    <article class="tile dtile comp" id="{{ c.anchor }}">
-      <h3>{{ c.model }}</h3>
-      <p class="muted small comp-sub">{{ c.kind }}{% if c.length_text %} · {{ c.length_text }}{% endif %}{% if c.shape %} · {{ c.shape }}{% endif %}</p>
+    <details class="tile comp" id="{{ c.anchor }}">
+      <summary>
+        <span class="comp-name">{{ c.model }}</span>
+        <span class="comp-sub muted small">{{ c.kind }}{% if c.length_text %} · {{ c.length_text }}{% endif %}{% if c.shape %} · {{ c.shape }}{% endif %}</span>
+        <span class="comp-nums">
+          {% for v in c.values %}
+          {% set shown = v.value if v.value is not none else v.default %}
+          <span class="comp-num"><span class="ed-label">{{ v.label }}</span> <b class="num">{% if shown is none %}–{% else %}{{ shown|mm }}{% endif %}</b> <span class="unit">{{ v.unit }}</span>
+            <span class="chip st-{{ v.state }}">{{ {'default': 'Default', 'estimated': 'Estimate', 'measured': 'Measured', 'published': 'Published'}[v.state] }}</span></span>
+          {% endfor %}
+        </span>
+      </summary>
+      <div class="comp-body">
       {% for v in c.values %}
       <div class="cval">
         {% if v.item %}
         {{ editor(v.item, label=v.label, back='components', placeholder=(v.default|mm ~ ' (default)') if v.state == 'default' else None) }}
-        <span class="chip st-{{ v.state }}">{{ {'default': 'Default', 'estimated': 'Estimate', 'measured': 'Measured'}[v.state] }}</span>
         {% else %}
         <span class="ed-label">{{ v.label }}</span>
         <span class="cfact num">{{ v.value|mm }} <span class="unit">{{ v.unit }}</span></span>
@@ -34,10 +55,13 @@
       {% set its = c.values|selectattr('item')|map(attribute='item')|list %}
       {% if its %}{{ about(its) }}{% endif %}
       {% if c.bikes %}<p class="muted small comp-bikes">Used by {{ c.bikes|join(', ') }}</p>{% endif %}
-    </article>
+      </div>
+    </details>
     {% endfor %}
   </div>
+  </div>
   {% endfor %}
+  </section>
   {% endfor %}
 </section>
 {% endblock %}

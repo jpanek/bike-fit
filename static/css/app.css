@@ -392,7 +392,6 @@ h2.group { font-size: 1rem; font-weight: 600; margin: 1.5rem 0 .6rem; }
 .kind { font-size: 1.15rem; margin-top: 1.75rem; }
 .brandline { font-size: .75rem; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--ink-3); margin: 1rem 0 .4rem; }
 .comp:target { box-shadow: 0 0 0 2px #e8b800, var(--shadow-tile); }
-.comp-sub { margin: -.35rem 0 .4rem; }
 .cval { display: flex; align-items: flex-end; justify-content: space-between; gap: .5rem; flex-wrap: wrap; padding: .3rem 0; border-top: 1px solid #ececef; }
 .cval:first-of-type { border-top: 0; }
 .cval .ed { flex: 1; min-width: 0; padding: 0; }
@@ -429,3 +428,21 @@ h2.group { font-size: 1rem; font-weight: 600; margin: 1.5rem 0 .6rem; }
 .num-input { width: 100%; min-width: 0; font: inherit; font-size: inherit; font-weight: inherit; letter-spacing: inherit; border: 0; border-bottom: 2px solid var(--ink); background: transparent; padding: 0; outline: none; }
 .numeral.edit { align-items: baseline; gap: .25rem; }
 .figure .numeral.edit { width: 100%; }
+
+/* ---- components: small cards that open ---- */
+.comp-filter { display: grid; gap: .5rem; margin: 1rem 0 .5rem; }
+.comp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .5rem; align-items: start; }
+.comp { padding: .5rem .75rem; }
+.comp > summary { list-style: none; cursor: pointer; display: grid; gap: .1rem; }
+.comp > summary::-webkit-details-marker { display: none; }
+.comp-name { font-weight: 600; font-size: .9375rem; }
+.comp-sub { margin: 0; }
+.comp-nums { display: grid; gap: .1rem; margin-top: .25rem; }
+.comp-num { display: flex; align-items: baseline; gap: .35rem; font-size: .8125rem; }
+.comp-num .ed-label { min-width: 4.5rem; }
+.comp-num .chip { margin-left: auto; }
+.comp[open] { grid-column: 1 / -1; }
+.comp[open] > summary { padding-bottom: .4rem; border-bottom: 1px solid #ececef; margin-bottom: .4rem; }
+.comp[open] .comp-nums { display: none; }
+.comp-body { max-width: 34rem; }
+.comp:target { box-shadow: 0 0 0 2px #e8b800, var(--shadow-tile); }
