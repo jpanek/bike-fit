@@ -285,7 +285,7 @@ svg .post, svg .saddle { stroke: #d6d3d1; stroke-width: 3px; }
         transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
 .pill-arrow[aria-expanded="true"] .chev { transform: translateY(1px) rotate(-135deg); }
 .pill-clear { background: transparent; box-shadow: none; text-decoration: underline; color: var(--ink-2); padding-left: .5rem; padding-right: .5rem; }
-.bike[hidden] { display: none; }
+.bike[hidden], .miss[hidden] { display: none; }
 
 /* ---- assumptions page ---- */
 .group { font-size: 1rem; font-weight: 600; margin: 1.5rem 0 .5rem; }
@@ -351,3 +351,20 @@ details.assume { padding: 0; border-top: 1px solid #ececef; }
 .a-value { margin-left: auto; font-size: .875rem; color: var(--ink-2); }
 .assume-body { padding: 0 0 .75rem 1.15rem; }
 .assume:target { background: #fffbe8; border-radius: 10px; }
+
+/* ---- bikes that don't match (folded) ---- */
+.misses > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: .75rem; flex-wrap: wrap; }
+.misses > summary::-webkit-details-marker { display: none; }
+.misses > summary::before { content: ""; width: .45rem; height: .45rem; border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3); transform: rotate(-45deg); transition: transform .15s; align-self: center; flex: none; }
+.misses[open] > summary::before { transform: rotate(45deg); }
+.misses[open] > summary { margin-bottom: .75rem; }
+.miss { padding: .75rem .875rem .5rem; }
+.miss .bike-title { margin-bottom: .25rem; }
+.miss .row-spec { padding: .4rem 0; border-top: 1px solid #ececef; }
+.miss .row-spec .value { font-size: .8125rem; font-weight: 500; text-align: left; flex: 1; }
+.miss .seg .kept { background: #c2c4cc; }
+.miss .why { font-size: .8125rem; margin: .25rem 0 .25rem; }
+.miss.unknown { background: transparent; box-shadow: none; border: 1px dashed #cfd1d8; }
+.miss-sub { margin: 1rem 0 .5rem; font-size: .8125rem; color: var(--ink-3); }
+.miss .row-spec .value { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.miss .row-spec .label { color: var(--ink-3); font-size: .75rem; }

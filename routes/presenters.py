@@ -3,6 +3,7 @@
 #          matching size, in database order, saying what to change and what stays as
 #          it ships. The plotted points come from bikefit/plot.py, not from here.
 
+from bikefit.calc import all_setups
 from routes.filters import fmt_mm, fmt_signed
 
 STOCK = "Stock"
@@ -91,3 +92,54 @@ def tiles(results):
     The numbers are the ids in bikefit.plot.plot_data (same order, same filter)."""
     matches = [r for r in results if r.match]
     return [tile(r, i) for i, r in enumerate(matches, 1)]
+
+
+def _identity(r):
+    brand, _, model = r.size.frame.partition(" ")
+    return {"brand": r.size.brand or brand, "family": r.size.family or r.size.model, "model": model, "size": r.size.size}
+
+
+def miss_tile(r, fitted, settings):
+    """One size that does not match, and why, drawn like the changes on a matching tile:
+    a bar over the lengths or spacers allowed, filled as far as it got before running out.
+    kind is "miss" (it can be calculated and it doesn't fit) or "unknown" (a number is missing,
+    so nobody can say yet)."""
+    t = _identity(r)
+    if r.cannot_calculate:
+        return {**t, "kind": "unknown", "rows": [], "why": r.cannot_calculate[:1].upper() + r.cannot_calculate[1:]}
+    hb, sd = r.handlebar, r.saddle
+    rows = []
+    if not hb.ok:
+        tol = settings.tolerance_mm
+        setups = all_setups(r.size, fitted, settings)
+        ax = min(setups, key=lambda s: abs(s.gap_hx))
+        ay = min(setups, key=lambda s: abs(s.gap_hy))
+        part = hb.best.part.kind.capitalize()
+        if abs(ay.gap_hy) > tol:
+            low = ay.gap_hy < 0
+            rows.append({"label": "Bar height", "stock": False, "bar": segments(hb.spacers, None, ay.spacers_mm),
+                         "value": f"{abs(ay.gap_hy):.0f} mm too {'low' if low else 'high'}, "
+                                  f"{'most' if low else 'fewest'} spacers ({fmt_mm(ay.spacers_mm)} mm)"})
+        if abs(ax.gap_hx) > tol:
+            short = ax.gap_hx < 0
+            rows.append({"label": "Reach", "stock": False, "bar": segments(hb.lengths, None, ax.part.length_mm),
+                         "value": f"{abs(ax.gap_hx):.0f} mm too {'short' if short else 'long'}, "
+                                  f"{'longest' if short else 'shortest'} {part.lower()} ({fmt_mm(ax.part.length_mm)} mm)"})
+        if not rows:
+            rows.append({"label": "Reach and height", "stock": False, "bar": None,
+                         "value": "each fits alone, never both at once"})
+    if sd is not None and not sd.ok:
+        text = sd.reasons[0] if sd.reasons else "the saddle can't be placed"
+        if sd.needs_measuring:
+            if not rows:                       # nothing else is wrong: it can't be judged yet
+                return {**t, "kind": "unknown", "rows": [], "why": text[:1].upper() + text[1:]}
+            text = "Seatpost still needs measuring"
+        rows.append({"label": "Saddle", "stock": False, "bar": None, "value": text[:1].upper() + text[1:]})
+    return {**t, "kind": "miss", "rows": rows, "why": ""}
+
+
+def misses(results, fitted, settings):
+    """The sizes that do not match, in database order: those that can be judged first, then those
+    that can't be yet."""
+    out = [miss_tile(r, fitted, settings) for r in results if not r.match]
+    return sorted(out, key=lambda m: m["kind"] == "unknown")

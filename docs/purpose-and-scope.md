@@ -53,7 +53,7 @@ Before relying on recommendations, the calculation should reproduce a known, mea
 
 ## Match rules
 
-A frame size is either in or out of match. Bikes that match are not ranked yet. The rules are in [calculations.md](calculations.md#when-a-bike-is-out-of-match): stem length 70 to 140 mm, spacers counted down from the manufacturer's maximum in 5 mm steps, a tolerance of 10 mm per axis, and a reachable saddle height. The tolerance and the other limits are settings that can be changed, not fixed values in the code.
+A frame size is either in or out of match. On the fit page the sizes out of match are listed in a folded section under the matches, each with what stops it (bar too low by so many mm with the most spacers, reach too short with the longest stem, saddle out of range) drawn with the same bars as the changes of a match. The brand and model filter covers both lists. A size that cannot be judged yet because a number is missing (a cockpit height, a seatpost minimum insertion) is shown apart, under 'Can't be checked yet', with a link to Manual inputs. Bikes that match are not ranked yet. The rules are in [calculations.md](calculations.md#when-a-bike-is-out-of-match): stem length 70 to 140 mm, spacers counted down from the manufacturer's maximum in 5 mm steps, a tolerance of 10 mm per axis, and a reachable saddle height. The tolerance and the other limits are settings that can be changed, not fixed values in the code.
 
 ## Still open
 

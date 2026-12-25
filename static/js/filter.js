@@ -100,7 +100,7 @@
   function init() {
     const root = document.getElementById("bike-filter");
     if (!root) return;
-    const tiles = [...document.querySelectorAll(".bike[data-brand], details[data-brand][data-family]")];
+    const tiles = [...document.querySelectorAll(".bike[data-brand], .miss[data-brand], details[data-brand][data-family]")];
     open = null;
     off = load();
     apply(tiles);

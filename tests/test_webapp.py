@@ -72,7 +72,7 @@ class WebApp(unittest.TestCase):
             second_brand.add(conn)
         try:
             page = self.client.get(self.post().location).get_data(as_text=True)
-            tiles = re.findall(r'data-brand="([^"]*)" data-family="([^"]*)"', page)
+            tiles = re.findall(r'data-brand="([^"]*)" data-family="([^"]*)"', page.split('id="misses"')[0])   # the matches only
             self.assertIn(("Canyon", "Aeroad"), tiles)
             self.assertIn(("Canyon", "Endurace"), tiles)
             self.assertIn(("Webtest Brand", "Speed"), tiles)
@@ -96,6 +96,18 @@ class WebApp(unittest.TestCase):
         with self.get_connection() as conn, conn.cursor() as cur:
             cur.execute("SELECT count(*) FROM riders WHERE name LIKE 'Webtest %'")
             self.assertEqual(cur.fetchone()[0], 0)
+
+    def test_bikes_that_do_not_match_are_listed_folded_with_their_reasons(self):
+        import re
+        r = self.post(hx="480", hy="650", sx="-60", sy="700")          # out of reach for most bikes
+        page = self.client.get(r.headers["Location"]).get_data(as_text=True)
+        self.assertIn('<details class="misses" id="misses">', page)   # no "open": closed until opened
+        self.assertIn("Bikes that don't match", page)
+        self.assertRegex(page, r'<article class="tile miss miss"[^>]*data-brand="[^"]+" data-family="[^"]+"')
+        self.assertRegex(page, r"\d+ mm too (low|high|short|long)")
+        self.assertIn('class="seg"', page.split('id="misses"')[1])    # the same bars as the matches
+        for m in re.findall(r'class="tile miss unknown".*?</article>', page, re.S):
+            self.assertNotIn(" mm too ", m)                            # not calculable is not "doesn't fit"
 
     def test_unknown_fit_is_404(self):
         self.assertEqual(self.client.get("/fits/999999999").status_code, 404)

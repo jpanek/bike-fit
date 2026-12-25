@@ -12,7 +12,7 @@ from bikefit.settings import DEFAULTS
 from bikefit.store import add_fit, get_fit, list_fits, list_riders
 from bikefit.plot import plot_data
 from routes.forms import blank_form, parse_form
-from routes.presenters import tiles
+from routes.presenters import misses, tiles
 
 pages = Blueprint("pages", __name__)
 
@@ -57,4 +57,5 @@ def show_fit(fit_id):
             abort(404)
         results = evaluate_all(load_sizes(conn), fit.fitted, DEFAULTS)
     return render_template("results.html", fit=fit, tiles=tiles(results),
+                           misses=misses(results, fit.fitted, DEFAULTS),
                            plot=plot_data(results, fit.fitted, DEFAULTS))

@@ -80,4 +80,38 @@
   </div>
   {% endif %}
 </section>
+
+{% if misses %}
+<section class="panel">
+  <details class="misses" id="misses">
+    <summary><h2 class="title">Bikes that don't match</h2><span class="muted small">Open to see why. The brand and model filter above applies here too.</span></summary>
+    {% for kind in ('miss', 'unknown') %}
+    {% set group = misses|selectattr('kind', 'equalto', kind)|list %}
+    {% if group %}
+    {% if kind == 'unknown' %}<p class="miss-sub">Can't be checked yet: a number is missing, so these may still fit. Add it under <a class="quiet" href="{{ url_for('assumptions.inputs_page') }}">Manual inputs</a>.</p>{% endif %}
+    <div class="tile-grid">
+      {% for m in group %}
+      <article class="tile miss {{ kind }}" data-brand="{{ m.brand }}" data-family="{{ m.family }}">
+        <div class="bike-title">
+          <span class="brand">{{ m.brand }} <span class="size" title="Frame size">{{ m.size }}</span></span>
+          <span class="model">{{ m.model }}</span>
+        </div>
+        {% if m.why %}<p class="why muted">{{ m.why }}</p>{% endif %}
+        <div class="rows">
+          {% for row in m.rows %}
+          <div class="row-spec">
+            <span class="label">{{ row.label }}</span>
+            {% if row.bar %}<span class="seg" aria-hidden="true">{% for sg in row.bar %}<i class="{{ sg }}"></i>{% endfor %}</span>{% endif %}
+            <span class="value num" title="{{ row.value }}">{{ row.value }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endfor %}
+  </details>
+</section>
+{% endif %}
 {% endblock %}
