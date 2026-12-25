@@ -73,7 +73,7 @@ class AssumptionsPage(unittest.TestCase):
                                WHERE f.model = 'Madone SL Gen 8'""")
                 madone = [r[0] for r in cur.fetchall()]
         self.assertTrue(keys.isdisjoint({"stock_spacer_mm", "stack_mm"}))
-        self.assertEqual((stack, madone), (622.0, [35.0]))
+        self.assertEqual((stack, madone), (622.0, [None]))     # not published: the default applies
 
     def test_save_changes_the_value_for_every_row_and_records_it(self):
         r = self.post("/assumptions/save", key=KEY, value="31", status="measured", note="size L")

@@ -54,17 +54,11 @@ INSERT INTO frame_sizes (frame_id, size, stack_mm, reach_mm, head_tube_angle_deg
                          source_url, last_verified_at, verified, manufacturer_specs)
 SELECT f.id, s.size, s.stack_mm, s.reach_mm, s.head_tube_angle_deg, s.seat_tube_angle_deg,
        s.seat_tube_length_mm, s.head_tube_length_mm, s.effective_top_tube_mm, s.wheelbase_mm,
-       s.chainstay_length_mm, s.bottom_bracket_drop_mm, 40, 35,
+       s.chainstay_length_mm, s.bottom_bracket_drop_mm, 40, NULL,
        'https://bikeinsights.com/bikes/5afb497d4cb7640014ce45e3-trek-bikes-madone?version=2025', NOW(), FALSE,
        jsonb_build_object(
            'max_spacer_note', 'Trek: at most 40 mm of spacers under the stem, in 5 mm steps',
-           'estimated_fields', jsonb_build_object(
-               'status', 'assumption, not published by Trek',
-               'set_by', 'Juraj', 'set_on', '2026-12-24', 'method', 'the Assumptions page',
-               'stock_spacer_mm', jsonb_build_object(
-                   'value', 35,
-                   'basis', 'The Madone SLR ships with 35 mm of spacers; the amount on the SL was not found.',
-                   'meaning', 'Spacers under the stem on the bike as it ships. Only used to say what to add or remove.')))
+           'stock_spacer_note', 'Trek does not publish how many spacers the SL ships with, so the default rule applies (30 mm, never above the maximum).')
 FROM frame_row f CROSS JOIN size_data s
 ON CONFLICT (frame_id, size) DO UPDATE SET
     stack_mm = EXCLUDED.stack_mm, reach_mm = EXCLUDED.reach_mm,

@@ -34,7 +34,7 @@ Bikes already in the database keep their own values, for example the Madone's 20
 
 - **Stem and cockpit angle and height** where Canyon or Trek publish none (the method for Canyon's is in [cockpit-estimates.md](cockpit-estimates.md)).
 
-**Not listed, still in the database:** the spacers a bike ships with and the Endurace CF SLX 2XL stack. Two figures there are our own, not the maker's, so they are worth a look if they ever matter: the **Ultimate CFR 2026** maximum of 20 mm (Canyon's page doesn't state it; 20 mm is the CP0048's height adjustment, as on the Aeroad), and the **Madone SL** shipped 35 mm (copied from the SLR; the SL's own amount was not found; Trek's 40 mm maximum is published). The Canyon "ships with the maximum" figure follows from Canyon publishing only that maximum.
+**Not listed, still in the database:** the spacer figures and the Endurace CF SLX 2XL stack. The rule is Juraj's: where the maker publishes the spacer height (Canyon's geometry PDFs, Trek's 40 mm for the Madone) it is a fact, and where it doesn't the 30 mm default applies. The Ultimate CFR 2026's 20 mm is in Canyon's geometry PDF, and the Madone SL's shipped amount (not published) uses the default. Canyon publishes only the maximum, so the bike is taken to ship with that maximum.
 
 Match tolerance, the stem range and the rail limit are Juraj's working rules, not estimates. They live in `bikefit/settings.py`.
 

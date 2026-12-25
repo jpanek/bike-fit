@@ -22,9 +22,9 @@
 --     The page gives the width as 390-440 mm adjustable but no factory width
 --     per size, so none is stored.
 --   * Seatpost SP095: setback 15 mm, length 349 mm, insertion 90 to 190 mm.
---   * Maximum spacers: the page does not state it. It says the CP0048 has 20 mm
---     of height adjustment, so 20 mm is used (as for the Aeroad CFR). This is
---     recorded in manufacturer_specs as max_spacer_basis.
+--   * Maximum spacers: 20 mm, published in Canyon's geometry PDF for this bike
+--     (https://www.canyon.com/en-sk/productpdf/geometry/?pid=4069&isComplexCustomization=false),
+--     not on the product page. Recorded in manufacturer_specs as max_spacer_basis.
 --
 -- Angle and height of the CP0048 are not published; they are the estimates in
 -- seed_estimated_cockpit_geometry.sql, which is run after the bike files.
@@ -173,7 +173,7 @@ SELECT
         'Bottom Bracket Offset in mm (l)', s.bottom_bracket_offset_mm,
         'Effective Stack in mm (o)', s.effective_stack_mm,
         'Effective Reach in mm (p)', s.effective_reach_mm,
-        'max_spacer_basis', 'Not stated on the page. 20 mm is the CP0048 height adjustment the page gives; same value as the Aeroad CFR.',
+        'max_spacer_basis', 'Published: 20 mm spacer height in Canyon''s geometry PDF, https://www.canyon.com/en-sk/productpdf/geometry/?pid=4069&isComplexCustomization=false (the product page itself does not state it).',
         'Cockpit Dimensions in mm', s.cockpit_length_mm::text || ' - [390-440]',
         'Crank Length in mm', s.crank_length_mm,
         'Chainring Size', '52/36',
