@@ -21,18 +21,3 @@
   <p class="preview muted" aria-live="polite"></p>
 </div>
 {% endmacro %}
-{% macro about(its) %}
-<details class="about">
-  <summary>About</summary>
-  {% for it in its %}
-  <dl class="facts">
-    <dt>{{ it.info.label }}</dt><dd>{{ it.info.plain }}</dd>
-    {% if it.changed_at %}<dt>Changed</dt><dd>{{ it.changed_at }}{% if it.note %}: {{ it.note }}{% endif %}</dd>{% endif %}
-    <dt>Basis</dt><dd>{{ it.basis }}</dd>
-    <dt>Could be off by</dt><dd>{{ it.info.off }}</dd>
-    <dt>How to measure</dt><dd>{{ it.info.measure }}</dd>
-    <dt>Used by</dt><dd>{{ it.affects|join('; ') }}</dd>
-  </dl>
-  {% endfor %}
-</details>
-{% endmacro %}

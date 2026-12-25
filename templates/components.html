@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_assume.html" import editor, about with context %}
+{% from "_assume.html" import editor with context %}
 {% block title %}Components - Gurufit{% endblock %}
 {% block content %}
 <section class="panel">
@@ -53,7 +53,10 @@
       </div>
       {% endfor %}
       {% set its = c.values|selectattr('item')|map(attribute='item')|list %}
-      {% if its %}{{ about(its) }}{% endif %}
+      {# Only what is recorded in the database about the value: its source and a note. #}
+      {% for it in its if it.group == 'part' and (it.basis or it.note) %}
+      <p class="muted small comp-basis">{% if its|length > 1 %}{{ it.info.label }}: {% endif %}{{ it.basis }}{% if it.note %} {{ it.note }}{% endif %}{% if it.changed_at %} (changed {{ it.changed_at }}){% endif %}</p>
+      {% endfor %}
       {% if c.bikes %}<p class="muted small comp-bikes">Used by {{ c.bikes|join(', ') }}</p>{% endif %}
       </div>
     </details>

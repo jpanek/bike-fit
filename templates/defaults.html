@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_assume.html" import editor, about with context %}
+{% from "_assume.html" import editor with context %}
 {% block content %}
 <section class="panel">
   <div class="panel-head">
@@ -16,7 +16,6 @@
     <article class="tile dtile">
       <h3>{{ it.info.label }}</h3>
       {{ editor(it, show_label=False) }}
-      {{ about([it]) }}
     </article>
     {% endfor %}
   </div>
@@ -37,7 +36,6 @@
     <article class="tile dtile">
       <h3>{{ it.info.label }}</h3>
       {{ editor(it, show_label=False) }}
-      {{ about([it]) }}
     </article>
     {% endfor %}
   </div>

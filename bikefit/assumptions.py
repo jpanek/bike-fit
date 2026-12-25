@@ -46,12 +46,12 @@ FIELDS.update({
         measure="Lay a digital level along the top of the stem, then on the steerer or head tube, and subtract."),
     "default_stem_clamp_mm": dict(
         label="Stem clamp height", unit="mm", lo=10, hi=80, step=1,
-        plain="How tall the clamp of a separate stem is when its height isn't known. Half of it, to the middle of the clamp, counts. Not used for a one-piece cockpit.",
+        plain="How tall the stem clamp is when the height of a stem or one-piece cockpit isn't known. Half of it, to the middle of the clamp, counts.",
         off="Normal road stems are 39 to 44 mm tall, so within about 2 mm of the middle.",
         measure="Measure the clamp of the stem on a real bike from its bottom face to its top face."),
     "default_headset_cover_mm": dict(
         label="Headset cover", unit="mm", lo=0, hi=40, step=1,
-        plain="The cover between the frame and a separate stem, when its height isn't known.",
+        plain="The cover between the frame and the stem, used with the clamp height when the height of a stem or cockpit isn't known.",
         off="Covers vary: low ones are 5 to 9 mm, others 10 or 15 mm, so up to 5 mm either way.",
         measure="Measure the headset top cover (the part above the frame, below the first spacer or the stem) on a real bike."),
 })
@@ -75,7 +75,7 @@ FIELDS.update({
         measure="Measure from the centre line of the shaft to the centre of the saddle clamp, on the post itself."),
     "default_seatpost_min_insertion_mm": dict(
         label="Seatpost minimum insertion", unit="mm", lo=30, hi=200, step=1,
-        plain="For a normal round seatpost with no published minimum insertion; the most is taken as 100 mm more. Never for a seat mast or an aero post.",
+        plain="For any seatpost with no published minimum insertion, round or aero; the most is taken as 100 mm more. Not used for a seat mast.",
         off="Carbon posts are usually marked 60 to 110 mm.",
         measure="Read the minimum insertion line printed on the post, and measure from the bottom end to it."),
 })
