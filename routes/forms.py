@@ -13,6 +13,21 @@ def blank_form():
     return {**{k: "" for k in (*TEXT, *FIELDS)}, "fit_date": date.today().isoformat()}
 
 
+def parse_numbers(values):
+    """The four fit numbers from a form or query string: (Fitted, errors). Same rules as a new fit."""
+    nums, errors = {}, []
+    for k in FIELDS:
+        raw = (values.get(k) or "").strip().replace(",", ".")
+        try:
+            nums[k] = float(raw)
+        except ValueError:
+            errors.append(f"{k.capitalize()} must be a number in mm.")
+    for k in ("hx", "hy", "sy"):
+        if k in nums and nums[k] <= 0:
+            errors.append(f"{k.capitalize()} must be above 0.")
+    return (None, errors) if errors else (Fitted(nums["hx"], nums["hy"], nums["sx"], nums["sy"]), [])
+
+
 def parse_form(form):
     """Returns (values as typed, errors, (fit date, Fitted) or None)."""
     values = {k: (form.get(k) or "").strip() for k in (*TEXT, *FIELDS)}

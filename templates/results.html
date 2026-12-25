@@ -5,12 +5,29 @@
     <h1 class="display">{{ fit.rider }}</h1>
     <div class="muted num">{{ fit.fit_date }}{% if fit.label %} · {{ fit.label }}{% endif %}</div>
   </div>
-  <div class="figures">
-    {% for key, label, code, value in (('sy', 'Saddle height', 'Sy', fit.fitted.sy), ('sx', 'Saddle setback', 'Sx', fit.fitted.sx), ('hy', 'Handlebar stack', 'Hy', fit.fitted.hy), ('hx', 'Handlebar reach', 'Hx', fit.fitted.hx)) %}
-    <div class="tile figure"><span class="label">{{ label }} <span class="code">{{ code }}</span></span><span class="numeral num">{{ value|mm }}<small>mm</small></span></div>
-    {% endfor %}
-  </div>
+  {% for m in get_flashed_messages() %}<p class="flash" role="status">{{ m }}</p>{% endfor %}
+  {% for pr in problems %}<p class="problem" role="alert">{{ pr }}</p>{% endfor %}
+  <form class="figures-form" id="numbers" method="get" action="{{ url_for('pages.show_fit', fit_id=fit.id) }}" hx-swap="innerHTML show:none"{{ ' data-editing' if edited or problems }}>
+    <div class="figures">
+      {% for key, label, code, value in (('sy', 'Saddle height', 'Sy', fitted.sy), ('sx', 'Saddle setback', 'Sx', fitted.sx), ('hy', 'Handlebar stack', 'Hy', fitted.hy), ('hx', 'Handlebar reach', 'Hx', fitted.hx)) %}
+      <div class="tile figure"><label for="n-{{ key }}" class="label">{{ label }} <span class="code">{{ code }}</span></label>
+        <span class="numeral num show">{{ value|mm }}<small>mm</small></span>
+        <span class="numeral edit"><input id="n-{{ key }}" class="num-input" type="text" inputmode="decimal" name="{{ key }}" value="{{ value|mm }}" autocomplete="off"><small>mm</small></span></div>
+      {% endfor %}
+    </div>
+  </form>
+  {% if edited %}
+  <form id="savenumbers" method="post" action="{{ url_for('pages.save_numbers', fit_id=fit.id) }}" hx-boost="false" hidden>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% for k in ('hx', 'hy', 'sx', 'sy') %}<input type="hidden" name="{{ k }}" value="{{ fitted[k]|mm }}">{% endfor %}
+  </form>
+  {% endif %}
   <div class="board-tools">
+    <button type="button" class="btn btn-quiet btn-sm" data-edit-numbers form="numbers">Edit numbers</button>
+    {% if edited %}
+    <button class="btn btn-ink btn-sm" type="submit" form="savenumbers">Save these numbers</button>
+    <a class="btn btn-quiet btn-sm" href="{{ url_for('pages.show_fit', fit_id=fit.id) }}">Reset to saved</a>
+    {% endif %}
     <div class="switch" role="radiogroup" aria-label="Bike setups shown">
       <label><input type="radio" name="mode" value="adjusted" checked><span>Adjusted</span></label>
       <label><input type="radio" name="mode" value="stock"><span>Stock</span></label>
@@ -84,17 +101,25 @@
 {% if misses %}
 <section class="panel">
   <details class="misses" id="misses">
-    <summary><h2 class="title">Bikes that don't match</h2><span class="muted small">Open to see why. The brand and model filter above applies here too.</span></summary>
+    <summary><h2 class="title">Bikes that don't match</h2><span class="muted small">Tick one to see it on the plots. The filter above applies here too.</span></summary>
     {% for kind in ('miss', 'unknown') %}
     {% set group = misses|selectattr('kind', 'equalto', kind)|list %}
     {% if group %}
     {% if kind == 'unknown' %}<p class="miss-sub">Can't be checked yet: a number is missing, so these may still fit. Add it on the <a class="quiet" href="{{ url_for('assumptions.components_page') }}">Components</a> page.</p>{% endif %}
     <div class="tile-grid">
       {% for m in group %}
-      <article class="tile miss {{ kind }}" data-brand="{{ m.brand }}" data-family="{{ m.family }}">
-        <div class="bike-title">
-          <span class="brand">{{ m.brand }} <span class="size" title="Frame size">{{ m.size }}</span></span>
-          <span class="model">{{ m.model }}</span>
+      <article class="tile {{ 'bike ' ~ 'c' ~ ((m.n - 1) % 8 + 1) ~ ' ' if m.n and kind == 'miss' }}miss {{ kind }}" {% if m.n and kind == 'miss' %}data-id="{{ m.n }}" {% endif %}data-brand="{{ m.brand }}" data-family="{{ m.family }}">
+        {% if m.n and kind == 'miss' %}
+        <input class="tick" type="checkbox" id="tick{{ m.n }}" value="{{ m.n }}">
+        <label class="hit" for="tick{{ m.n }}"><span class="visually-hidden">Show {{ m.brand }} {{ m.model }}, size {{ m.size }}, on the plot</span></label>
+        {% endif %}
+        <div class="bike-top">
+          {% if m.n and kind == 'miss' %}<span class="mark" aria-hidden="true">{{ m.n }}</span>{% endif %}
+          <div class="bike-title">
+            <span class="brand">{{ m.brand }} <span class="size" title="Frame size">{{ m.size }}</span></span>
+            <span class="model">{{ m.model }}</span>
+          </div>
+          {% if m.n and kind == 'miss' %}<span class="check" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>{% endif %}
         </div>
         {% if m.why %}<p class="why muted">{{ m.why }}</p>{% endif %}
         <div class="rows">
@@ -102,7 +127,7 @@
           <div class="row-spec">
             <span class="label">{{ row.label }}</span>
             {% if row.bar %}<span class="seg" aria-hidden="true">{% for sg in row.bar %}<i class="{{ sg }}"></i>{% endfor %}</span>{% endif %}
-            <span class="value num" title="{{ row.value }}">{{ row.value }}</span>
+            <span class="value num"{% if row.title %} title="{{ row.title }}"{% endif %}>{{ row.value }}</span>
           </div>
           {% endfor %}
         </div>

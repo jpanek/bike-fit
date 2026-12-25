@@ -97,6 +97,14 @@ def add_fit(conn, rider_name, fit_date, fitted, label=None, notes=None,
         return cur.fetchone()[0]
 
 
+def update_fit_numbers(conn, fit_id, fitted):
+    """Replace the four fit numbers of a saved fit. False if there is no such fit."""
+    with conn.cursor() as cur:
+        cur.execute("UPDATE fits SET hx_mm = %s, hy_mm = %s, sx_mm = %s, sy_mm = %s WHERE id = %s",
+                    (fitted.hx, fitted.hy, fitted.sx, fitted.sy, fit_id))
+        return cur.rowcount == 1
+
+
 _SELECT = """
     SELECT f.id, r.name, f.fit_date, f.label, f.source,
            f.hx_mm, f.hy_mm, f.sx_mm, f.sy_mm, f.notes, f.details

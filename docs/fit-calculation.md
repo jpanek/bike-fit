@@ -114,3 +114,8 @@ payload = [result_to_dict(r) for r in results]     # plain dicts, ready for json
 ```
 
 `bikefit/calc.py` takes plain values and returns plain dataclasses; `result_to_dict` turns them into JSON-friendly dicts. Only `scripts/fit_match.py` prints.
+
+## On the fit page
+
+- **Edit numbers** makes Sy, Sx, Hy and Hx fields. A changed number reloads the page with the numbers in the address, so the matches, plots and non-matching list follow it; nothing is saved until **Save these numbers**, and **Reset to saved** drops them.
+- **Bikes that don't match** (folded) lists each size with what stops it, in a few words (`Bar 79 mm low`, `Reach 32 mm short`, `Seatpost 38 mm short`, with the longer reason as hover text). Each can be ticked onto the plots like a match (hollow marks, numbered after the matches). The small plots fit each axis to the ticked points, the fitted point and the tolerance box, so their two scales can differ.

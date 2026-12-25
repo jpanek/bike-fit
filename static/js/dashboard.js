@@ -25,9 +25,9 @@
 
   function state() {
     const mode = (document.querySelector('input[name="mode"]:checked') || {}).value || "adjusted";
-    const ticked = new Set([...document.querySelectorAll(".tick:checked")].filter(t => !t.closest(".bike").hidden).map(t => +t.value));
-    const shown = data.setups.filter(s => ticked.has(s.id) && s[mode]).map(s => ({ id: s.id, st: s[mode] }));
-    return { mode, shown };
+    const ticked = new Set([...document.querySelectorAll(".tick:checked")].filter(t => !t.closest("[data-id]").hidden).map(t => +t.value));
+    const shown = data.setups.filter(s => ticked.has(s.id) && s[mode]).map(s => ({ id: s.id, st: s[mode], match: s.match !== false }));
+    return { mode, shown, ids: ticked };
   }
 
   // Every chart fills the box CSS gives it and is drawn at that real pixel size.
@@ -93,7 +93,7 @@
       svgEl("line", { x1: p[0], y1: p[1], x2: bx, y2: by, class: "leader" }, u);
       svgEl("circle", { cx: p[0], cy: p[1], r: 3.5, class: "mk-dot" }, u);
     }
-    const g = svgEl("g", { class: cls(n) + " mark", tabindex: 0, role: "img", "data-id": n, "data-kind": meta.kind,
+    const g = svgEl("g", { class: cls(n) + " mark" + (meta.match === false ? " nomatch" : "") + (meta.off ? " off" : ""), tabindex: 0, role: "img", "data-id": n, "data-kind": meta.kind,
                            "data-dx": meta.d[0], "data-dy": meta.d[1], "aria-label": tipText(n, meta.kind, meta.d).replace("\n", ". ") }, layers.over);
     svgEl("circle", { cx: bx, cy: by, r: 10, class: "mk" }, g);
     text(g, bx, by + .5, n, "mk-n");
@@ -105,7 +105,7 @@
   function tipText(id, kind, d) {
     const s = data.setups[id - 1] || {};
     const title = [[s.brand, s.name].filter(Boolean).join(" "), s.size ? `size ${s.size}` : ""].filter(Boolean).join(", ");
-    return `${title || "Bike"}\n${signed(d[0])} / ${signed(d[1])} mm`;
+    return `${title || "Bike"}${s.match === false ? " (no match)" : ""}\n${signed(d[0])} / ${signed(d[1])} mm`;
   }
   const makeLayers = svg => ({ under: svgEl("g", {}, svg), over: svgEl("g", {}, svg) });
 
@@ -132,7 +132,9 @@
   // ---- the whole side view ----
   function drawMain(svg, view) {
     const all = [data.fitted.h, data.fitted.s, [0, 0]];
-    for (const s of data.setups) for (const m of ["adjusted", "stock"]) if (s[m]) { if (s[m].h) all.push(s[m].h); if (s[m].s) all.push(s[m].s); }
+    // The scale follows the matching bikes and whatever non-matching bike is ticked, so a far-off one
+    // only moves it when it is asked for.
+    for (const s of data.setups) if (s.match !== false || view.ids.has(s.id)) for (const m of ["adjusted", "stock"]) if (s[m]) { if (s[m].h) all.push(s[m].h); if (s[m].s) all.push(s[m].s); }
     const xmin = Math.min(...all.map(p => p[0])) - 45, xmax = Math.max(...all.map(p => p[0])) + 45;
     const ymin = -35, ymax = Math.max(...all.map(p => p[1])) + 40;
     const left = 34, right = 10, top = 10, bottom = 26;
@@ -184,7 +186,7 @@
     for (const [name, x, y] of fitted) placed.circles.push([X(x), Y(y), 11]);
     for (const v of view.shown) for (const kind of ["h", "s"]) {
       const p = v.st[kind];
-      if (p) badge(layers, [X(p[0]), Y(p[1])], v.id, placed, bounds, { kind, d: v.st["d" + kind] });
+      if (p) badge(layers, [X(p[0]), Y(p[1])], v.id, placed, bounds, { kind, d: v.st["d" + kind], match: v.match });
     }
     for (const [name, x, y] of fitted) {
       svgEl("circle", { cx: X(x), cy: Y(y), r: 10, class: "fit-mark" }, svg);
@@ -205,45 +207,49 @@
   }
 
   // ---- zoomed view around the fitted S or H ----
+  // Each axis is fitted to what is drawn: the fitted point, the tolerance box and the ticked bikes, plus
+  // a small margin. The two axes may therefore have different scales (the box is then a rectangle,
+  // its edges still at the right values).
+  const STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500];
   function drawZoom(svg, kind, view) {
     const w0 = Math.floor(svg.clientWidth);
     if (!w0) return;
     const c = data.fitted[kind], tol = data.tolerance;
     const items = view.shown.filter(v => v.st[kind]);
-    let far = tol;
-    for (const v of items) far = Math.max(far, ...v.st["d" + kind].map(Math.abs));
-    const R = NICE.find(r => r >= far * 1.15) || NICE[NICE.length - 1];
+    const range = i => {
+      const vals = [0, -tol, tol, ...items.map(v => v.st["d" + kind][i])];
+      const lo = Math.min(...vals), hi = Math.max(...vals), pad = Math.max(2, (hi - lo) * 0.08);
+      return [lo - pad, hi + pad];
+    };
+    const [xlo, xhi] = range(0), [ylo, yhi] = range(1);
     const left = 30, right = 8, top = 8, bottom = 20;
     const w = prepare(svg);
     const h = Math.floor(svg.clientHeight);
     if (!h) return;
-    // Equal scale on both axes: R mm must fit the shorter side, the longer side shows more.
-    const k = Math.min((w - left - right) / (2 * R), (h - top - bottom) / (2 * R));
-    const xHalf = (w - left - right) / 2 / k, yHalf = (h - top - bottom) / 2 / k;
-    const cx = left + (w - left - right) / 2, cy = top + (h - top - bottom) / 2;
-    const X = d => cx + d * k, Y = d => cy - d * k;
-    const step = R <= 15 ? 2 : R <= 30 ? 5 : R <= 60 ? 10 : R <= 120 ? 20 : 40;
+    const kx = (w - left - right) / (xhi - xlo), ky = (h - top - bottom) / (yhi - ylo);
+    const X = d => left + (d - xlo) * kx, Y = d => top + (yhi - d) * ky;
+    const stepFor = k => STEPS.find(st => st * k >= 34) || STEPS[STEPS.length - 1];
+    const sx = stepFor(kx), sy = stepFor(ky);
     hatch(svg, "hatch-" + kind);
     const gridG = svgEl("g", {}, svg);
-    let every = 1;                                      // label every n-th line, so labels never touch
-    while (every * step * k < 36) every++;
-    for (let d = -Math.floor(xHalf / step) * step; d <= xHalf; d += step) {
-      svgEl("line", { x1: X(d), y1: Y(yHalf), x2: X(d), y2: Y(-yHalf), class: d === 0 ? "axis" : "grid-z" }, gridG);
-      if (d % (every * step) === 0 && d !== 0) text(gridG, X(d), h - 6, signed(d), "dim-text");
+    for (let d = Math.ceil(xlo / sx) * sx; d <= xhi; d += sx) {
+      svgEl("line", { x1: X(d), y1: top, x2: X(d), y2: h - bottom, class: d === 0 ? "axis" : "grid-z" }, gridG);
+      if (d !== 0) text(gridG, X(d), h - 6, signed(d), "dim-text");
     }
-    for (let d = -Math.floor(yHalf / step) * step; d <= yHalf; d += step) {
-      svgEl("line", { x1: X(-xHalf), y1: Y(d), x2: X(xHalf), y2: Y(d), class: d === 0 ? "axis" : "grid-z" }, gridG);
-      if (d % (every * step) === 0 && d !== 0 && Y(d) > top + 14 && Y(d) < h - bottom - 8) { const t = text(gridG, left - 6, Y(d) + 4, signed(d), "dim-text"); t.setAttribute("text-anchor", "end"); }
+    for (let d = Math.ceil(ylo / sy) * sy; d <= yhi; d += sy) {
+      svgEl("line", { x1: left, y1: Y(d), x2: w - right, y2: Y(d), class: d === 0 ? "axis" : "grid-z" }, gridG);
+      if (d !== 0 && Y(d) > top + 10 && Y(d) < h - bottom - 6) { const t = text(gridG, left - 6, Y(d) + 4, signed(d), "dim-text"); t.setAttribute("text-anchor", "end"); }
     }
-    svgEl("rect", { x: X(-tol), y: Y(tol), width: 2 * tol * k, height: 2 * tol * k, class: "tol", fill: "url(#hatch-" + kind + ")" }, svg);
-    const t = text(svg, w - right - 2, top + 12, `grid ${step} mm`, "scale-text");
+    svgEl("rect", { x: X(-tol), y: Y(tol), width: 2 * tol * kx, height: 2 * tol * ky, class: "tol", fill: "url(#hatch-" + kind + ")" }, svg);
+    const t = text(svg, w - right - 2, top + 12, sx === sy ? `grid ${sx} mm` : `grid ${sx} \u00d7 ${sy} mm`, "scale-text");
     t.setAttribute("text-anchor", "end");
 
     const layers = makeLayers(svg);
+    const cx = X(0), cy = Y(0);
     const bounds = { w, h, x0: left + 2 }, placed = { circles: [[cx, cy, 11]], boxes: [] };
     for (const v of items) {
       const d = v.st["d" + kind];
-      badge(layers, [X(d[0]), Y(d[1])], v.id, placed, bounds, { kind, d });
+      badge(layers, [X(d[0]), Y(d[1])], v.id, placed, bounds, { kind, d, match: v.match });
     }
     svgEl("circle", { cx, cy, r: 10, class: "fit-mark" }, svg);
     text(svg, cx, cy + .5, kind.toUpperCase(), "fit-letter");
@@ -255,7 +261,7 @@
     const tip = document.getElementById("chart-tip");
     if (tip) tip.hidden = true;
     if (tipMark) tipMark.classList.remove("on");
-    document.querySelectorAll(".bike.hl").forEach(t => t.classList.remove("hl"));
+    document.querySelectorAll("[data-id].hl").forEach(t => t.classList.remove("hl"));
     tipMark = null;
   }
   function showTip(mark) {
@@ -278,7 +284,7 @@
     y = Math.max(box.top + 2, Math.min(y, box.bottom - th - 2));
     tip.style.left = x + "px";
     tip.style.top = y + "px";
-    const t = document.querySelector(`.bike[data-id="${mark.dataset.id}"]`);
+    const t = document.querySelector(`[data-id="${mark.dataset.id}"]`);
     if (t) t.classList.add("hl");
   }
   const markOf = e => e.target.closest && e.target.closest(".plot .mark");

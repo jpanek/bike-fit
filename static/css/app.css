@@ -66,7 +66,7 @@ h1, h2, h3 { margin: 0; }
 .board > * { grid-column: 1 / -1; min-width: 0; }
 .board-title { order: 1; align-self: center; }
 .board-tools { order: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; }
-.figures { order: 3; display: grid; gap: .625rem; grid-template-columns: repeat(2, 1fr); }
+.figures { order: 3; grid-column: 1 / -1; min-width: 0; display: grid; gap: .625rem; grid-template-columns: repeat(2, 1fr); }
 .plot-card { order: 4; margin: 0; padding: .5rem; display: flex; position: relative; }
 .plot-body { position: relative; flex: 1; aspect-ratio: var(--plot-ratio, 1); min-width: 0; }
 .plot-body .plot { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -366,7 +366,6 @@ details.assume { padding: 0; border-top: 1px solid #ececef; }
 .miss .why { font-size: .8125rem; margin: .25rem 0 .25rem; }
 .miss.unknown { background: transparent; box-shadow: none; border: 1px dashed #cfd1d8; }
 .miss-sub { margin: 1rem 0 .5rem; font-size: .8125rem; color: var(--ink-3); }
-.miss .row-spec .value { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .miss .row-spec .label { color: var(--ink-3); font-size: .75rem; }
 
 /* ---- default values and brand parameters: small tiles ---- */
@@ -406,3 +405,27 @@ h2.group { font-size: 1rem; font-weight: 600; margin: 1.5rem 0 .6rem; }
 .chip.st-published { background: transparent; border: 1px solid #d5d7dd; }
 .comp-bikes { margin: .5rem 0 0; }
 .ed-field input::placeholder { color: var(--ink-3); font-size: .75rem; }
+
+/* ---- bikes that don't match, on the plots: hollow marks ---- */
+.plot .mark.nomatch .mk { fill: #fff; stroke: var(--c); stroke-width: 2.5; }
+.plot .mark.nomatch .mk-n { fill: var(--c); }
+.plot .mark.nomatch:hover .mk, .plot .mark.nomatch.on .mk { stroke: var(--ink); }
+.plot .mark.off .mk { stroke-dasharray: 3 2.5; }
+.miss.bike .row-spec .value { cursor: help; }
+.bike.miss { cursor: pointer; }
+.miss .bike-top { gap: .6rem; }
+.miss .mark { width: 1.75rem; height: 1.75rem; background: #fff; color: var(--c); box-shadow: inset 0 0 0 2px var(--c); }
+.bike.miss:has(.tick:checked) .mark { background: var(--c); color: #fff; }
+.miss .row-spec .label { min-width: 3.2rem; }
+.miss .row-spec .value { white-space: nowrap; }
+
+/* ---- edit the fit numbers on the fit page ---- */
+.figures-form .edit { display: none; }
+.figures-form[data-editing] .edit { display: inline-flex; }
+.figures-form[data-editing] .show { display: none; }
+.figures-form .try-note.edit { display: none; }
+.figures-form[data-editing] .try-note.edit { display: inline; }
+.figures-form { display: contents; }
+.num-input { width: 100%; min-width: 0; font: inherit; font-size: inherit; font-weight: inherit; letter-spacing: inherit; border: 0; border-bottom: 2px solid var(--ink); background: transparent; padding: 0; outline: none; }
+.numeral.edit { align-items: baseline; gap: .25rem; }
+.figure .numeral.edit { width: 100%; }

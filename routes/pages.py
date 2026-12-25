@@ -2,16 +2,17 @@
 # Purpose: The pages: the list of fits, the form for a new fit, and the matching
 #          frames for a saved fit. The calculation is in bikefit/.
 
-from flask import Blueprint, abort, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from bikefit.calc import evaluate_all
 from bikefit.data import load_sizes
 from bikefit.db import get_connection
 from bikefit.drawing import schematic_svg
 from bikefit.settings import DEFAULTS
-from bikefit.store import add_fit, get_fit, list_fits, list_riders
+from bikefit.store import add_fit, get_fit, list_fits, list_riders, update_fit_numbers
 from bikefit.plot import plot_data
-from routes.forms import blank_form, parse_form
+from routes import security
+from routes.forms import FIELDS, blank_form, parse_form, parse_numbers
 from routes.presenters import misses, tiles
 
 pages = Blueprint("pages", __name__)
@@ -55,7 +56,29 @@ def show_fit(fit_id):
         fit = get_fit(conn, fit_id)
         if fit is None:
             abort(404)
-        results = evaluate_all(load_sizes(conn), fit.fitted, DEFAULTS)
-    return render_template("results.html", fit=fit, tiles=tiles(results),
-                           misses=misses(results, fit.fitted, DEFAULTS),
-                           plot=plot_data(results, fit.fitted, DEFAULTS))
+        # Numbers in the address are tried out, not saved: the page follows them until Save.
+        fitted, edited, problems = fit.fitted, False, []
+        if any(k in request.args for k in FIELDS):
+            tried, problems = parse_numbers({k: request.args.get(k) or f"{getattr(fit.fitted, k):g}" for k in FIELDS})
+            if tried is not None:
+                fitted, edited = tried, tried != fit.fitted
+        results = evaluate_all(load_sizes(conn), fitted, DEFAULTS)
+    return render_template("results.html", fit=fit, fitted=fitted, edited=edited, problems=problems,
+                           csrf=security.token(), tiles=tiles(results),
+                           misses=misses(results, fitted, DEFAULTS),
+                           plot=plot_data(results, fitted, DEFAULTS))
+
+
+@pages.post("/fits/<int:fit_id>/numbers")
+def save_numbers(fit_id):
+    """Keep the numbers that were being tried out."""
+    security.check()
+    fitted, problems = parse_numbers(request.form)
+    if fitted is None:
+        flash(" ".join(problems))
+        return redirect(url_for("pages.show_fit", fit_id=fit_id))
+    with get_connection() as conn:
+        if not update_fit_numbers(conn, fit_id, fitted):
+            abort(404)
+    flash("Saved the new numbers.")
+    return redirect(url_for("pages.show_fit", fit_id=fit_id))

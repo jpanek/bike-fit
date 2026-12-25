@@ -11,6 +11,16 @@ from bikefit.calc import bicycle_h, resolve_part, stock_saddle, stock_spacers
 from bikefit.drawing import neutral_bike
 
 
+def brand_and_model(size):
+    """("Van Rysel", "RCR-F Pro 2025") from a size whose frame name starts with its brand (which may
+    be more than one word)."""
+    frame, brand = size.frame, size.brand
+    if brand and frame.startswith(brand + " "):
+        return brand, frame[len(brand) + 1:]
+    first, _, rest = frame.partition(" ")
+    return brand or first, rest
+
+
 def _round(v):
     return round(v, 2)
 
@@ -53,6 +63,13 @@ def stock_state(result, fitted, settings):
     return _state(h, s, fitted)
 
 
+def miss_state(result, fitted):
+    """The nearest the handlebar gets to the fit (outside the tolerance, that is why it does not
+    match). The saddle is shown where the bike ships with it: it is the setback that is off."""
+    b = result.handlebar.best
+    return b.hx, b.hy
+
+
 def bike_layer(fitted):
     """The faint neutral bike behind the plot: lines [x1, y1, x2, y2, class] and circles
     [cx, cy, r, class], drawn through the fitted S and H (bikefit.drawing.neutral_bike)."""
@@ -62,17 +79,26 @@ def bike_layer(fitted):
 
 
 def plot_data(results, fitted, settings):
-    """{tolerance, closest (id of the nearest adjusted setup), fitted, setups: [{id, adjusted, stock}]} for the matching sizes, in the
-    order given. id counts from 1 and is the number on the tile."""
+    """{tolerance, closest (id of the nearest adjusted setup), fitted, setups: [{id, match, adjusted, stock}]}.
+    The matching sizes come first, in the order given, then the sizes that do not match (and can be
+    calculated). id counts from 1 and is the number on the tile."""
     setups = []
+
+    def entry(r, adjusted, match):
+        setups.append({"id": len(setups) + 1, "match": match,
+                       "name": brand_and_model(r.size)[1], "brand": brand_and_model(r.size)[0],
+                       "family": r.size.family or r.size.model, "size": r.size.size,
+                       "adjusted": adjusted, "stock": stock_state(r, fitted, settings)})
+
     for r in (r for r in results if r.match):
-        setups.append({"id": len(setups) + 1,
-                       "name": r.size.frame.partition(" ")[2], "brand": r.size.brand or r.size.frame.partition(" ")[0],
-                       "family": r.size.family or r.size.model,
-                       "size": r.size.size,
-                       "adjusted": adjusted_state(r, fitted),
-                       "stock": stock_state(r, fitted, settings)})
-    closest = min(setups, key=lambda s: s["adjusted"]["distance"])["id"] if setups else None
+        entry(r, adjusted_state(r, fitted), True)
+    n_match = len(setups)
+    for r in (r for r in results if not r.match and r.handlebar is not None):
+        h = miss_state(r, fitted)
+        stock = stock_state(r, fitted, settings)
+        s = stock["s"] if stock and stock["s"] else None
+        entry(r, _state(h, s, fitted), False)
+    closest = min(setups[:n_match], key=lambda s: s["adjusted"]["distance"])["id"] if n_match else None
     return {"tolerance": settings.tolerance_mm, "closest": closest,
             "fitted": {"h": [fitted.hx, fitted.hy], "s": [-fitted.sx, fitted.sy]},
             "bike": bike_layer(fitted),

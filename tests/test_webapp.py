@@ -77,7 +77,9 @@ class WebApp(unittest.TestCase):
             self.assertIn(("Canyon", "Endurace"), tiles)
             self.assertIn(("Webtest Brand", "Speed"), tiles)
             plot = json.loads(re.search(r'id="plot-data">(.*?)</script>', page, re.S).group(1))
-            self.assertEqual([(s["brand"], s["family"]) for s in plot["setups"]], tiles)
+            self.assertEqual([(s["brand"], s["family"]) for s in plot["setups"] if s["match"]], tiles)
+            nomatch = re.findall(r'class="tile bike c\d+ miss miss"[^>]*data-brand="([^"]*)" data-family="([^"]*)"', page)
+            self.assertEqual([(s["brand"], s["family"]) for s in plot["setups"] if not s["match"]], nomatch)    # same order, same numbers
             self.assertIn('id="bike-filter"', page)
             self.assertIn('id="filter-empty"', page)
         finally:
@@ -103,11 +105,43 @@ class WebApp(unittest.TestCase):
         page = self.client.get(r.headers["Location"]).get_data(as_text=True)
         self.assertIn('<details class="misses" id="misses">', page)   # no "open": closed until opened
         self.assertIn("Bikes that don't match", page)
-        self.assertRegex(page, r'<article class="tile miss miss"[^>]*data-brand="[^"]+" data-family="[^"]+"')
-        self.assertRegex(page, r"\d+ mm too (low|high|short|long)")
+        self.assertRegex(page, r'<article class="tile bike c\d+ miss miss"[^>]*data-id="\d+"[^>]*data-brand="[^"]+" data-family="[^"]+"')
+        self.assertRegex(page, r'<input class="tick" type="checkbox" id="tick\d+" value="\d+">')   # tick one to plot it
+        self.assertRegex(page, r">\d+ mm (low|high|short|long)<")
+        self.assertNotIn("most spacers (", page)                       # the long wording is only the hover text
         self.assertIn('class="seg"', page.split('id="misses"')[1])    # the same bars as the matches
         for m in re.findall(r'class="tile miss unknown".*?</article>', page, re.S):
-            self.assertNotIn(" mm too ", m)                            # not calculable is not "doesn't fit"
+            self.assertNotRegex(m, r"\d+ mm (low|high|short|long)")   # not calculable is not "doesn't fit"
+
+    def fit_numbers(self, fit_id):
+        with self.get_connection() as conn, conn.cursor() as cur:
+            cur.execute("SELECT hx_mm, hy_mm, sx_mm, sy_mm FROM fits WHERE id = %s", (fit_id,))
+            return cur.fetchone()
+
+    def test_numbers_can_be_tried_out_without_saving_and_then_saved(self):
+        import re
+        loc = self.post(hx="500", hy="640", sx="230", sy="720").headers["Location"]
+        fit_id = int(loc.rsplit("/", 1)[1])
+        saved = self.client.get(loc).get_data(as_text=True)
+        self.assertIn("data-edit-numbers", saved)
+        self.assertNotIn("Save these numbers", saved)                  # nothing tried yet
+        tried = self.client.get(loc + "?hx=500&hy=600&sx=230&sy=720").get_data(as_text=True)
+        self.assertIn("Save these numbers", tried)
+        self.assertIn("Reset to saved", tried)
+        self.assertIn('data-editing', tried)
+        self.assertIn('name="hy" value="600"', tried)
+        self.assertNotEqual(re.findall(r'id="plot-data">(.*?)</script>', saved, re.S), re.findall(r'id="plot-data">(.*?)</script>', tried, re.S))
+        self.assertEqual(self.fit_numbers(fit_id), (500.0, 640.0, 230.0, 720.0))        # looking changed nothing
+        bad = self.client.get(loc + "?hy=abc")
+        self.assertIn("must be a number", bad.get_data(as_text=True))
+        self.assertEqual(self.fit_numbers(fit_id), (500.0, 640.0, 230.0, 720.0))
+        token = re.search(r'name="csrf" value="([0-9a-f]+)"', tried).group(1)
+        self.assertEqual(self.client.post(f"/fits/{fit_id}/numbers", data=dict(hx="500", hy="600", sx="230", sy="720")).status_code, 403)
+        r = self.client.post(f"/fits/{fit_id}/numbers", data=dict(csrf=token, hx="500", hy="600", sx="230", sy="720"))
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(self.fit_numbers(fit_id), (500.0, 600.0, 230.0, 720.0))
+        r = self.client.post(f"/fits/{fit_id}/numbers", data=dict(csrf=token, hx="500", hy="x", sx="230", sy="720"))
+        self.assertEqual(self.fit_numbers(fit_id), (500.0, 600.0, 230.0, 720.0))        # a bad value saves nothing
 
     def test_unknown_fit_is_404(self):
         self.assertEqual(self.client.get("/fits/999999999").status_code, 404)

@@ -108,6 +108,7 @@ docs/ tests/
 | `seed/run_sql.py` | Runs one SQL file against the database |
 | `seed/seed_canyon_*.sql` | One file per bike model (manufacturer data) |
 | `seed/seed_trek_madone_sl_gen8_2025.sql` | Trek Madone SL Gen 8 (2025), stems and seat mast caps |
+| `bikefit/components.py`, `templates/components.html` | The Components page (`/components`): every unique cockpit, stem and seatpost; facts read-only, estimated or missing values editable |
 | `bikefit/catalog.py`, `routes/bikes.py`, `templates/bikes.html` | The Bikes page (`/bikes`): every bike in the database by brand and model, read-only, with the brand and model filter; assumed numbers link to the Assumptions page |
 | `seed/seed_van_rysel_rcr_f_pro_2025.sql` | Van Rysel RCR-F Pro (2025): one-piece Deda cockpit and aero seatpost; cockpit height and post minimum insertion left empty (needs measuring) |
 | `seed/seed_van_rysel_edr_cf_2026.sql` | Van Rysel EDR CF (2026), stems and carbon seatposts; seatpost offset and insertion left empty (defaults apply) |
@@ -120,4 +121,4 @@ docs/ tests/
 
 ## Assumptions
 
-Every estimated, assumed or doubted number is listed on the **Assumptions** page of the app, where it can be corrected against a real bike. How it works: [docs/assumptions.md](docs/assumptions.md).
+The default values for missing data are on the **Assumptions** page. Every cockpit, stem and seatpost, with the numbers we estimated or are missing, is on the **Components** page, where they can be corrected against a real bike. How it works: [docs/assumptions.md](docs/assumptions.md).
