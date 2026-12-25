@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Bikes - Gurufit{% endblock %}
-{% macro cell(c) %}{% if c.link %}<a class="quiet" href="{{ url_for('assumptions.page') }}#{{ c.link }}">{{ c.text }}</a>{% else %}{{ c.text }}{% endif %}{% endmacro %}
+{% macro cell(c) %}{% if c.link %}<a class="quiet" href="{{ c.link }}">{{ c.text }}</a>{% else %}{{ c.text }}{% endif %}{% endmacro %}
 {% block content %}
 <section class="panel">
   <div class="panel-head">

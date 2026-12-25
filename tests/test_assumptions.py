@@ -49,9 +49,17 @@ class AssumptionsPage(unittest.TestCase):
 
     def test_the_page_lists_the_marked_numbers_in_groups(self):
         page = self.client.get("/assumptions").get_data(as_text=True)
-        for text in ("Trek RCS Pro Blendr stem", "Canyon CP0048 PACE T-Bar", "Spacers on the bike as it ships",
-                     "Published numbers we doubt", "Endurace CF SLX 2026, size 2XL", "How to measure"):
+        for text in ("Default rules for missing data", 'class="fold-name">Canyon<', 'class="fold-name">Trek<', "RCS Pro Blendr stem",
+                     "CP0048 PACE T-Bar", "Endurace CF SLX 2026, size 2XL", "How to measure"):
             self.assertIn(text, page)
+
+    def test_values_to_type_in_are_on_their_own_page_and_both_are_folded(self):
+        a = self.client.get("/assumptions").get_data(as_text=True)
+        i = self.client.get("/inputs").get_data(as_text=True)
+        self.assertIn("Manual inputs", a)                  # the switch between the two
+        self.assertIn('<details class="tile fold"', a)     # groups start folded (no "open" attribute)
+        self.assertNotIn('<details class="tile fold" data-fold open', a)
+        self.assertNotIn("Default rules for missing data", i)
 
     def test_save_changes_the_value_for_every_row_and_records_it(self):
         r = self.post("/assumptions/save", key=KEY, value="31", status="measured", note="size L")

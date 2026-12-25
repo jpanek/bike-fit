@@ -43,7 +43,7 @@ class BikesPage(unittest.TestCase):
         self.assertIn(f'href="/assumptions#{spacer}"', html)           # spacer information missing -> default
         needs = [v for k, v in ids.items() if k.startswith("cockpits|Webtest Brand|Webtest Cockpit")]
         self.assertTrue(needs)
-        self.assertIn(f'href="/assumptions#{needs[0]}"', html)
+        self.assertIn(f'href="/inputs#{needs[0]}"', html)               # a value to type in lives on Manual inputs
         self.assertIn("Needs measuring", html)
         self.assertIn("needs measuring", html)
 
@@ -53,7 +53,7 @@ class BikesPage(unittest.TestCase):
             conn.execute(Path("seed/seed_van_rysel_rcr_f_pro_2025.sql").read_text())
             conn.commit()
         bikes = self.client.get("/bikes").get_data(as_text=True)
-        page = self.client.get("/assumptions").get_data(as_text=True)
+        page = self.client.get("/inputs").get_data(as_text=True)
         self.assertIn("RCR-F Pro", bikes)
         self.assertIn("needs measuring", bikes)
         self.assertIn("Deda x VR RCR-F cockpit", page)
@@ -67,9 +67,12 @@ class BikesPage(unittest.TestCase):
     def test_every_assumptions_anchor_exists(self):
         import re
         bikes = self.client.get("/bikes").get_data(as_text=True)
-        page = self.client.get("/assumptions").get_data(as_text=True)
-        for a in set(re.findall(r'href="/assumptions#([^"]+)"', bikes)):
-            self.assertIn(f'id="{a}"', page)
+        pages = {"assumptions": self.client.get("/assumptions").get_data(as_text=True),
+                 "inputs": self.client.get("/inputs").get_data(as_text=True)}
+        links = set(re.findall(r'href="/(assumptions|inputs)#([^"]+)"', bikes))
+        self.assertTrue(links)
+        for page, a in links:
+            self.assertIn(f'id="{a}"', pages[page])
 
 
 if __name__ == "__main__":

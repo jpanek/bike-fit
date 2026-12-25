@@ -23,7 +23,8 @@
         <a class="pill{{ ' active' if request.endpoint in ('pages.home', 'pages.show_fit') }}" href="{{ url_for('pages.home') }}">Fits</a>
         <a class="pill{{ ' active' if request.endpoint == 'pages.new_fit' }}" href="{{ url_for('pages.new_fit') }}">New fit</a>
         <a class="pill{{ ' active' if request.endpoint == 'bikes.page' }}" href="{{ url_for('bikes.page') }}">Bikes</a>
-        <a class="pill{{ ' active' if request.endpoint and request.endpoint.startswith('assumptions.') }}" href="{{ url_for('assumptions.page') }}">Assumptions</a>
+        <a class="pill{{ ' active' if request.endpoint in ('assumptions.page', 'assumptions.save', 'assumptions.undo') }}" href="{{ url_for('assumptions.page') }}">Assumptions</a>
+        <a class="pill{{ ' active' if request.endpoint == 'assumptions.inputs_page' }}" href="{{ url_for('assumptions.inputs_page') }}">Inputs</a>
       </nav>
     </header>
     <main>{% block content %}{% endblock %}</main>

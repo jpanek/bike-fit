@@ -1,6 +1,11 @@
 # Assumptions
 
-Some numbers the app uses are not published by the maker, or are published but doubtful. They are all listed on the **Assumptions** page (top menu), where each can be corrected against a real bike. A corrected value counts at once for every fit.
+Some numbers the app uses are not published by the maker, or are published but doubtful. They are listed on two pages in the top menu, both folded and grouped by brand so a long list stays quick to scan:
+
+- **Assumptions** (`/assumptions`): the default rules for missing data, and the estimates, assumed spacers and doubted numbers, by brand. Each row shows its value and status; open it for the explanation, a form to correct it, and where it came from.
+- **Inputs** (`/inputs`, titled Manual inputs): values to type in for one bike or cockpit, mostly what still needs measuring (a one-piece cockpit's height, an aero seatpost's minimum insertion).
+
+Links from the Bikes page land on the right page and open the entry. A corrected value counts at once for every fit.
 
 ## Defaults for missing data
 

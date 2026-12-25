@@ -126,6 +126,16 @@ class Item:
     def info(self):
         return FIELDS[self.field]
 
+    @property
+    def brand(self):
+        """The brand it belongs to ("Default rules" for the general rules)."""
+        return "Default rules" if self.group == "defaults" else self.key.split("|")[1]
+
+    @property
+    def page(self):
+        """Which page it lives on: values to type in ("inputs") or assumptions."""
+        return "inputs" if self.group == "needs" else "assumptions"
+
 
 DEFAULT_KEYS = {"spacer_mm": "spacers", "stem_angle_deg": "angle", "stem_clamp_mm": "height", "headset_cover_mm": "height",
                 "seatpost_setback_round_mm": "setback_round", "seatpost_setback_aero_mm": "setback_aero",

@@ -12,7 +12,7 @@ from bikefit.data import load_sizes
 @dataclass
 class Cell:
     text: str
-    link: str = ""            # anchor id on the Assumptions page, "" when the number is published
+    link: str = ""            # "/assumptions#id" or "/inputs#id", "" when the number is published
 
 
 @dataclass
@@ -50,6 +50,11 @@ class Model:
         return next((r.seatpost.link or r.stem.link for r in self.rows if r.needs_measuring), "")
 
 
+def ref(item):
+    """Where an entry lives: its page and its anchor (the page opens it)."""
+    return f"/{item.page}#{A.anchor_id(item)}"
+
+
 def _n(v, unit=""):
     if v is None:
         return "?"
@@ -84,7 +89,7 @@ def load_catalog(conn):
         brand, frame_year = s.brand, f"{s.model} {s.frame.rsplit(' ', 1)[1]}"
 
         def link(*ks):
-            return next((A.anchor_id(keys[k]) for k in ks if k in keys), "")
+            return next((ref(keys[k]) for k in ks if k in keys), "")
 
         # Stack: a doubted published number links to its entry.
         stack = Cell(_n(s.stack_mm), link(f"frame_sizes|{brand}|{frame_year} {s.size}|stack_mm"))
@@ -98,17 +103,17 @@ def load_catalog(conn):
             lk = link(*part_keys)
             nd = needs_cockpit.get(f"{brand}|{p.model}")
             if nd is not None:
-                needs, lk = True, A.anchor_id(nd)
+                needs, lk = True, ref(nd)
             elif not lk:
                 for fld, tag in (("default_stem_angle_deg", "angle"), ("default_stem_clamp_mm", "height")):
                     if (tag == "angle" and p.angle_default) or (tag == "height" and p.height_default):
-                        lk = A.anchor_id(defaults[fld])
+                        lk = ref(defaults[fld])
                         break
             stem = Cell(f"{p.model} {_n(p.length_mm)} mm" if not needs else f"{p.model} {_n(p.length_mm)} mm, needs measuring", lk)
         # Spacers: assumed for this size, or the default rule.
         sp_link = link(f"frame_sizes|{brand}|{frame_year}|stock_spacer_mm")
         if not sp_link and "spacers" in s.defaults_used:
-            sp_link = A.anchor_id(defaults["default_spacer_mm"])
+            sp_link = ref(defaults["default_spacer_mm"])
         spacers = Cell(f"{_n(s.stock_spacer_mm)} mm, up to {_n(s.max_spacer_mm)}", sp_link)
         # Seatpost.
         post = s.seatpost
@@ -119,14 +124,14 @@ def load_catalog(conn):
         else:
             npost = needs_post.get(f"{brand}|{post.model}")
             if npost is not None or post.offset_mm is None or post.min_insertion_mm is None:
-                sp = Cell(f"{post.model}, needs measuring", A.anchor_id(npost) if npost is not None else "")
+                sp = Cell(f"{post.model}, needs measuring", ref(npost) if npost is not None else "")
                 needs = True
             else:
                 lk = ""
                 for fld, flag in ((f"default_seatpost_setback_{post.shape}_mm", post.setback_default),
                                   ("default_seatpost_min_insertion_mm", post.insertion_default)):
                     if flag and not lk:
-                        lk = A.anchor_id(defaults[fld])
+                        lk = ref(defaults[fld])
                 sp = Cell(f"{post.model}, setback {_n(post.offset_mm)} mm", lk)
         m.rows.append(Row(s.size, stack, Cell(_n(s.reach_mm)), Cell(_n(s.head_tube_angle_deg, "°")),
                           Cell(_n(s.seat_tube_angle_deg, "°")), stem, spacers, sp, needs))
