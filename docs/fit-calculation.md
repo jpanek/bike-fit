@@ -117,5 +117,6 @@ payload = [result_to_dict(r) for r in results]     # plain dicts, ready for json
 
 ## On the fit page
 
+- **Fit limits** (Assumptions page, stored in the database table `rule_defaults`): handlebar height and reach, saddle offset and saddle height tolerances (one number each, counts both ways), shortest and longest stem and the spacer step. The calculation and the plots read them from there.
 - **Edit numbers** makes Sy, Sx, Hy and Hx fields. A changed number reloads the page with the numbers in the address, so the matches, plots and non-matching list follow it; nothing is saved until **Save these numbers**, and **Reset to saved** drops them.
 - **Bikes that don't match** (folded) lists each size with what stops it, in a few words (`Bar 79 mm low`, `Reach 32 mm short`, `Seatpost 38 mm short`, with the longer reason as hover text). Each can be ticked onto the plots like a match (hollow marks, numbered after the matches). The small plots show the ticked points, the fitted point and the tolerance box with a small margin, at the same scale on both axes.

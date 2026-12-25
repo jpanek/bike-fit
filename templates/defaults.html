@@ -15,11 +15,33 @@
     {% for it in its %}
     <article class="tile dtile">
       <h3>{{ it.info.label }}</h3>
-      {{ editor(it) }}
+      {{ editor(it, show_label=False) }}
       {{ about([it]) }}
     </article>
     {% endfor %}
   </div>
   {% endfor %}
 </section>
+{% if limits %}
+<section class="panel" id="limits">
+  <div class="panel-head">
+    <div>
+      <h1 class="display">Fit limits</h1>
+      <p class="lead muted">How far a bike may be from the fit and still count as a match. Each is one number that counts both ways, so 10 means 10 mm over or 10 mm under. The matches and the charts follow what you save.</p>
+    </div>
+  </div>
+  {% for title, its in limits %}
+  <h2 class="group">{{ title }}</h2>
+  <div class="tile-grid small-tiles">
+    {% for it in its %}
+    <article class="tile dtile">
+      <h3>{{ it.info.label }}</h3>
+      {{ editor(it, show_label=False) }}
+      {{ about([it]) }}
+    </article>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
 {% endblock %}

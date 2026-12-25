@@ -75,6 +75,13 @@ class Handlebar(unittest.TestCase):
         self.assertFalse(evaluate(s, fitted, Settings(tolerance_mm=10)).handlebar.ok)
         self.assertTrue(evaluate(s, fitted, Settings(tolerance_mm=15)).handlebar.ok)
 
+    def test_height_and_reach_have_their_own_tolerances(self):
+        s = aeroad(parts=[COCKPIT(110)], max_spacer_mm=0)
+        hx, hy = bicycle_h(606, 419, 73.5, 110, -13, 43, 0)
+        fitted = Fitted(hx + 12, hy, 200, 600)             # reach 12 mm off, height right
+        self.assertFalse(evaluate(s, fitted, Settings(tolerance_hy_mm=30)).handlebar.ok)
+        self.assertTrue(evaluate(s, fitted, Settings(tolerance_hx_mm=15, tolerance_hy_mm=1)).handlebar.ok)
+
     def test_picks_only_spacers_counted_down_from_maximum(self):
         s = aeroad(max_spacer_mm=18, parts=[COCKPIT(110)])
         hx, hy = bicycle_h(606, 419, 73.5, 110, -13, 43, 8)
@@ -158,6 +165,21 @@ class Saddle(unittest.TestCase):
         fit = Fitted(500, 650, sx_b + 20, 700)
         self.assertFalse(check_saddle(s, fit, Settings(saddle_rail_range_mm=15)).ok)
         self.assertTrue(check_saddle(s, fit, Settings(saddle_rail_range_mm=25)).ok)
+
+    def test_saddle_height_tolerance_is_a_setting_that_counts_both_ways(self):
+        # Size M with a made-up Sy of 740 needs the post to go in too little (see above).
+        fit = Fitted(500, 640, 230, 740)
+        m = aeroad("M", seat_tube_length_mm=522)
+        self.assertFalse(check_saddle(m, fit, Settings()).ok)
+        self.assertTrue(check_saddle(m, fit, Settings(saddle_height_tol_mm=10)).ok)
+        self.assertFalse(check_saddle(m, fit, Settings(saddle_height_tol_mm=1)).ok)
+        # And the other way: the seat tube of XL is too long for Sy 650.
+        xl = aeroad("XL", seat_tube_length_mm=582)
+        low = Fitted(500, 640, 230, 650)
+        too_long = lambda r: any("seat tube too long" in x for x in r.reasons)
+        self.assertTrue(too_long(check_saddle(xl, low, Settings())))
+        self.assertTrue(too_long(check_saddle(xl, low, Settings(saddle_height_tol_mm=15))))
+        self.assertFalse(too_long(check_saddle(xl, low, Settings(saddle_height_tol_mm=50))))
 
     def test_missing_seatpost_data_is_said_not_failed(self):
         r = check_saddle(aeroad(seatpost=None), Fitted(500, 650, 200, 700), Settings())

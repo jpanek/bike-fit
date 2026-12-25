@@ -5,10 +5,9 @@
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from bikefit.calc import evaluate_all
-from bikefit.data import load_sizes
+from bikefit.data import load_settings, load_sizes
 from bikefit.db import get_connection
 from bikefit.drawing import schematic_svg
-from bikefit.settings import DEFAULTS
 from bikefit.store import add_fit, get_fit, list_fits, list_riders, update_fit_numbers
 from bikefit.plot import plot_data
 from routes import security
@@ -62,11 +61,12 @@ def show_fit(fit_id):
             tried, problems = parse_numbers({k: request.args.get(k) or f"{getattr(fit.fitted, k):g}" for k in FIELDS})
             if tried is not None:
                 fitted, edited = tried, tried != fit.fitted
-        results = evaluate_all(load_sizes(conn), fitted, DEFAULTS)
+        settings = load_settings(conn)
+        results = evaluate_all(load_sizes(conn), fitted, settings)
     return render_template("results.html", fit=fit, fitted=fitted, edited=edited, problems=problems,
                            csrf=security.token(), tiles=tiles(results),
-                           misses=misses(results, fitted, DEFAULTS),
-                           plot=plot_data(results, fitted, DEFAULTS))
+                           misses=misses(results, fitted, settings),
+                           plot=plot_data(results, fitted, settings))
 
 
 @pages.post("/fits/<int:fit_id>/numbers")

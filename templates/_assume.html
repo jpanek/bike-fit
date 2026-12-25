@@ -1,6 +1,6 @@
 {% macro val(v, it) %}{% if v is none %}–{% else %}{{ v|mm }} {{ it.info.unit }}{% endif %}{% endmacro %}
 {# One editable number: the field, its unit, Save, and a way back. The preview line is filled in by assumptions.js. #}
-{% macro editor(it, label=None, back=None, placeholder=None) %}
+{% macro editor(it, label=None, back=None, placeholder=None, show_label=True) %}
 {% set err = errors.get(it.key) %}
 {% set form = entered.get(it.key) %}
 <div class="ed" id="a-{{ loop_id(it) }}">
@@ -9,7 +9,7 @@
     <input type="hidden" name="key" value="{{ it.key }}">
     {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
     <input type="hidden" name="status" value="{{ 'measured' if it.status == 'measured' else 'estimate' }}">
-    <label class="ed-field"><span class="ed-label">{{ label or it.info.label }}</span>
+    <label class="ed-field">{% if show_label %}<span class="ed-label">{{ label or it.info.label }}</span>{% endif %}
       <span class="inline"><input type="text" inputmode="decimal" name="value" autocomplete="off" aria-label="{{ it.info.label }} of {{ it.part }}"
         value="{{ form.value if form else ('' if it.current is none else it.current|mm) }}"{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}><span class="unit">{{ it.info.unit }}</span></span></label>
     <button class="btn btn-ink btn-sm" type="submit">Save</button>

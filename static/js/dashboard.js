@@ -214,10 +214,10 @@
   function drawZoom(svg, kind, view) {
     const w0 = Math.floor(svg.clientWidth);
     if (!w0) return;
-    const c = data.fitted[kind], tol = data.tolerance;
+    const c = data.fitted[kind], [tx, ty] = data.tol[kind];
     const items = view.shown.filter(v => v.st[kind]);
     const range = i => {
-      const vals = [0, -tol, tol, ...items.map(v => v.st["d" + kind][i])];
+      const t = i === 0 ? tx : ty, vals = [0, -t, t, ...items.map(v => v.st["d" + kind][i])];
       const lo = Math.min(...vals), hi = Math.max(...vals), pad = Math.max(2, (hi - lo) * 0.08);
       return [lo - pad, hi + pad];
     };
@@ -243,7 +243,7 @@
       svgEl("line", { x1: left, y1: Y(d), x2: w - right, y2: Y(d), class: d === 0 ? "axis" : "grid-z" }, gridG);
       if (d !== 0 && Y(d) > top + 10 && Y(d) < h - bottom - 6) { const t = text(gridG, left - 6, Y(d) + 4, signed(d), "dim-text"); t.setAttribute("text-anchor", "end"); }
     }
-    svgEl("rect", { x: X(-tol), y: Y(tol), width: 2 * tol * kx, height: 2 * tol * ky, class: "tol", fill: "url(#hatch-" + kind + ")" }, svg);
+    svgEl("rect", { x: X(-tx), y: Y(ty), width: 2 * tx * kx, height: Math.max(2, 2 * ty * ky), class: "tol", fill: "url(#hatch-" + kind + ")" }, svg);
     const t = text(svg, w - right - 2, top + 12, `grid ${sx} mm`, "scale-text");
     t.setAttribute("text-anchor", "end");
 

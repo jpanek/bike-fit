@@ -414,4 +414,11 @@ INSERT INTO rule_defaults (key, value, original, basis) VALUES
     ('stem_clamp_mm', 40, 40, 'Juraj, 24 December 2026: where the height of a separate stem is missing, assume a clamp 40 mm tall, so 20 mm to the middle. Normal stems are nearly all about 40 mm tall: ENVE 39 to 44 mm across eight stems (road stem 41), Zipp Service Course 41 mm.'),
     ('headset_cover_mm', 10, 10, 'Juraj, 24 December 2026: where the headset cover height is missing, assume 10 mm. Covers vary: low ones are about 5 to 9 mm, FSA also sells 10 and 15 mm ones. A quick look at a few brands, not a survey.'),
     ('seatpost_offset_mm', 15, 15, 'Juraj, 24 December 2026: where the offset (setback) of a seatpost cannot be found, assume 15 mm, for round and aero posts alike. Usually 15 to 20 mm on a classic round post (full range 0 to 25 mm): Cannondale 15 mm, Specialized 20 mm, Bontrager (Trek) 20 mm, Van Rysel RCR 15 mm (BikeRadar and the makers).'),
-    ('seatpost_min_insertion_mm', 80, 80, 'Juraj, 24 December 2026: where the minimum insertion of a normal round seatpost is missing, assume 80 mm (the most is then 100 mm more, as on the Canyon posts). Based on the Canyon posts in the database and typical carbon posts. Only for normal round posts.');
+    ('seatpost_min_insertion_mm', 80, 80, 'Juraj, 24 December 2026: where the minimum insertion of a normal round seatpost is missing, assume 80 mm (the most is then 100 mm more, as on the Canyon posts). Based on the Canyon posts in the database and typical carbon posts. Only for normal round posts.'),
+    ('tol_hy_mm', 10, 10, 'Juraj, 24 December 2026: the handlebar height may be 10 mm off the fit, either way.'),
+    ('tol_hx_mm', 10, 10, 'Juraj, 24 December 2026: the handlebar reach may be 10 mm off the fit, either way.'),
+    ('tol_sx_mm', 15, 15, 'The saddle can move 15 mm forward or back on its rails (the rule the calculation started with).'),
+    ('tol_sy_mm', 0, 0, 'Juraj, 25 December 2026: until now the seatpost had to reach the fitted saddle height exactly, within its insertion limits. This allows some mm either way; 0 keeps it strict.'),
+    ('stem_min_mm', 70, 70, 'The shortest stem or cockpit recommended (the rule the calculation started with).'),
+    ('stem_max_mm', 140, 140, 'The longest stem or cockpit recommended (the rule the calculation started with).'),
+    ('spacer_step_mm', 5, 5, 'Spacers are tried in steps of 5 mm (Juraj, 24 December 2026).');

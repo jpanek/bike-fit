@@ -132,17 +132,17 @@ def miss_tile(r, fitted, settings, n=None):
     hb, sd = r.handlebar, r.saddle
     rows = []
     if not hb.ok:
-        tol = settings.tolerance_mm
+        tol_x, tol_y = settings.tol_hx, settings.tol_hy
         setups = all_setups(r.size, fitted, settings)
         ax = min(setups, key=lambda s: abs(s.gap_hx))
         ay = min(setups, key=lambda s: abs(s.gap_hy))
         part = hb.best.part.kind.capitalize()
-        if abs(ay.gap_hy) > tol:
+        if abs(ay.gap_hy) > tol_y:
             low = ay.gap_hy < 0
             rows.append({"label": "Bar", "stock": False, "bar": segments(hb.spacers, None, ay.spacers_mm),
                          "value": f"{abs(ay.gap_hy):.0f} mm {'low' if low else 'high'}",
                          "title": f"{'Most' if low else 'Fewest'} spacers ({fmt_mm(ay.spacers_mm)} mm) and still too {'low' if low else 'high'}"})
-        if abs(ax.gap_hx) > tol:
+        if abs(ax.gap_hx) > tol_x:
             short = ax.gap_hx < 0
             rows.append({"label": "Reach", "stock": False, "bar": segments(hb.lengths, None, ax.part.length_mm),
                          "value": f"{abs(ax.gap_hx):.0f} mm {'short' if short else 'long'}",

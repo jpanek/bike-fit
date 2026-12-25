@@ -20,6 +20,8 @@ SECTIONS = (("Handlebar", ORDER[:4]), ("Seatpost", ORDER[4:]))
 ORDER = ["default_spacer_mm", "default_stem_clamp_mm", "default_stem_angle_deg", "default_headset_cover_mm",
          "default_seatpost_offset_mm", "default_seatpost_min_insertion_mm"]
 SECTIONS = (("Handlebar", ORDER[:4]), ("Seatpost", ORDER[4:]))
+LIMIT_SECTIONS = (("Either direction", ["limit_tol_hy_mm", "limit_tol_hx_mm", "limit_tol_sx_mm", "limit_tol_sy_mm"]),
+                  ("Ranges", ["limit_stem_min_mm", "limit_stem_max_mm", "limit_spacer_step_mm"]))
 
 
 def render_page(section="assumptions", errors=None, entered=None, status=200):
@@ -36,7 +38,9 @@ def render_page(section="assumptions", errors=None, entered=None, status=200):
         return render_template("components.html", kinds=[(t, label, brands.get(k, {})) for t, k, label in C.KINDS], **common), status
     by_field = {i.field: i for i in items if i.group == "defaults"}
     sections = [(t, [by_field[f] for f in fs if f in by_field]) for t, fs in SECTIONS]
-    return render_template("defaults.html", sections=sections, **common), status
+    by_field = {i.field: i for i in items if i.group == "limits"}
+    limits = [(t, [by_field[f] for f in fs if f in by_field]) for t, fs in LIMIT_SECTIONS]
+    return render_template("defaults.html", sections=sections, limits=[x for x in limits if x[1]], **common), status
 
 
 def back_to(item):

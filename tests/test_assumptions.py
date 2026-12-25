@@ -253,6 +253,27 @@ class DefaultRules(unittest.TestCase):
         with self.get_connection() as conn:
             self.assertEqual(A.find(conn, key).current, 30.0)
 
+    def test_fit_limits_are_kept_in_the_database_and_the_calculation_reads_them(self):
+        from bikefit import assumptions as A
+        from bikefit.data import load_settings
+        page = self.client.get("/assumptions").get_data(as_text=True)
+        for text in ("Fit limits", "Handlebar height (Hy)", "Handlebar reach (Hx)", "Saddle offset (Sx)",
+                     "Saddle height (Sy)", "Shortest stem or cockpit", "Longest stem or cockpit", "Spacer step"):
+            self.assertIn(text, page)
+        with self.get_connection() as conn:
+            s = load_settings(conn)
+            self.assertEqual((s.tol_hx, s.tol_hy, s.saddle_rail_range_mm, s.saddle_height_tol_mm), (10, 10, 15, 0))
+            key = [i.key for i in A.load_items(conn) if i.field == "limit_tol_hy_mm"][0]
+        with self.client.session_transaction() as sess:
+            sess["csrf"] = "tok"
+        post = lambda v: self.client.post("/assumptions/save", data=dict(csrf="tok", key=key, value=v, status="estimate", note=""))
+        self.assertEqual(post("14").status_code, 302)
+        with self.get_connection() as conn:
+            s = load_settings(conn)
+            self.assertEqual((s.tol_hy, s.tol_hx), (14, 10))
+        self.assertEqual(post("-3").status_code, 400)
+        self.client.post("/assumptions/undo", data=dict(csrf="tok", key=key))
+
     def test_the_defaults_can_not_be_set_to_nonsense(self):
         its = self.items()
         key = [k for k, i in its.items() if i.field == "default_stem_clamp_mm"][0]

@@ -227,9 +227,9 @@ class HandlebarResult:
 
 def check_handlebar(size, fitted, settings):
     setups = all_setups(size, fitted, settings)
-    tol = settings.tolerance_mm
+    tol_x, tol_y = settings.tol_hx, settings.tol_hy
     within = [s for s in setups
-              if abs(s.gap_hx) <= tol and abs(s.gap_hy) <= tol]
+              if abs(s.gap_hx) <= tol_x and abs(s.gap_hy) <= tol_y]
     spacers = sorted({s.spacers_mm for s in setups}, reverse=True)
     lengths = sorted({s.part.length_mm for s in setups})
     if within:
@@ -241,8 +241,8 @@ def check_handlebar(size, fitted, settings):
     # Which axis can't be reached at all, whatever the other one does?
     ax = min(setups, key=lambda s: abs(s.gap_hx))
     ay = min(setups, key=lambda s: abs(s.gap_hy))
-    hx_unreachable = abs(ax.gap_hx) > tol
-    hy_unreachable = abs(ay.gap_hy) > tol
+    hx_unreachable = abs(ax.gap_hx) > tol_x
+    hy_unreachable = abs(ay.gap_hy) > tol_y
     if hy_unreachable:
         if ay.gap_hy < 0:
             reasons.append(
@@ -323,7 +323,10 @@ def _check_post(size, fitted, settings, post):
         rail = fitted.sy / math.sin(sta_r)
         res.rail_height_mm = rail
         res.rail_range = (post.min_rail_mm, post.max_rail_mm)
-        if rail < post.min_rail_mm:
+        slack = settings.saddle_height_tol_mm / math.sin(sta_r)    # the height may be off this much, either way
+        if rail + slack >= post.min_rail_mm and rail - slack <= post.max_rail_mm:
+            pass
+        elif rail < post.min_rail_mm:
             res.ok = False
             res.reasons.append(f"saddle too low: the rails would be at {rail:.0f} mm, "
                                f"the lowest this mast cap reaches is {post.min_rail_mm:g} mm")
@@ -342,7 +345,10 @@ def _check_post(size, fitted, settings, post):
         res.extension_mm = ext
         res.insertion_mm = ins
         res.insertion_range = (post.min_insertion_mm, post.max_insertion_mm)
-        if ins < post.min_insertion_mm:
+        slack = settings.saddle_height_tol_mm / math.sin(sta_r)    # the height may be off this much, either way
+        if ins - slack <= post.max_insertion_mm and ins + slack >= post.min_insertion_mm:
+            pass                                                   # some height within the limit works
+        elif ins < post.min_insertion_mm:
             res.ok = False
             if ins <= 0:
                 res.reasons.append(

@@ -16,13 +16,35 @@ def load_defaults(conn):
     out = {"spacer_mm": DEFAULTS.default_max_spacer_mm, "stem_angle_deg": DEFAULTS.default_stem_angle_deg,
            "stem_clamp_mm": DEFAULTS.default_stem_clamp_mm, "headset_cover_mm": DEFAULTS.default_headset_cover_mm,
            "seatpost_offset_mm": DEFAULTS.default_seatpost_offset_mm,
-           "seatpost_min_insertion_mm": DEFAULTS.default_seatpost_min_insertion_mm}
+           "seatpost_min_insertion_mm": DEFAULTS.default_seatpost_min_insertion_mm,
+           # the limits of the fit calculation (the "Fit limits" on the Assumptions page)
+           "tol_hy_mm": DEFAULTS.tol_hy, "tol_hx_mm": DEFAULTS.tol_hx,
+           "tol_sx_mm": DEFAULTS.saddle_rail_range_mm, "tol_sy_mm": DEFAULTS.saddle_height_tol_mm,
+           "stem_min_mm": DEFAULTS.stem_min_mm, "stem_max_mm": DEFAULTS.stem_max_mm,
+           "spacer_step_mm": DEFAULTS.spacer_step_mm}
     with conn.cursor() as cur:
         cur.execute("SELECT to_regclass('rule_defaults')")
         if cur.fetchone()[0] is not None:
             cur.execute("SELECT key, value FROM rule_defaults")
             out.update(dict(cur.fetchall()))
     return out
+
+
+def settings_from_rules(rules):
+    """The calculation settings with the values kept in the database (rule_defaults) put in."""
+    return dataclasses.replace(
+        DEFAULTS, default_max_spacer_mm=rules["spacer_mm"], default_stem_angle_deg=rules["stem_angle_deg"],
+        default_stem_clamp_mm=rules["stem_clamp_mm"], default_headset_cover_mm=rules["headset_cover_mm"],
+        default_seatpost_offset_mm=rules["seatpost_offset_mm"],
+        default_seatpost_min_insertion_mm=rules["seatpost_min_insertion_mm"],
+        tolerance_hy_mm=rules["tol_hy_mm"], tolerance_hx_mm=rules["tol_hx_mm"],
+        saddle_rail_range_mm=rules["tol_sx_mm"], saddle_height_tol_mm=rules["tol_sy_mm"],
+        stem_min_mm=rules["stem_min_mm"], stem_max_mm=rules["stem_max_mm"], spacer_step_mm=rules["spacer_step_mm"])
+
+
+def load_settings(conn):
+    """The settings every calculation uses: the built-in ones with the database values on top."""
+    return settings_from_rules(load_defaults(conn))
 
 
 def _rows(cur, sql, params=None):
@@ -136,12 +158,7 @@ def load_sizes(conn, category="road"):
         return ("stem", row["stem_id"])
 
     rules = load_defaults(conn)
-    rule_settings = dataclasses.replace(DEFAULTS, default_max_spacer_mm=rules["spacer_mm"],
-                                        default_stem_angle_deg=rules["stem_angle_deg"],
-                                        default_stem_clamp_mm=rules["stem_clamp_mm"],
-                                        default_headset_cover_mm=rules["headset_cover_mm"],
-                                        default_seatpost_offset_mm=rules["seatpost_offset_mm"],
-                                        default_seatpost_min_insertion_mm=rules["seatpost_min_insertion_mm"])
+    rule_settings = settings_from_rules(rules)
     sizes = []
     for f in frames:
         keys, stock_key, post = set(), None, None

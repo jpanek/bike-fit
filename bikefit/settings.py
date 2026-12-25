@@ -14,6 +14,13 @@ class Settings:
     # Match tolerance on each axis: bicycle H may differ from fitted H by this
     # much in Hx and in Hy (Juraj, 24 Dec 2026: start at 10, may change).
     tolerance_mm: float = 10.0
+    # Separate limits for the two handlebar axes; left empty, both use tolerance_mm. Set from the
+    # database (rule_defaults) by data.load_settings.
+    tolerance_hx_mm: float = None
+    tolerance_hy_mm: float = None
+    # How far the saddle height may differ from the fitted height, either way, before the size is
+    # out. 0 means the seatpost must reach the fitted height within its insertion limits.
+    saddle_height_tol_mm: float = 0.0
 
     # Stem or cockpit lengths outside this range are never recommended. The
     # lengths actually allowed also have to be ones the manufacturer makes.
@@ -51,6 +58,15 @@ class Settings:
     # not apply to them (matched against the frame name as shown, with its year).
     # Only the 2023 Ultimate: its sheet gives Stack+, not effective stack.
     effective_check_skip_frames: tuple = ("Canyon Ultimate CFR 2023",)
+
+
+    @property
+    def tol_hx(self):
+        return self.tolerance_mm if self.tolerance_hx_mm is None else self.tolerance_hx_mm
+
+    @property
+    def tol_hy(self):
+        return self.tolerance_mm if self.tolerance_hy_mm is None else self.tolerance_hy_mm
 
 
 DEFAULTS = Settings()

@@ -17,8 +17,7 @@ import re
 from dataclasses import dataclass, field
 
 from bikefit.calc import evaluate_all
-from bikefit.data import load_sizes
-from bikefit.settings import DEFAULTS
+from bikefit.data import load_settings, load_sizes
 from bikefit.store import list_fits
 
 # What each editable field is, in plain words, its limits, and how to measure it.
@@ -29,7 +28,7 @@ FIELDS = {
         off="A few mm either way. One mm here moves the bars about one mm.",
         measure="With the stem on the bike, measure from the top of the frame (where the headset cover meets the head tube) up to the centre of the bar clamp, along the steerer. Take away any spacers you can see between the two, and enter the rest."),
     "angle_deg": dict(
-        label="Angle", unit="degrees", lo=-30, hi=30, step=0.5,
+        label="Angle", unit="°", lo=-30, hi=30, step=0.5,
         plain="How far the stem points up or down from square to the steerer. Negative points down.",
         off="A couple of degrees. At 100 mm long, one degree moves the bar about 2 mm up or down.",
         measure="Lay a digital level along the top of the stem, then on the steerer or head tube, and subtract: the stem angle is the angle of the stem against the line square to the steerer."),
@@ -41,7 +40,7 @@ FIELDS.update({
         off="One or two spacers, 5 to 10 mm. It limits how low the bars can go.",
         measure="Check a real bike of this make: how many spacers does the frame allow (the maker's manual or build page), and how many come fitted."),
     "default_stem_angle_deg": dict(
-        label="Stem angle", unit="degrees", lo=-30, hi=30, step=0.5,
+        label="Stem angle", unit="°", lo=-30, hi=30, step=0.5,
         plain="The angle of a stem or cockpit whose own angle isn't known. Negative points down.",
         off="A few degrees. At 100 mm long, one degree moves the bar about 2 mm up or down.",
         measure="Lay a digital level along the top of the stem, then on the steerer or head tube, and subtract."),
@@ -80,6 +79,32 @@ FIELDS.update({
         off="Carbon posts are usually marked 60 to 110 mm.",
         measure="Read the minimum insertion line printed on the post, and measure from the bottom end to it."),
 })
+LIMITS = {   # key in rule_defaults -> (label, unit, lo, hi, step, plain, off)
+    "tol_hy_mm": ("Handlebar height (Hy)", 0, 50, 1,
+                  "How far the handlebar height of a bike may be from the fitted height, up or down. One number that counts both ways: 10 means 10 mm higher or 10 mm lower is still a match.",
+                  "A matter of taste: it decides how many sizes count as matching."),
+    "tol_hx_mm": ("Handlebar reach (Hx)", 0, 50, 1,
+                  "How far the handlebar reach of a bike may be from the fitted reach, forward or back. One number that counts both ways.",
+                  "A matter of taste: it decides how many sizes count as matching."),
+    "tol_sx_mm": ("Saddle offset (Sx)", 0, 50, 1,
+                  "How far the saddle may be moved forward or back on its rails to reach the fitted setback. One number that counts both ways.",
+                  "Most rails give 30 mm of travel in all, so 15 either way."),
+    "tol_sy_mm": ("Saddle height (Sy)", 0, 30, 1,
+                  "How far the saddle height may be from the fitted height, up or down, before the size is out. 0 means the seatpost must reach the fitted height, within its insertion limits. One number that counts both ways.",
+                  "Zero is strict: a seatpost that is 1 mm too short rules the size out."),
+    "stem_min_mm": ("Shortest stem or cockpit", 30, 130, 5,
+                    "The shortest stem or cockpit length the app will recommend. The length must also be one the maker sells.",
+                    "A matter of taste."),
+    "stem_max_mm": ("Longest stem or cockpit", 80, 180, 5,
+                    "The longest stem or cockpit length the app will recommend. The length must also be one the maker sells.",
+                    "A matter of taste."),
+    "spacer_step_mm": ("Spacer step", 1, 20, 1,
+                       "Spacers are tried from the most the frame allows downwards, in steps of this size, never above the maximum.",
+                       "Spacers come in 2.5, 5, 10 and 15 mm; 5 mm is the usual step."),
+}
+for _k, (_label, _lo, _hi, _step, _plain, _off) in LIMITS.items():
+    FIELDS["limit_" + _k] = dict(label=_label, unit="mm", lo=_lo, hi=_hi, step=_step, plain=_plain, off=_off,
+                                 measure="Not measured: it is a rule you choose. Change it and the matches follow.")
 TABLES = {"stems": "stem", "cockpits": "cockpit", "frame_sizes": "size", "seatposts": "seatpost"}
 
 
@@ -114,7 +139,7 @@ class Item:
     @property
     def brand(self):
         """The brand it belongs to ("Default rules" for the general rules)."""
-        return "Default rules" if self.group == "defaults" else self.key.split("|")[1]
+        return {"defaults": "Default rules", "limits": "Fit limits"}.get(self.group) or self.key.split("|")[1]
 
     @property
     def owner(self):
@@ -124,7 +149,7 @@ class Item:
     @property
     def page(self):
         """Which page it lives on: the general default values, or the component it belongs to."""
-        return "assumptions" if self.group == "defaults" else "components"
+        return "assumptions" if self.group in ("defaults", "limits") else "components"
 
 
 DEFAULT_KEYS = {"spacer_mm": "spacers", "stem_angle_deg": "angle", "stem_clamp_mm": "height", "headset_cover_mm": "height",
@@ -235,7 +260,16 @@ def load_items(conn):
                               FIELDS[f"default_{key}"]["label"], [key], value, original, st, note,
                               changed_at.isoformat() if changed_at else "", basis, "", None,
                               frames if frames else ["No bike in the database uses this default at the moment."]))
-    items.sort(key=lambda i: {"defaults": 0, "needs": 1}.get(i.group, 2))
+        for key in LIMITS:
+            if key not in by_key:
+                continue
+            _, value, original, status, note, changed_at, basis = by_key[key]
+            st = "measured" if status == "measured" else ("adjusted" if changed_at is not None else "estimate")
+            items.append(Item(f"rule_defaults|limits|{key}|limit_{key}", "rule_defaults", f"limit_{key}", "limits",
+                              LIMITS[key][0], [key], value, original, st, note,
+                              changed_at.isoformat() if changed_at else "", basis, "", None,
+                              ["Every fit, every bike."]))
+    items.sort(key=lambda i: {"defaults": 0, "limits": 1, "needs": 2}.get(i.group, 3))
     return items
 
 
@@ -320,9 +354,10 @@ def undo(conn, key):
 def _matches(conn):
     fits = list_fits(conn)
     sizes = load_sizes(conn)
+    settings = load_settings(conn)
     out = set()
     for f in fits:
-        for r in evaluate_all(sizes, f.fitted, DEFAULTS):
+        for r in evaluate_all(sizes, f.fitted, settings):
             if r.match:
                 out.add((f.id, r.size.frame, r.size.size))
     return fits, out

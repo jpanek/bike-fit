@@ -99,7 +99,9 @@ def plot_data(results, fitted, settings):
         s = stock["s"] if stock and stock["s"] else None
         entry(r, _state(h, s, fitted), False)
     closest = min(setups[:n_match], key=lambda s: s["adjusted"]["distance"])["id"] if n_match else None
-    return {"tolerance": settings.tolerance_mm, "closest": closest,
+    return {"tolerance": settings.tolerance_mm,
+            "tol": {"h": [settings.tol_hx, settings.tol_hy], "s": [settings.saddle_rail_range_mm, settings.saddle_height_tol_mm]},
+            "closest": closest,
             "fitted": {"h": [fitted.hx, fitted.hy], "s": [-fitted.sx, fitted.sy]},
             "bike": bike_layer(fitted),
             "setups": setups}
