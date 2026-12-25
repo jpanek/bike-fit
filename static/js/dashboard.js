@@ -207,9 +207,9 @@
   }
 
   // ---- zoomed view around the fitted S or H ----
-  // Each axis is fitted to what is drawn: the fitted point, the tolerance box and the ticked bikes, plus
-  // a small margin. The two axes may therefore have different scales (the box is then a rectangle,
-  // its edges still at the right values).
+  // The view is fitted to what is drawn (the fitted point, the tolerance box and the ticked bikes,
+  // plus a small margin) with the same scale on both axes. The shorter side decides the scale; the
+  // longer side just shows more of the grid around it.
   const STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500];
   function drawZoom(svg, kind, view) {
     const w0 = Math.floor(svg.clientWidth);
@@ -221,15 +221,18 @@
       const lo = Math.min(...vals), hi = Math.max(...vals), pad = Math.max(2, (hi - lo) * 0.08);
       return [lo - pad, hi + pad];
     };
-    const [xlo, xhi] = range(0), [ylo, yhi] = range(1);
+    const [xlo0, xhi0] = range(0), [ylo0, yhi0] = range(1);
     const left = 30, right = 8, top = 8, bottom = 20;
     const w = prepare(svg);
     const h = Math.floor(svg.clientHeight);
     if (!h) return;
-    const kx = (w - left - right) / (xhi - xlo), ky = (h - top - bottom) / (yhi - ylo);
-    const X = d => left + (d - xlo) * kx, Y = d => top + (yhi - d) * ky;
-    const stepFor = k => STEPS.find(st => st * k >= 34) || STEPS[STEPS.length - 1];
-    const sx = stepFor(kx), sy = stepFor(ky);
+    const pw = w - left - right, ph = h - top - bottom;
+    const k = Math.min(pw / (xhi0 - xlo0), ph / (yhi0 - ylo0));
+    const xmid = (xlo0 + xhi0) / 2, ymid = (ylo0 + yhi0) / 2;
+    const xlo = xmid - pw / 2 / k, xhi = xmid + pw / 2 / k, ylo = ymid - ph / 2 / k, yhi = ymid + ph / 2 / k;
+    const X = d => left + (d - xlo) * k, Y = d => top + (yhi - d) * k;
+    const stepFor = kk => STEPS.find(st => st * kk >= 34) || STEPS[STEPS.length - 1];
+    const sx = stepFor(k), sy = sx, kx = k, ky = k;
     hatch(svg, "hatch-" + kind);
     const gridG = svgEl("g", {}, svg);
     for (let d = Math.ceil(xlo / sx) * sx; d <= xhi; d += sx) {
@@ -241,7 +244,7 @@
       if (d !== 0 && Y(d) > top + 10 && Y(d) < h - bottom - 6) { const t = text(gridG, left - 6, Y(d) + 4, signed(d), "dim-text"); t.setAttribute("text-anchor", "end"); }
     }
     svgEl("rect", { x: X(-tol), y: Y(tol), width: 2 * tol * kx, height: 2 * tol * ky, class: "tol", fill: "url(#hatch-" + kind + ")" }, svg);
-    const t = text(svg, w - right - 2, top + 12, sx === sy ? `grid ${sx} mm` : `grid ${sx} \u00d7 ${sy} mm`, "scale-text");
+    const t = text(svg, w - right - 2, top + 12, `grid ${sx} mm`, "scale-text");
     t.setAttribute("text-anchor", "end");
 
     const layers = makeLayers(svg);
