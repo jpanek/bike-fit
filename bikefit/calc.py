@@ -82,6 +82,7 @@ class SizeData:
     wheelbase_mm: Optional[float] = None
     brand: str = ""                       # e.g. "Canyon"; for the results filter, not the calculation
     family: Optional[str] = None          # e.g. "Aeroad" (frames.family)
+    not_calculated: str = ""              # why this size is kept out of the matches (a front end the numbers can't describe)
     bb_drop_mm: Optional[float] = None    # Canyon's "Bottom Bracket Offset" when the drop column is empty
 
 
@@ -182,6 +183,8 @@ def all_setups(size, fitted, settings):
 
     Raises ValueError with a plain reason when the size can't be calculated.
     """
+    if size.not_calculated:
+        raise ValueError(size.not_calculated)
     missing = [name for name, v in (
         ("stack", size.stack_mm), ("reach", size.reach_mm),
         ("head tube angle", size.head_tube_angle_deg)) if v is None]

@@ -266,3 +266,15 @@ class Adjustments(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NotCalculated(unittest.TestCase):
+    def test_a_flagged_size_is_kept_out_with_its_reason(self):
+        f = Fitted(hx=500, hy=650, sx=100, sy=700) if False else None
+        import inspect
+        sig = inspect.signature(Fitted)
+        kw = {k: 1.0 for k in sig.parameters}
+        fitted = Fitted(**kw)
+        r = evaluate(aeroad(not_calculated="front suspension; front end height unknown"), fitted, Settings())
+        self.assertFalse(r.match)
+        self.assertEqual(r.cannot_calculate, "front suspension; front end height unknown")

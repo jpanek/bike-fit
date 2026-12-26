@@ -81,6 +81,7 @@ def load_sizes(conn, category="road"):
                    fs.max_spacer_height_mm, fs.stock_spacer_mm,
                    (fs.manufacturer_specs->'estimated_fields'->'stock_spacer_mm' IS NOT NULL) AS stock_marked,
                    fs.head_tube_length_mm,
+                   COALESCE(fs.manufacturer_specs->>'not_calculated', '') AS not_calculated,
                    fs.chainstay_length_mm, fs.wheelbase_mm,
                    COALESCE(fs.bottom_bracket_drop_mm,
                             CASE WHEN fs.manufacturer_specs->>'Bottom Bracket Offset in mm (l)' ~ '^[0-9.]+$'
@@ -243,7 +244,8 @@ def load_sizes(conn, category="road"):
             stock_part=stock_part,
             seatpost=post, seatpost_candidates=candidates,
             head_tube_length_mm=f["head_tube_length_mm"], chainstay_mm=f["chainstay_length_mm"],
-            wheelbase_mm=f["wheelbase_mm"], bb_drop_mm=f["bb_drop_mm"]))
+            wheelbase_mm=f["wheelbase_mm"], bb_drop_mm=f["bb_drop_mm"],
+            not_calculated=f["not_calculated"]))
     return sizes
 
 
