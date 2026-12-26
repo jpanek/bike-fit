@@ -1,0 +1,120 @@
+-- File: seed_canyon_compatibility_2026.sql
+-- Purpose: Compatibility entries for Canyon parts, read from the compatibility lists on Canyon's own part pages
+--          (canyon.com/en-de, 26 December 2026): CP0048 PACE T-Bar, SP0064, SP0095.
+-- A frame's stock entries are never downgraded. Where Canyon's page shows no compatibility list (CP0018, ST0035) or the page
+-- was not found (SP0057, SP0093, SP0105), nothing is entered: not known.
+-- SP0044: Canyon's shop search for 'SP0044' returns no SP0044 product (it returns the SP0064), so it is not loaded.
+--
+-- Safe to rerun: rows are added only if missing; compatibility rows are updated.
+
+BEGIN;
+
+-- compatibility: Canyon Aeroad CFR 2026 <- CP0048 PACE T-Bar: compatible
+INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
+SELECT f.id, p.id, 'compatible', 'Canyon''s page for the CP0048 PACE T-Bar lists Aeroad, Endurace, Endurace:ONfly, Grail, Inflite and Ultimate as compatible (stock where the bike ships with it).', 'https://www.canyon.com/en-de/gear/bike-parts/handlebars-and-stems/canyon-pace-cp0048-t-bar/9102472.html', NOW(), FALSE, '{}'::jsonb
+FROM frames f
+JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Canyon'
+JOIN cockpits p ON p.model = 'CP0048 PACE T-Bar'
+JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
+WHERE f.model = 'Aeroad CFR' AND f.model_year = 2026
+ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
+WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+
+-- compatibility: Canyon Endurace CF SLX 2026 <- CP0048 PACE T-Bar: compatible
+INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
+SELECT f.id, p.id, 'compatible', 'Canyon''s page for the CP0048 PACE T-Bar lists Aeroad, Endurace, Endurace:ONfly, Grail, Inflite and Ultimate as compatible (stock where the bike ships with it).', 'https://www.canyon.com/en-de/gear/bike-parts/handlebars-and-stems/canyon-pace-cp0048-t-bar/9102472.html', NOW(), FALSE, '{}'::jsonb
+FROM frames f
+JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Canyon'
+JOIN cockpits p ON p.model = 'CP0048 PACE T-Bar'
+JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
+WHERE f.model = 'Endurace CF SLX' AND f.model_year = 2026
+ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
+WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+
+-- compatibility: Canyon Endurace CFR 2026 <- CP0048 PACE T-Bar: compatible
+INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
+SELECT f.id, p.id, 'compatible', 'Canyon''s page for the CP0048 PACE T-Bar lists Aeroad, Endurace, Endurace:ONfly, Grail, Inflite and Ultimate as compatible (stock where the bike ships with it).', 'https://www.canyon.com/en-de/gear/bike-parts/handlebars-and-stems/canyon-pace-cp0048-t-bar/9102472.html', NOW(), FALSE, '{}'::jsonb
+FROM frames f
+JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Canyon'
+JOIN cockpits p ON p.model = 'CP0048 PACE T-Bar'
+JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
+WHERE f.model = 'Endurace CFR' AND f.model_year = 2026
+ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
+WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+
+-- compatibility: Canyon Ultimate CFR 2026 <- CP0048 PACE T-Bar: compatible
+INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
+SELECT f.id, p.id, 'compatible', 'Canyon''s page for the CP0048 PACE T-Bar lists Aeroad, Endurace, Endurace:ONfly, Grail, Inflite and Ultimate as compatible (stock where the bike ships with it).', 'https://www.canyon.com/en-de/gear/bike-parts/handlebars-and-stems/canyon-pace-cp0048-t-bar/9102472.html', NOW(), FALSE, '{}'::jsonb
+FROM frames f
+JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Canyon'
+JOIN cockpits p ON p.model = 'CP0048 PACE T-Bar'
+JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
+WHERE f.model = 'Ultimate CFR' AND f.model_year = 2026
+ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
+WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+
+-- compatibility: Canyon Endurace CF 2026 <- CP0048 PACE T-Bar: compatible
+INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
+SELECT f.id, p.id, 'compatible', 'Canyon''s page for the CP0048 PACE T-Bar lists Aeroad, Endurace, Endurace:ONfly, Grail, Inflite and Ultimate as compatible (stock where the bike ships with it).', 'https://www.canyon.com/en-de/gear/bike-parts/handlebars-and-stems/canyon-pace-cp0048-t-bar/9102472.html', NOW(), FALSE, '{}'::jsonb
+FROM frames f
+JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Canyon'
+JOIN cockpits p ON p.model = 'CP0048 PACE T-Bar'
+JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
+WHERE f.model = 'Endurace CF' AND f.model_year = 2026
+ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
+WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+
+-- compatibility: Canyon Ultimate CFR 2023 <- SP0064: compatible
+INSERT INTO frame_component_fitments (frame_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
+SELECT f.id, p.id, 'compatible', 'Canyon''s page for the SP0064: ''Compatible with all Ultimate from MY23''.', 'https://www.canyon.com/en-de/gear/bike-parts/posts-and-clamps/canyon-sp0064-cf-lightweight-seatpost/10011913.html', NOW(), FALSE, '{}'::jsonb
+FROM frames f
+JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Canyon'
+JOIN seatposts p ON p.model = 'SP0064'
+JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
+WHERE f.model = 'Ultimate CFR' AND f.model_year = 2023
+ON CONFLICT (frame_id, seatpost_id) WHERE frame_id IS NOT NULL AND seatpost_id IS NOT NULL
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
+WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+
+-- compatibility: Canyon Ultimate CFR 2026 <- SP0064: compatible
+INSERT INTO frame_component_fitments (frame_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
+SELECT f.id, p.id, 'compatible', 'Canyon''s page for the SP0064: ''Compatible with all Ultimate from MY23''.', 'https://www.canyon.com/en-de/gear/bike-parts/posts-and-clamps/canyon-sp0064-cf-lightweight-seatpost/10011913.html', NOW(), FALSE, '{}'::jsonb
+FROM frames f
+JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Canyon'
+JOIN seatposts p ON p.model = 'SP0064'
+JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
+WHERE f.model = 'Ultimate CFR' AND f.model_year = 2026
+ON CONFLICT (frame_id, seatpost_id) WHERE frame_id IS NOT NULL AND seatpost_id IS NOT NULL
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
+WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+
+-- compatibility: Canyon Ultimate CFR 2026 <- SP095: compatible
+INSERT INTO frame_component_fitments (frame_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
+SELECT f.id, p.id, 'compatible', 'Canyon''s page for the SP0095 zero setback seatpost lists Grail, Inflite and Ultimate (the part is stored here as SP095).', 'https://www.canyon.com/en-de/gear/bike-parts/posts-and-clamps/canyon-sp0095-zero-setback-seatpost/10016567.html', NOW(), FALSE, '{}'::jsonb
+FROM frames f
+JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Canyon'
+JOIN seatposts p ON p.model = 'SP095'
+JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
+WHERE f.model = 'Ultimate CFR' AND f.model_year = 2026
+ON CONFLICT (frame_id, seatpost_id) WHERE frame_id IS NOT NULL AND seatpost_id IS NOT NULL
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
+WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+
+-- compatibility: Canyon Aeroad CFR 2026 <- SP095: incompatible
+INSERT INTO frame_component_fitments (frame_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
+SELECT f.id, p.id, 'incompatible', 'Canyon''s compatibility list for the SP0095 names Grail, Inflite and Ultimate, not Aeroad.', 'https://www.canyon.com/en-de/gear/bike-parts/posts-and-clamps/canyon-sp0095-zero-setback-seatpost/10016567.html', NOW(), FALSE, '{}'::jsonb
+FROM frames f
+JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Canyon'
+JOIN seatposts p ON p.model = 'SP095'
+JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
+WHERE f.model = 'Aeroad CFR' AND f.model_year = 2026
+ON CONFLICT (frame_id, seatpost_id) WHERE frame_id IS NOT NULL AND seatpost_id IS NOT NULL
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
+WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+
+COMMIT;

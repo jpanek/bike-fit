@@ -118,6 +118,30 @@ class AgainstDatabase(unittest.TestCase):
             conn.rollback()
             conn.close()
 
+    def test_a_cockpit_is_only_offered_on_frames_it_ships_on_or_fits(self):
+        # Rolled back: a made-up cockpit listed as fitting the Aeroad only. It must show up on the
+        # Aeroad and not on the Ultimate, and 'incompatible' must take a part off again.
+        from bikefit.db import get_connection
+        conn = get_connection()
+        try:
+            with conn.cursor() as cur:
+                cur.execute("""INSERT INTO cockpits (model, length_mm, angle_deg, height_mm)
+                               VALUES ('CP-EXAMPLE', 95, -6, 30) RETURNING id""")
+                cid = cur.fetchone()[0]
+                cur.execute("""INSERT INTO frame_component_fitments (frame_id, cockpit_id, status)
+                               SELECT f.id, %s, 'compatible' FROM frames f WHERE f.model = 'Aeroad CFR'""", (cid,))
+            def models(frame, size):
+                s = next(x for x in load_sizes(conn) if frame in x.frame and x.size == size)
+                return {p.model for p in s.parts}
+            self.assertIn("CP-EXAMPLE", models("Aeroad CFR", "M"))
+            self.assertNotIn("CP-EXAMPLE", models("Ultimate CFR 2026", "M"))
+            with conn.cursor() as cur:
+                cur.execute("UPDATE frame_component_fitments SET status = 'incompatible' WHERE cockpit_id = %s", (cid,))
+            self.assertNotIn("CP-EXAMPLE", models("Aeroad CFR", "M"))
+        finally:
+            conn.rollback()
+            conn.close()
+
 
 if __name__ == "__main__":
     unittest.main()
