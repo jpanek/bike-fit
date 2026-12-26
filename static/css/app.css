@@ -452,3 +452,20 @@ h2.group { font-size: 1rem; font-weight: 600; margin: 1.5rem 0 .6rem; }
 .comp[open] .comp-nums { display: none; }
 .comp-body { max-width: 34rem; }
 .comp:target { box-shadow: 0 0 0 2px #e8b800, var(--shadow-tile); }
+
+/* ---- Assumptions: two sections, each with cards of rows (label, number, unit) ---- */
+.asec { background: var(--panel-bg); border-radius: 18px; padding: .875rem .875rem 1rem; margin-top: .875rem; }
+.asec h2 { font-size: 1.125rem; font-weight: 600; margin: 0 0 .1rem .25rem; }
+.asec > p { margin: 0 0 .6rem .25rem; }
+.acards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: .75rem; align-items: start; }
+.acard { background: var(--tile-bg); border-radius: 14px; padding: .4rem 0 .5rem; }
+.acard h3 { font-size: .9375rem; font-weight: 600; margin: 0; padding: .5rem 1rem .25rem; }
+.arow { display: grid; grid-template-columns: 1fr 4rem 2rem 3.6rem; align-items: center; gap: .5rem; padding: 0 1rem; min-height: 2.125rem;
+        border-top: 1px solid var(--line); font-size: .8125rem; }
+.arow input[type="text"] { width: 4rem; box-sizing: border-box; border: 1px solid var(--line); border-radius: 6px; padding: .2rem .4rem;
+                           font: inherit; text-align: right; font-variant-numeric: tabular-nums; background: #fff; }
+.arow .unit { color: var(--ink-2); font-size: .75rem; }
+.arow-end { text-align: right; }
+.arow .reset { background: none; border: 0; padding: 0; font-size: .75rem; color: #2b4fa8; text-decoration: underline; cursor: pointer; }
+.arow-wrap .problem { margin: 0 1rem .25rem; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -1,45 +1,29 @@
 {% extends "base.html" %}
-{% from "_assume.html" import editor with context %}
+{% from "_assume.html" import row with context %}
+{% block title %}Assumptions - Gurufit{% endblock %}
 {% block content %}
 <section class="panel">
-  <div class="panel-head">
-    <div>
-      <h1 class="display">Default values</h1>
-      <p class="lead muted">What the app assumes where a bike's own number isn't known. A published or measured number always wins.</p>
-    </div>
-  </div>
+  <h1 class="display">Assumptions</h1>
   {% for m in get_flashed_messages() %}<p class="flash" role="status">{{ m }}</p>{% endfor %}
-  {% for title, its in sections %}
-  <h2 class="group">{{ title }}</h2>
-  <div class="tile-grid small-tiles">
-    {% for it in its %}
-    <article class="tile dtile">
-      <h3>{{ it.info.label }}</h3>
-      {{ editor(it, show_label=False) }}
-    </article>
-    {% endfor %}
-  </div>
-  {% endfor %}
-</section>
-{% if limits %}
-<section class="panel" id="limits">
-  <div class="panel-head">
-    <div>
-      <h1 class="display">Fit limits</h1>
-      <p class="lead muted">How far a bike may be from the fit and still count as a match. Each is one number that counts both ways, so 10 means 10 mm over or 10 mm under. The matches and the charts follow what you save.</p>
+  <section class="asec">
+    <h2>Default values</h2>
+    <p class="muted small">Used where a bike or part has no published number.</p>
+    <div class="acards">
+      {% for title, its in sections %}
+      <div class="acard"><h3>{{ title }}</h3>{% for it in its %}{{ row(it) }}{% endfor %}</div>
+      {% endfor %}
     </div>
-  </div>
-  {% for title, its in limits %}
-  <h2 class="group">{{ title }}</h2>
-  <div class="tile-grid small-tiles">
-    {% for it in its %}
-    <article class="tile dtile">
-      <h3>{{ it.info.label }}</h3>
-      {{ editor(it, show_label=False) }}
-    </article>
-    {% endfor %}
-  </div>
-  {% endfor %}
+  </section>
+  {% if limits %}
+  <section class="asec" id="limits">
+    <h2>Fit limits</h2>
+    <p class="muted small">How far a bike may be from the fit and still match. Each number counts both ways.</p>
+    <div class="acards">
+      {% for title, its in limits %}
+      <div class="acard"><h3>{{ title }}</h3>{% for it in its %}{{ row(it) }}{% endfor %}</div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
 </section>
-{% endif %}
 {% endblock %}

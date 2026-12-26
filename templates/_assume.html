@@ -20,3 +20,23 @@
   {% if err %}<p class="problem" role="alert">{{ err }}</p>{% endif %}
 </div>
 {% endmacro %}
+
+{# One row of an Assumptions card: label, number, unit. Enter stores it; Reset shows once it has been changed. #}
+{% macro row(it) %}
+{% set err = errors.get(it.key) %}
+{% set form = entered.get(it.key) %}
+<div class="arow-wrap" id="a-{{ loop_id(it) }}">
+  <form method="post" action="{{ url_for('assumptions.save') }}" class="arow assume-form" hx-boost="false">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="key" value="{{ it.key }}">
+    <input type="hidden" name="status" value="{{ 'measured' if it.status == 'measured' else 'estimate' }}">
+    <label for="v-{{ loop_id(it) }}">{{ it.info.label }}</label>
+    <input id="v-{{ loop_id(it) }}" type="text" inputmode="decimal" name="value" autocomplete="off"
+      value="{{ form.value if form else ('' if it.current is none else it.current|mm) }}">
+    <span class="unit">{{ it.info.unit }}</span>
+    <span class="arow-end">{% if it.status not in ('estimate', 'needs') %}<button class="reset" type="submit" formaction="{{ url_for('assumptions.undo') }}" formnovalidate title="Back to {{ val(it.original, it) }}">Reset</button>{% endif %}</span>
+    <button class="visually-hidden" type="submit">Save</button>
+  </form>
+  {% if err %}<p class="problem" role="alert">{{ err }}</p>{% endif %}
+</div>
+{% endmacro %}
