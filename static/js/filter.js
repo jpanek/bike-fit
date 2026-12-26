@@ -51,6 +51,19 @@
     const anyOff = off.brands.some(b => cat.has(b)) ||           // only what this page can show; the rest
       off.families.some(k => { const [b, f] = k.split("|"); return cat.has(b) && cat.get(b).includes(f); });   // stays remembered
     const refresh = () => { apply(tiles); render(root, tiles); };
+    const famKeys = [...cat].flatMap(([b, fs]) => fs.map(f => b + "|" + f));
+    const setAll = on => {                                       // only what this page can show
+      off.brands = off.brands.filter(b => !cat.has(b));
+      off.families = off.families.filter(k => !famKeys.includes(k));
+      if (!on) { if (cat.size === 1) off.families.push(...famKeys); else off.brands.push(...cat.keys()); }
+      save(); refresh();
+    };
+    for (const [label, on] of [["All", true], ["None", false]]) {
+      const b = el("button", { type: "button", class: "pill pill-all", "aria-pressed": "false" }, label);
+      b.disabled = on ? !anyOff : (cat.size === 1 ? famKeys.every(k => off.families.includes(k)) : [...cat.keys()].every(x => off.brands.includes(x)));
+      b.addEventListener("click", () => setAll(on));
+      row.appendChild(b);
+    }
 
     if (cat.size === 1) {
       const [brand, fams] = [...cat][0];
@@ -76,11 +89,6 @@
         group.append(b, a);
         row.appendChild(group);
       }
-    }
-    if (anyOff) {
-      const c = el("button", { type: "button", class: "pill pill-clear" }, "Clear");
-      c.addEventListener("click", () => { off = { brands: [], families: [] }; save(); refresh(); });
-      row.appendChild(c);
     }
     root.appendChild(row);
 

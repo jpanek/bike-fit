@@ -12,12 +12,12 @@
   {% for m in get_flashed_messages() %}<p class="flash" role="status">{{ m }}</p>{% endfor %}
   <div class="comp-filter" id="comp-filter" data-kinds="{{ kinds|map(attribute=0)|join(',') }}">
     <div class="filter-row" data-axis="kind" aria-label="Type">
-      <button type="button" class="pill" data-value="" aria-pressed="true">All types</button>
-      {% for table, label, brands in kinds %}{% if brands %}<button type="button" class="pill" data-value="{{ table }}" aria-pressed="false">{{ label }}</button>{% endif %}{% endfor %}
+      <button type="button" class="pill pill-all" data-all="1">All</button><button type="button" class="pill pill-all" data-all="0">None</button>
+      {% for table, label, brands in kinds %}{% if brands %}<button type="button" class="pill" data-value="{{ table }}" aria-pressed="true">{{ label }}</button>{% endif %}{% endfor %}
     </div>
     <div class="filter-row" data-axis="brand" aria-label="Brand">
-      <button type="button" class="pill" data-value="" aria-pressed="true">All brands</button>
-      {% set seen = [] %}{% for table, label, brands in kinds %}{% for brand in brands %}{% if brand not in seen %}{% set _ = seen.append(brand) %}<button type="button" class="pill" data-value="{{ brand }}" aria-pressed="false">{{ brand }}</button>{% endif %}{% endfor %}{% endfor %}
+      <button type="button" class="pill pill-all" data-all="1">All</button><button type="button" class="pill pill-all" data-all="0">None</button>
+      {% set seen = [] %}{% for table, label, brands in kinds %}{% for brand in brands %}{% if brand not in seen %}{% set _ = seen.append(brand) %}<button type="button" class="pill" data-value="{{ brand }}" aria-pressed="true">{{ brand }}</button>{% endif %}{% endfor %}{% endfor %}
     </div>
   </div>
   {% for table, label, brands in kinds %}
