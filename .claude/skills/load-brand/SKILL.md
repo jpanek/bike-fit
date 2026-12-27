@@ -39,7 +39,7 @@ List the pages first: geometry; **every build of the frame** (each trim ships di
 | Max spacers / spacers shipped | `max_spacer_height_mm`, `stock_spacer_mm` | leave empty (step 6) |
 | Head tube length, wheelbase, chainstay, BB drop, effective stack/reach | own columns | optional; effective stack gives the stock-setup check |
 
-- Per frame: `brand_id`, `model`, `model_year`, **`family`** (Aeroad, Endurace... one family for all years of a line; set it in the INSERT and in `DO UPDATE SET`), `category`, `type`, `source_url`. Check units and what each number is measured to.
+- Per frame: `brand_id`, `model`, `model_year`, **`family`** (Aeroad, Endurace... one family for all years of a line; set it in the INSERT and in `DO UPDATE SET`), `category`, `type` (`aero`, `climber`, `all-round` or `endurance`; it drives the bike type filter, and a new value there simply appears as a choice), `source_url`. Check units and what each number is measured to.
 - **Seat mast** (Trek Madone): one row per cap and size in `seat_masts` (rail height range, offset, `is_stock`), no seatpost.
 - **`manufacturer_specs->>'not_calculated'`** = reason text: for a size that cannot be compared honestly (a front end the numbers don't describe, a missing value, a table value that looks like a misprint). The size stays out of the matches and the reason is shown. Never use it to hide an inconvenient result.
 - A table value that looks wrong stays as published and is marked in `doubted_fields`; do not correct it.

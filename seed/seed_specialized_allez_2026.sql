@@ -21,7 +21,7 @@ INSERT INTO brands (name) VALUES ('Specialized') ON CONFLICT (name) DO NOTHING;
 WITH frame_row AS (
     INSERT INTO frames (brand_id, model, model_year, family, category, type, source_url,
                         last_verified_at, verified, manufacturer_specs)
-    SELECT b.id, 'Allez', 2026, 'Allez', 'road', 'race',
+    SELECT b.id, 'Allez', 2026, 'Allez', 'road', 'all-round',
            'https://www.specialized.com/us/en/allez-comp-shimano-105/p/4221810', NOW(), FALSE,
            '{"product_name": "Allez (E5 aluminium)", "geometry_source": "specialized.com (Comp page)", "notes": "Alloy frame, conventional 27.2 mm round seatpost."}'::jsonb
     FROM brands b WHERE b.name = 'Specialized'

@@ -19,7 +19,7 @@ INSERT INTO brands (name) VALUES ('Merida') ON CONFLICT (name) DO NOTHING;
 WITH frame_row AS (
     INSERT INTO frames (brand_id, model, model_year, family, category, type, source_url,
                         last_verified_at, verified, manufacturer_specs)
-    SELECT b.id, 'Scultura', 2026, 'Scultura', 'road', 'race',
+    SELECT b.id, 'Scultura', 2026, 'Scultura', 'road', 'climber',
            'https://www.merida-bikes.com/en/bike/6559/scultura-10k', NOW(), FALSE, '{"geometry_source": "merida-bikes.com bike pages, geometry table", "notes": "Scultura Rim 100 is a separate rim-brake frame and is not loaded."}'::jsonb
     FROM brands b WHERE b.name = 'Merida'
     ON CONFLICT (brand_id, model, model_year) DO UPDATE SET

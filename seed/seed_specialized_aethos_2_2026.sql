@@ -22,7 +22,7 @@ INSERT INTO brands (name) VALUES ('Specialized') ON CONFLICT (name) DO NOTHING;
 WITH frame_row AS (
     INSERT INTO frames (brand_id, model, model_year, family, category, type, source_url,
                         last_verified_at, verified, manufacturer_specs)
-    SELECT b.id, 'Aethos 2', 2026, 'Aethos', 'road', 'race',
+    SELECT b.id, 'Aethos 2', 2026, 'Aethos', 'road', 'climber',
            'https://www.specialized.com/us/en/aethos-2-pro-shimano-ultegra-di2/p/4279155', NOW(), FALSE,
            '{"product_name": "Aethos 2", "geometry_source": "specialized.com (Pro and Expert pages, identical tables)", "notes": "Pro and S-Works ship with the one-piece Roval Alpinist Cockpit II; the Expert has a separate Roval Alpinist stem. Model year: the pages print none; the current catalogue year is used."}'::jsonb
     FROM brands b WHERE b.name = 'Specialized'

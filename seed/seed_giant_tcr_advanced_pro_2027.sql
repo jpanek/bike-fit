@@ -25,7 +25,7 @@ INSERT INTO brands (name) VALUES ('Giant') ON CONFLICT (name) DO NOTHING;
 WITH frame_row AS (
     INSERT INTO frames (brand_id, model, model_year, family, category, type, source_url,
                         last_verified_at, verified, manufacturer_specs)
-    SELECT b.id, 'TCR Advanced Pro', 2027, 'TCR', 'road', 'race',
+    SELECT b.id, 'TCR Advanced Pro', 2027, 'TCR', 'road', 'climber',
            'https://www.giant-bicycles.com/ie/tcr-advanced-pro-1-di2-2027', NOW(), FALSE,
            '{"product_name": "TCR Advanced Pro", "geometry_source": "giant-bicycles.com (Pro 1-Di2 and Pro 0-Di2 pages)", "notes": "Same geometry table as the TCR Advanced SL frameset for S to L. Variant seatpost with -5/+15 mm offset (not one number)."}'::jsonb
     FROM brands b WHERE b.name = 'Giant'

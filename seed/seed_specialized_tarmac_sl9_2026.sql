@@ -25,7 +25,7 @@ INSERT INTO brands (name) VALUES ('Specialized') ON CONFLICT (name) DO NOTHING;
 WITH frame_row AS (
     INSERT INTO frames (brand_id, model, model_year, family, category, type, source_url,
                         last_verified_at, verified, manufacturer_specs)
-    SELECT b.id, 'Tarmac SL9', 2026, 'Tarmac', 'road', 'race',
+    SELECT b.id, 'Tarmac SL9', 2026, 'Tarmac', 'road', 'aero',
            'https://www.specialized.com/us/en/s-works-tarmac-sl9-shimano-dura-ace-di2/p/4293532', NOW(), FALSE,
            '{"product_name": "Tarmac SL9", "geometry_source": "specialized.com (S-Works and Expert SL9 pages, identical tables)", "notes": "Same frame geometry on S-Works, S-Level, Expert and Comp. The S-Works and S-Level ship with a one-piece Roval Rapide cockpit; Expert and Comp with a separate Roval Rapide stem."}'::jsonb
     FROM brands b WHERE b.name = 'Specialized'

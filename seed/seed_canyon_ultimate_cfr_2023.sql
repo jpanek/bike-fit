@@ -45,7 +45,7 @@ WITH frame_row AS (
         2023,
         'Ultimate',
         'road',
-        'race',
+        'climber',
         'https://www.canyon.com/en-us/productpdf/geometry/?pid=3325&isComplexCustomization=false',
         NOW(),
         TRUE,

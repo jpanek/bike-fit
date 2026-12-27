@@ -58,7 +58,7 @@ WITH frame_row AS (
         2026,
         'Ultimate',
         'road',
-        'race',
+        'climber',
         'https://www.canyon.com/en-sk/road-bikes/race-bikes/ultimate/cfr/ultimate-cfr-di2/4069.html',
         NOW(),
         TRUE,

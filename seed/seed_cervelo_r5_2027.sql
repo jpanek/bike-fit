@@ -17,7 +17,7 @@ INSERT INTO brands (name) VALUES ('Cervélo') ON CONFLICT (name) DO NOTHING;
 WITH frame_row AS (
     INSERT INTO frames (brand_id, model, model_year, family, category, type, source_url,
                         last_verified_at, verified, manufacturer_specs)
-    SELECT b.id, 'R5', 2027, 'R5', 'road', 'race',
+    SELECT b.id, 'R5', 2027, 'R5', 'road', 'climber',
            'https://www.cervelo.com/en-eu/collections/r5', NOW(), FALSE, '{"geometry_source": "cervelo.com/en-eu collection page, ''Sizing & Geometry'' table", "notes": ""}'::jsonb
     FROM brands b WHERE b.name = 'Cervélo'
     ON CONFLICT (brand_id, model, model_year) DO UPDATE SET

@@ -21,7 +21,7 @@ INSERT INTO brands (name) VALUES ('Bianchi') ON CONFLICT (name) DO NOTHING;
 WITH frame_row AS (
     INSERT INTO frames (brand_id, model, model_year, family, category, type, source_url,
                         last_verified_at, verified, manufacturer_specs)
-    SELECT b.id, 'Specialissima', 2027, 'Specialissima', 'road', 'race',
+    SELECT b.id, 'Specialissima', 2027, 'Specialissima', 'road', 'climber',
            'https://bianchi.com/products/specialissima-rc-2027', NOW(), FALSE, '{"geometry_source": "bianchi.com product page, geometry table (columns A seat tube, B1 top tube, C chainstay, D BB drop, E head tube, G seat angle, G1 head angle, X reach, Y stack, WB; letters read on the page''s drawing)", "notes": "The Pantani and Founder editions list a 20 mm offset post in 280/300/350 mm lengths (not the 0 mm post); not loaded separately."}'::jsonb
     FROM brands b WHERE b.name = 'Bianchi'
     ON CONFLICT (brand_id, model, model_year) DO UPDATE SET

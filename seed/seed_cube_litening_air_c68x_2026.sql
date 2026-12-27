@@ -16,7 +16,7 @@ INSERT INTO brands (name) VALUES ('Cube') ON CONFLICT (name) DO NOTHING;
 WITH frame_row AS (
     INSERT INTO frames (brand_id, model, model_year, family, category, type, source_url,
                         last_verified_at, verified, manufacturer_specs)
-    SELECT b.id, 'Litening Air C:68X', 2026, 'Litening', 'road', 'race',
+    SELECT b.id, 'Litening Air C:68X', 2026, 'Litening', 'road', 'climber',
            'https://www.cube.eu/bikes/road/road-race/litening', NOW(), FALSE, '{"geometry_source": "cube.eu product pages, geometry and ''Equipment'' tables", "notes": "Only the SLT page of the Litening Air was read."}'::jsonb
     FROM brands b WHERE b.name = 'Cube'
     ON CONFLICT (brand_id, model, model_year) DO UPDATE SET

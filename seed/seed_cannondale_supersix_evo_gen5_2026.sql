@@ -24,7 +24,7 @@ INSERT INTO brands (name) VALUES ('Cannondale') ON CONFLICT (name) DO NOTHING;
 WITH frame_row AS (
     INSERT INTO frames (brand_id, model, model_year, family, category, type, source_url,
                         last_verified_at, verified, manufacturer_specs)
-    SELECT b.id, 'SuperSix EVO Gen 5', 2026, 'SuperSix EVO', 'road', 'race',
+    SELECT b.id, 'SuperSix EVO Gen 5', 2026, 'SuperSix EVO', 'road', 'aero',
            'https://www.cannondale.com/en-eu/bikes/road/race/supersix-evo/supersix-evo-lab71-smu', NOW(), FALSE,
            '{"product_name": "SuperSix EVO (Gen 5)", "geometry_source": "cannondale.com geometry table image (LAB71 and EVO 4 pages)", "notes": "The EVO 6 page shows an older (cy23) table and is not covered."}'::jsonb
     FROM brands b WHERE b.name = 'Cannondale'

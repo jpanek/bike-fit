@@ -20,7 +20,7 @@ INSERT INTO brands (name) VALUES ('Scott') ON CONFLICT (name) DO NOTHING;
 WITH frame_row AS (
     INSERT INTO frames (brand_id, model, model_year, family, category, type, source_url,
                         last_verified_at, verified, manufacturer_specs)
-    SELECT b.id, 'Addict RC', 2026, 'Addict', 'road', 'race',
+    SELECT b.id, 'Addict RC', 2026, 'Addict', 'road', 'climber',
            'https://www.scott-sports.com/global/en/products/bike-bikes-road-race-addict-rc', NOW(), FALSE, '{"geometry_source": "scott-sports.com/global product pages, ''Geometry'' tab (identical on every trim page read)", "notes": "The pages name no model year; 2026 is the current line on 26 December 2026. "}'::jsonb
     FROM brands b WHERE b.name = 'Scott'
     ON CONFLICT (brand_id, model, model_year) DO UPDATE SET
