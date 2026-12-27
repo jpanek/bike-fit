@@ -123,7 +123,7 @@ JOIN (VALUES
         ('L', 100.0),
         ('XL', 110.0)
 ) AS v(size, stem_length_mm) ON v.size = fs.size
-JOIN stems st ON st.brand_id = b.id AND st.model = 'RCS Pro Blendr' AND st.length_mm = v.stem_length_mm
+JOIN stems st ON st.brand_id = b.id AND st.model = 'RCS Pro Blendr' AND st.angle_deg = -7 AND st.length_mm = v.stem_length_mm
 WHERE b.name = 'Trek' AND f.model = 'Madone SL Gen 8' AND f.model_year = 2025
 ON CONFLICT (frame_size_id, configuration_name) DO UPDATE SET
     stem_id = EXCLUDED.stem_id, source_url = EXCLUDED.source_url, notes = EXCLUDED.notes,

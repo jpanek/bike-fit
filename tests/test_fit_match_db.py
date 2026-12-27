@@ -34,10 +34,13 @@ class AgainstDatabase(unittest.TestCase):
         self.assertAlmostEqual(c.hy_effective_check, 672.1, delta=0.05)
 
     def test_cockpit_lengths_come_from_the_database(self):
-        lengths = sorted(p.length_mm for p in find("Aeroad CFR", "M").parts)
-        self.assertEqual(lengths, [70, 80, 90, 100, 110, 120, 130, 140])
+        # Aeroad CFR: the CP0048 and the CP0049 (both 70 to 140 mm), not the CP0018
+        parts = find("Aeroad CFR", "M").parts
+        for model in ("CP0048 PACE T-Bar", "CP0049 PACE Pro T-Bar"):
+            self.assertEqual(sorted(p.length_mm for p in parts if p.model == model), [70, 80, 90, 100, 110, 120, 130, 140])
+        self.assertFalse([p for p in parts if p.model.startswith("CP0018")])
         ult = sorted(p.length_mm for p in find("Ultimate CFR 2023", "M").parts)
-        self.assertEqual(ult, [80, 90, 100, 110, 120])      # CP0018, not CP0048
+        self.assertEqual(ult, [70, 80, 90, 100, 110, 120, 130])      # CP0018 (page: 70 to 130), not the PACE T-Bars
 
     def test_ultimate_2026_is_its_own_bike_with_its_own_seatpost(self):
         old, new = find("Ultimate CFR 2023", "L"), find("Ultimate CFR 2026", "L")
