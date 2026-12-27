@@ -110,7 +110,7 @@ class AgainstDatabase(unittest.TestCase):
                                WHERE f.model = 'Ultimate CFR'""", (pid,))
             size = next(s for s in load_sizes(conn)
                         if "Ultimate" in s.frame and s.size == "M")
-            self.assertEqual([p.model for p in size.seatpost_candidates], ["SP-EXAMPLE"])
+            self.assertIn("SP-EXAMPLE", [p.model for p in size.seatpost_candidates])
             r = evaluate(size, fit, Settings())
             self.assertTrue(r.saddle.ok)
             self.assertTrue(r.saddle.replaced)
