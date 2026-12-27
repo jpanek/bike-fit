@@ -46,6 +46,16 @@ def adjusted_state(result, fitted):
     return _state((b.hx, b.hy), (-fitted.sx, fitted.sy), fitted)
 
 
+def reachable_saddle(point, flag, size):
+    """Where the saddle really sits when the post cannot reach: the fitted-height point moved along the
+    seat tube by the card's number (down for "short", up for "long"). None when the angle is unknown."""
+    if not flag or point is None or size.seat_tube_angle_deg is None:
+        return None
+    mm = float(flag["text"].split()[0])
+    a = math.radians(size.seat_tube_angle_deg)
+    return (point[0] - flag["dir"] * mm * math.cos(a), point[1] + flag["dir"] * mm * math.sin(a))
+
+
 def saddle_flag(sd):
     """Where the bike's own saddle height is off the fitted one, which the plot cannot show to scale:
     {"dir": -1 (below the chart) or 1 (above it), "text": "74 mm short"}, the same numbers and words as
@@ -85,6 +95,10 @@ def stock_state(result, fitted, settings):
     flag = saddle_flag(sd)
     if flag:
         state["sflag"] = flag
+        real = reachable_saddle(s, flag, size)
+        if real is not None:
+            state["sreal"] = [_round(real[0]), _round(real[1])]
+            state["dsreal"] = [_round(real[0] + fitted.sx), _round(real[1] - fitted.sy)]
     return state
 
 
@@ -123,8 +137,9 @@ def plot_data(results, fitted, settings):
         stock = stock_state(r, fitted, settings)
         s = stock["s"] if stock and stock["s"] else None
         miss = _state(h, s, fitted)
-        if stock and stock.get("sflag"):
-            miss["sflag"] = stock["sflag"]
+        for key in ("sflag", "sreal", "dsreal"):
+            if stock and stock.get(key):
+                miss[key] = stock[key]
         entry(r, miss, False)
     closest = min(setups[:n_match], key=lambda s: s["adjusted"]["distance"])["id"] if n_match else None
     return {"tolerance": settings.tolerance_mm,

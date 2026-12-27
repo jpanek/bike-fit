@@ -177,3 +177,20 @@ class SaddleFlagTest(unittest.TestCase):
         from bikefit.plot import saddle_flag
         self.assertIsNone(saddle_flag(self.sd(insertion_mm=60, insertion_range=(44, 90))))
         self.assertIsNone(saddle_flag(None))
+
+
+class ReachableSaddleTest(unittest.TestCase):
+    def test_short_post_puts_the_saddle_lower_along_the_seat_tube(self):
+        from types import SimpleNamespace
+        from bikefit.plot import reachable_saddle
+        size = SimpleNamespace(seat_tube_angle_deg=90)       # a vertical tube: straight down
+        x, y = reachable_saddle((-240, 800), {"dir": -1, "text": "74 mm short"}, size)
+        self.assertAlmostEqual(x, -240, places=6)
+        self.assertAlmostEqual(y, 726, places=6)
+
+    def test_lower_along_a_leaning_tube_moves_forward_and_up_moves_back(self):
+        from types import SimpleNamespace
+        from bikefit.plot import reachable_saddle
+        size = SimpleNamespace(seat_tube_angle_deg=73)
+        self.assertGreater(reachable_saddle((-240, 800), {"dir": -1, "text": "50 mm short"}, size)[0], -240)
+        self.assertLess(reachable_saddle((-240, 800), {"dir": 1, "text": "50 mm long"}, size)[0], -240)

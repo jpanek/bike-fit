@@ -188,7 +188,7 @@
     const all = [data.fitted.h, data.fitted.s, [0, 0]];
     // The scale follows the matching bikes and whatever non-matching bike is ticked, so a far-off one
     // only moves it when it is asked for.
-    for (const s of data.setups) if (s.match !== false || view.ids.has(s.id)) for (const m of ["adjusted", "stock"]) if (s[m]) { if (s[m].h) all.push(s[m].h); if (s[m].s) all.push(s[m].s); }
+    for (const s of data.setups) if (s.match !== false || view.ids.has(s.id)) for (const m of ["adjusted", "stock"]) if (s[m]) { if (s[m].h) all.push(s[m].h); if (s[m].sreal || s[m].s) all.push(s[m].sreal || s[m].s); }
     // The sides are the wheel axles (the wheels fade out there), unless a fitted or ticked point lies beyond.
     const axles = ((data.bike && data.bike.circles) || []).filter(c => c[3] === "wheel").map(c => c[0]);
     const xs = all.map(p => p[0]).concat(axles);
@@ -243,8 +243,11 @@
     const fitted = [["H", hx, hy], ["S", sx, sy]];
     for (const [name, x, y] of fitted) placed.circles.push([X(x), Y(y), 11]);
     for (const v of view.shown) for (const kind of ["h", "s"]) {
-      const p = v.st[kind];
-      if (p) badge(layers, [X(p[0]), Y(p[1])], v.id, placed, bounds, { kind, d: v.st["d" + kind], match: v.match });
+      const real = kind === "s" && v.st.sreal;          // a post that cannot reach: the saddle where it really sits
+      const p = real || v.st[kind];
+      if (p) badge(layers, [X(p[0]), Y(p[1])], v.id, placed, bounds, real
+        ? { kind, d: v.st.dsreal, match: v.match, flag: v.st.sflag.text }
+        : { kind, d: v.st["d" + kind], match: v.match });
     }
     for (const [name, x, y] of fitted) {
       svgEl("circle", { cx: X(x), cy: Y(y), r: 10, class: "fit-mark" }, svg);
