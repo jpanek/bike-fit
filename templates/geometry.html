@@ -9,20 +9,15 @@
   <div class="chart-tip" id="chart-tip" role="tooltip" hidden></div>
   <script type="application/json" id="plot-data">{{ data|tojson }}</script>
 
-  <div class="comp-filter" id="geo-filter">
-    <div class="filter-row" data-axis="brand" aria-label="Brand">
-      <button type="button" class="pill pill-all" data-all="1">All</button><button type="button" class="pill pill-all" data-all="0">None</button>
-      {% for b in brands %}<button type="button" class="pill" data-value="{{ b }}" aria-pressed="true">{{ b }}</button>{% endfor %}
-    </div>
-  </div>
-  <div class="geo-models" id="geo-models">
+  <div class="bike-filter" id="bike-filter" data-key="bikefit.geometry.filter" hidden aria-label="Show bikes of"></div>
+  <div class="tile-grid geo-models" id="geo-models">
     {% for m in models %}
-    <div class="geo-model" data-brand="{{ m.brand }}">
-      <span class="geo-name" title="{{ m.frame }}"><span class="muted">{{ m.brand }}</span> {{ m.name }}</span>
-      <span class="geo-sizes">
+    <article class="tile geo-tile" data-brand="{{ m.brand }}" data-family="{{ m.family }}">
+      <div class="bike-title"><span class="brand">{{ m.brand }}</span><span class="model">{{ m.name }}</span></div>
+      <div class="geo-sizes">
         {% for s in m.sizes %}<label class="geo-size" data-id="{{ s.n }}" data-key="{{ m.frame }}|{{ s.size }}"><input class="tick" type="checkbox" value="{{ s.n }}"><span>{{ s.size }}</span></label>{% endfor %}
-      </span>
-    </div>
+      </div>
+    </article>
     {% endfor %}
   </div>
 

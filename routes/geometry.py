@@ -21,7 +21,6 @@ def page():
     for n, s in enumerate(sizes, start=1):
         if not models or models[-1]["frame"] != s.frame:
             brand, name = brand_and_model(s)
-            models.append({"frame": s.frame, "brand": brand, "name": name, "sizes": []})
+            models.append({"frame": s.frame, "brand": brand, "name": name, "family": s.family or s.model, "sizes": []})
         models[-1]["sizes"].append({"n": n, "size": s.size})
-    brands = list(dict.fromkeys(m["brand"] for m in models))
-    return render_template("geometry.html", models=models, brands=brands, data=compare_data(sizes, settings))
+    return render_template("geometry.html", models=models, data=compare_data(sizes, settings))

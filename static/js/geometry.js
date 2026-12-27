@@ -1,4 +1,4 @@
-// Geometry page: the brand filter shows and hides the models; a ticked bike (a frame in one size)
+// Geometry page: the brand and model filter (filter.js) shows and hides the model tiles; a ticked bike (a frame in one size)
 // takes the first free colour, goes onto the drawing (dashboard.js) and into the table below it.
 // What is ticked is kept in the browser (localStorage) so it is still there on the next visit.
 (() => {
@@ -14,6 +14,8 @@
     ["Seatpost setback", "setback", "mm"],
   ];
   window.GeoColors = new Map();                                  // setup id -> colour number, read by dashboard.js
+  let repaint = null;
+  document.addEventListener("bikefilter", () => repaint && repaint());   // a brand or model was switched: the table follows
   const order = [];                                              // ticked ids, in the order ticked
 
   function init() {
@@ -21,7 +23,6 @@
     if (!root || root.dataset.ready) return;
     root.dataset.ready = "1";
     const data = JSON.parse(document.getElementById("plot-data").textContent);
-    const bar = document.getElementById("geo-filter");
     const chips = [...root.querySelectorAll(".geo-size")];
     const ticks = chips.map(c => c.querySelector(".tick"));
     const card = document.getElementById("geo-table-card"), table = document.getElementById("geo-table");
@@ -48,7 +49,7 @@
       shown.forEach(s => {
         const th = el("th"), c = GeoColors.get(s.id);
         th.style.setProperty("--c", `var(--acc-${c})`);
-        th.append(el("span", null, "sw"), `${s.brand} ${s.name}`, el("small", `Size ${s.size}`));
+        th.append(s.name, el("small", `${s.brand} \u00b7 size ${s.size}`));
         head.append(th);
       });
       const body = table.createTBody();
@@ -76,18 +77,13 @@
       paint(); save();
     }, true);
 
-    const f = PillFilter(bar, () => {
-      for (const m of root.querySelectorAll(".geo-model")) m.hidden = !f.has("brand", m.dataset.brand);
-      paint();
-      document.dispatchEvent(new Event("bikefilter"));          // the drawing leaves out bikes that are hidden
-    });
-
     try {
       for (const key of JSON.parse(localStorage.getItem(KEY)) || []) {
         const i = chips.findIndex(c => c.dataset.key === key);
         if (i >= 0) { ticks[i].checked = true; order.push(+chips[i].dataset.id); }
       }
     } catch (e) {}
+    repaint = paint;
     paint();
     document.dispatchEvent(new Event("bikefilter"));
   }

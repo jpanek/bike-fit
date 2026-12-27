@@ -4,7 +4,7 @@
 // One brand among the matches: its model families are plain pills. Two or more: a pill for each
 // brand, with an arrow that opens that brand's families.
 (() => {
-  const KEY = "bikefit.filter";
+  let KEY = "bikefit.filter";          // the Geometry page keeps its own (data-key on the filter box)
   let off = { brands: [], families: [] };       // families as "Brand|Family"
   let open = null;                              // brand whose families are showing
 
@@ -108,7 +108,8 @@
   function init() {
     const root = document.getElementById("bike-filter");
     if (!root) return;
-    const tiles = [...document.querySelectorAll(".bike[data-brand], .miss[data-brand], details[data-brand][data-family]")];
+    const tiles = [...document.querySelectorAll(".bike[data-brand], .miss[data-brand], .geo-tile[data-brand], details[data-brand][data-family]")];
+    KEY = root.dataset.key || "bikefit.filter";
     open = null;
     off = load();
     apply(tiles);
