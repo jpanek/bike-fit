@@ -1,46 +1,122 @@
 ---
 name: load-brand
-description: How to load a new bike brand (frames, cockpits, stems, seatposts, compatibility) into the BikeFit database. Use whenever a brand, a frame or a component range is to be added.
+description: The one guide for adding or changing bike data in the BikeFit database: load, add or update a bike, frame, brand, stem, cockpit, handlebar or seatpost, its builds and what fits it. Use whenever any of these is to be added, loaded, corrected or reviewed.
 ---
 
-# Loading a brand into the BikeFit database
+# Loading a bike (one bike, or a whole brand)
 
-Follow these four steps for every brand. Published numbers go in as facts; unpublished numbers stay empty so the default rules
-(Assumptions page) apply; nothing is guessed. Record the source URL of every part and frame.
+Value of the app = every stem, cockpit, seatpost and bar a brand offers, and which frames each fits, each answer with a source.
+Published numbers go in as facts. Unpublished numbers stay empty (step 6). Nothing is guessed. Work the steps in order; each ends with "done when".
+Terms: [glossary](../../../docs/glossary.md). Why the defaults are what they are: [assumptions](../../../docs/assumptions.md).
 
-1. **Check the brand's lineup.** Open the brand's own pages (not shops or reviews, unless the brand has no page, and then say so)
-   for every road model: the model page, then each trim page. Some sites need the built-in browser (Specialized returns 403 to plain
-   fetches; Cervélo and Merida render with scripts). Geometry may be an HTML table, a JSON-LD block or an image: read the image at its
-   natural size and check values in crops.
-2. **Find which frames have unique geometry and compatibility.** Compare the geometry table of every trim; trims with identical
-   tables are one frame, loaded once. A different table is a different frame (alloy vs carbon, rim vs disc, older generation).
-   Note which cockpit, stem and seatpost each trim ships with.
-3. **Load every version of the components the brand sells for those frames:** each separate stem length (all lengths the brand's
-   stem page lists, not only the stock ones), each one-piece cockpit (`cockpits` table) with all lengths and the bar widths per length
-   (`cockpit_widths`, with `width_basis` hoods/drops when the page says which), the brand's own separate bars (`handlebars`, width = size,
-   reach/drop where published), and each seatpost version (length, offset, shape). House brands (Roval, Bontrager, Syncros, Vision...) count.
-   One row per length; unpublished angle/height stay empty. Read the page text itself in the browser (`document.body.textContent`);
-   a fetch summary is not enough. Compare near-identical part names (Canyon SP095 / SP0095) by the page, never by guess.
-4. **Record what ships and what fits.** Stock lives only in `factory_configurations` (one row per size and build; `is_reference` marks the
-   build shown; `cockpit_width_mm` the bar width). Set `sold_separately` and `part_code` on parts when a source says so. Fitments
-   (`frame_component_fitments`) are only `compatible` or `incompatible`, each with a `basis`: `brand_page`, `brand_spec`, `spare_parts_list`,
-   `shop` or `person`. "Fits" needs a source tying that part to that frame; an inferred fit stays out ("not known" = no row) and goes into the
-   report. "Doesn't fit" needs a line that says so. `bikefit/allowed.py` decides what the app shows: a build of that size = stock, else a size-level
-   row, else a frame-level row, else not known.
-   **Before leaving a part "not known", read the brand's FAQ and support pages for that frame** (for example Trek's `/FAQ/<model>/` pages
-   say which stem system a frame takes, which post lengths and offsets exist, the maximum post length, and what is sold separately or does
-   not work with mechanical shifting). A FAQ line that names the part or part system for the frame is a `brand_page` source: keep the URL and the exact line.
-   Read page text itself, not a summary. Per-width / per-colour product pages each list their own lengths: read every one. One model-year rule:
-   if the brand shows the same frame generation (named generation, "from MYxx", fork or frame code, a build page) the part fits with the
-   generation in the note; otherwise it stays not known. A build without a seatpost needs a real reason in its notes ("not read" is not one);
-   `python scripts/check_parts.py` (and `tests/test_parts_data.py`) fails otherwise.
+## 0. Prepare
+- Which bike, which **generation**? Same geometry table = same frame, loaded once (different table = different frame: alloy vs carbon, rim vs disc, older generation). Check it is not loaded: `select model, model_year from frames`.
+- Back up: `docker exec bike-fit-db pg_dump -U "$DB_USER" -Fc "$DB_NAME" > private/bike_fit-before-<tag>-$(date +%Y%m%d-%H%M%S).dump` (`private/` is git-ignored). Source `.env` first.
+- Pick the closest existing seed as template (separate stem + bar: `seed_canyon_endurace_cf_2026.sql`; one-piece cockpit: `seed_canyon_aeroad_cfr_2026.sql`; per-size builds and widths: `seed_merida_scultura_2026.sql`; seat mast: `seed_trek_madone_sl_gen8_2025.sql`).
+- **Done when:** the frame is not already loaded, a dump exists, a template is chosen.
 
-## Mechanics
-- Seeds are rerunnable SQL files in `seed/` (`seed_<brand>_<model>_<year>.sql`), loaded with `venv/bin/python seed/run_sql.py seed/<file>.sql`. A new seed must also be listed in `scripts/load_seeds.py` (it fails on an unlisted seed); `python scripts/init_db.py` then `python scripts/load_seeds.py` builds the whole database from scratch.
-  Parts are added only if missing; a value changed on the Assumptions page (`manufacturer_specs->'user_values'`) is never overwritten.
-- Back the database up first: `docker exec bike-fit-db pg_dump -U "$DB_USER" -Fc "$DB_NAME" > private/bike_fit-before-<tag>-$(date +%Y%m%d-%H%M%S).dump` (the `private/` folder is git-ignored).
-- A frame size that cannot be compared honestly (a front end the numbers don't describe, a missing seat tube length, a table value that
-  looks like a misprint) gets `manufacturer_specs->>'not_calculated'` set to the reason: it stays out of the matches and the reason is shown.
-- After loading, check each new frame with `load_sizes` + `evaluate` using made-up fit numbers (never a rider's real numbers), and run the tests:
-  `DB_NAME=bike_fit_test venv/bin/python -m unittest discover -s tests -t .`
-- Real rider names and fit numbers never go into files, tests, examples or commit messages. Commit only the seed files and code you changed.
+## 1. Sources (read before loading anything)
+List the pages first: geometry; **every build of the frame** (each trim ships different parts); each part's own page; **one page per width, length or colour** (each lists its own lengths); spare-parts tables and accessory pages; the brand's **FAQ and support pages** for the frame (they state stem systems, post offsets and lengths, maximum post length, shifting limits, what is sold separately).
+- Brand's own pages only (shops only for "sold separately", basis `shop`, and say so). House brands count as the brand (Roval, Bontrager, Syncros, Vision, Deda for Van Rysel...).
+- **Read the page text** (built-in browser: navigate, then `document.body.textContent`; same-origin `fetch` + `DOMParser` for a list of pages). A fetch summary is not a source. Specialized, Cervélo, Merida, Trek, Scott need the browser. Geometry in an image: read at natural size, check in crops.
+- Keep the URL and the **exact line** for every value and every answer. A page you cannot read after a real attempt is written down (URL, why); do not work around it with a guess.
+- **Done when:** a list exists with each page marked read / unreadable, and the builds-per-frame list is complete.
+
+## 2. Frame (`frames`, `frame_sizes`)
+| Needed per size | Column | If missing |
+|---|---|---|
+| Stack, reach, head tube angle | `stack_mm`, `reach_mm`, `head_tube_angle_deg` | size cannot be calculated ("frame data missing"); get the table |
+| Seat tube angle | `seat_tube_angle_deg` | saddle cannot be placed |
+| Seat tube length | `seat_tube_length_mm` | saddle height not checked |
+| Max spacers / spacers shipped | `max_spacer_height_mm`, `stock_spacer_mm` | leave empty (step 6) |
+| Head tube length, wheelbase, chainstay, BB drop, effective stack/reach | own columns | optional; effective stack gives the stock-setup check |
+
+- Per frame: `brand_id`, `model`, `model_year`, **`family`** (Aeroad, Endurace... one family for all years of a line; set it in the INSERT and in `DO UPDATE SET`), `category`, `type`, `source_url`. Check units and what each number is measured to.
+- **Seat mast** (Trek Madone): one row per cap and size in `seat_masts` (rail height range, offset, `is_stock`), no seatpost.
+- **`manufacturer_specs->>'not_calculated'`** = reason text: for a size that cannot be compared honestly (a front end the numbers don't describe, a missing value, a table value that looks like a misprint). The size stays out of the matches and the reason is shown. Never use it to hide an inconvenient result.
+- A table value that looks wrong stays as published and is marked in `doubted_fields`; do not correct it.
+- **Done when:** every size has the three required numbers or a `not_calculated` reason; family set.
+
+## 3. Builds (`factory_configurations`) — what ships
+- **Stock lives only here**, one row per size and build: `stem_id` or `cockpit_id`, `handlebar_id` (bar), `cockpit_width_mm` (width the size ships with), `seatpost_id`, `is_reference` (at most one per size, enforced; the build shown as stock. If none is marked the first loaded build counts, which is the case for every size today. When a size has several builds, mark the one the frame's `source_url` page describes), `source_url`. One row per (size, `configuration_name`).
+- **Every build of the frame**, not only the first page you read. A part that ships only on another build is still a stock part: load that build (a build row per size it exists on) rather than dropping the part. List each build and whether you read it.
+- Per-size values come from the page's per-size line (stem length per size, width per size, offset by size range). "Stock" with no size behind it does not exist.
+- A build with no seatpost (or no front end) needs a real reason in `notes` containing the word "no" ("seat mast", "page gives -5/+15 offset without saying which size"). "Not read" is not a reason: go and read it.
+- **Done when:** every build × size row has front end, width where published, and post or a stated reason.
+
+## 4. Parts sold (`stems`, `cockpits`, `handlebars`, `seatposts`)
+- **Every length, width, angle and offset the brand sells** for the frames, not only stock ones: one row per length (stems, cockpits), per width (bars), per offset/length (posts). Angle, height, clamp: only where published, else empty.
+- One-piece cockpit: `cockpits` row per length; `cockpit_widths` row per orderable width with `width_basis` `hoods` / `drops` only if the page says which (else NULL). Separate bars the brand sells go in `handlebars` (width, reach/drop where published) even when only a stem+bar combo is stocked.
+- `sold_separately` TRUE only with a source (a shop is enough, basis noted); FALSE only with a line that says it is not sold on its own; **NULL = not known** (the normal state for parts from a build page alone); `part_code` = the brand's code (set it in the seed; the part_fields seed only derives it from the name for Canyon and Cervélo). Shape in `manufacturer_specs` (`"shape": "round"|"aero"`), never guessed from the name.
+- **One part, one row.** The same part printed under two names (Merida lists a cockpit as "handlebar" and "stem") is one part: keep one name and store the other as alias, with the page lines that show it. Look-alike codes (SP095/SP0095) stay apart unless a source says they are one; explain it in `manufacturer_specs->'explained'`. Rows are unique on (brand, model, length, ...); reruns must not duplicate.
+- Width lists in part JSON are turned into `cockpit_widths` by `seed_part_fields.sql` (loaded last); put `sold_separately` and `width_*` keys there or insert directly.
+- **Done when:** for each part family you can say "all N lengths/widths the page lists are in", with no unexplained gap inside a run of lengths.
+
+## 5. Compatibility (`frame_component_fitments`)
+Only `compatible` or `incompatible`; **no row = not known**. Every row has `basis` and `source_url`:
+| basis | meaning |
+|---|---|
+| `brand_page` | brand page/FAQ/support line ties the part to this frame |
+| `brand_spec` | the part ships on a build of this frame (`seed_fits_from_builds.sql` writes these from builds) |
+| `spare_parts_list` | brand's spare-parts table |
+| `shop` | a shop's compatibility line (also for "sold separately") |
+| `person` | a person's confirmation (Juraj's word); say so |
+
+- **Fits** needs a line tying that part to that frame. Inferred = not known (no row), reported. **Doesn't fit** needs a line that says so.
+- Row level: size-level row beats frame-level row beats not known; a build of that size = stock (`bikefit/allowed.py`). Other lengths of a model that ships on a size are *not* assumed: give each length its own row or leave it not known.
+- **Never carry an answer to a sibling model** (Endurace CF vs CF SLX, Caledonia vs Caledonia-5): each frame needs its own line.
+- **Model-year rule (one rule):** if the brand shows the part is for the same frame generation (named generation, "from MYxx" that covers our frame, fork/frame code, a build page) it fits, with the generation in the note; otherwise not known.
+- Limits go in the note (electronic shifting only, not with mechanical, max stem spacer, max post length) and, where the code reads it, in the frame's `manufacturer_specs`.
+- **Before leaving a part "not known": read the FAQ/support pages** (Trek's Madone FAQ named the Blendr; Domane FAQ gave post offsets).
+- **Done when:** each fit/doesn't-fit has basis + URL + exact line in the report; each "not known" has a note on what was read.
+
+## 6. Missing values — leave empty, defaults fill in
+Never guess a value, and never choose a value so a bike matches. Defaults (Assumptions page, `rule_defaults`, `bikefit/settings.py`) apply only where the data is empty; a published, measured or separately estimated value wins:
+| Missing | Default | Visible as |
+|---|---|---|
+| Spacers max / shipped | 30 mm for whichever is missing (shipped never above max) | "spacers" |
+| Stem or cockpit angle | -6° | "angle" |
+| Stem or cockpit height | 40 mm clamp/2 + 10 mm cover = 30 mm to the middle | "height" |
+| Seatpost offset | 15 mm | "setback" |
+| Seatpost length | 350 mm | "length" |
+| Min insertion | 80 mm (max +100) | "insertion" |
+| Seat tube length | none: saddle height not checked | note |
+| Stack, reach, head tube angle | none: size not calculated | reason |
+| Seat tube angle | none: no saddle placement | |
+| Seat mast rail range | none: needs measuring | |
+Optional refinement for a cockpit nobody publishes: fit angle and height from effective stack/reach on ≥3 sizes with different lengths (`tools/estimate_cockpit_geometry.py`, [cockpit-estimates](../../../docs/cockpit-estimates.md)), store under `manufacturer_specs->'estimated_fields'` with basis. Never fit from a rider's numbers.
+**Done when:** every value that is not published is NULL, not a plug number.
+
+## 7. Load and check
+- Seed = rerunnable SQL file `seed/seed_<brand>_<model>_<year>.sql` (header: purpose, every source URL, assumptions; only manufacturer data). Parts added only if missing; a value with a `user_values` entry is never overwritten.
+- Add it to `ORDER` in `scripts/load_seeds.py` (frames before the seeds that link to them; anything that must run after the generic fill-ins goes in `LAST`). It fails on an unlisted seed.
+- Run on the live DB: `set -a; . ./.env; set +a; docker exec -i bike-fit-db psql -U $DB_USER -d $DB_NAME -X -v ON_ERROR_STOP=1 < seed/<file>.sql` — **twice** (second run must change nothing).
+- `PYTHONPATH=. venv/bin/python scripts/check_parts.py` → 0 findings (fits have basis+source; builds have front end and post or a reason; no gaps in lengths; look-alike names explained).
+- Full tests on the final state, in the background (~170 s): `DB_NAME=bike_fit_test venv/bin/python -m unittest discover -s tests -t .` (the test DB is built with `init_db.py` + `load_seeds.py`).
+- Fresh build equal to live: create a scratch database, `init_db.py` + `load_seeds.py`, compare schema and data with live (order of aggregated lists may differ), drop it.
+- A calculation with **made-up** numbers, never a rider's: 
+  `PYTHONPATH=. venv/bin/python -c "from bikefit.db import get_connection as g; from bikefit.data import load_sizes; from bikefit.calc import Fitted, stock_check, evaluate; from bikefit.settings import Settings; s=[x for x in load_sizes(g()) if '<model>' in x.frame and x.size=='<size>'][0]; print(s.defaults_used, stock_check(s, Settings())); print(evaluate(s, Fitted(hx=480, hy=640, sx=0, sy=700), Settings()))"`
+  Read `defaults_used` (which defaults this size relies on), the stock Hx/Hy, and whether the lengths, spacers and post you loaded show up.
+- Real rider names and fit numbers never go in files, tests, examples, commit messages or reports.
+- **Done when:** all of the above pass on the final state (not an earlier one).
+
+## 8. Self-review before reporting
+Pick **at least five** loaded parts or answers, one per part type (stem, cockpit, bar, post) plus one fit. Re-open the saved source and read it as if someone else loaded it: right part, right frame, right generation, right length/width, right size mapping. When you find a mistake, **fix its cause everywhere** (same brand, same pattern), not the one row; add a check if it could recur.
+
+## 9. Report
+Per brand/frame: confirmed, corrected, added, removed, not known and why, pages read vs unreadable, inferred vs read. Long tables in a file under `docs/`. No fit numbers, no "whose fit matches". Commit locally with the Co-Authored-By line; **push only when asked**.
+
+## Mistakes we made → the rule that prevents it
+| Mistake | Rule |
+|---|---|
+| Only stock lengths loaded (Merida TEAM CW) | step 4: every length the brand sells |
+| One width page taken for all widths (Syncros Creston) | step 1: one page per width/colour |
+| A one-piece cockpit forgotten (Roval Rapide) | step 1/4: read every part page; cockpits are their own table |
+| Look-alike names mixed up (SP095/SP0095) | step 4: compare by page, explain in the part |
+| One part under two names (TEAM SL 1P / TEAM ONE-PIECE) | step 4: one row, alias, page lines |
+| Another build not read (Reacto Pro) | steps 1 and 3: list every build, mark read |
+| "Stock" with no size behind it | step 3: stock only as a build row per size |
+| Answer carried to a sibling model (Endurace CF, Caledonia / Caledonia-5) | step 5: own line per frame |
+| "Not known" though the FAQ had it (Madone Blendr) | steps 1 and 5: read FAQ/support pages first |
+| "Not read" accepted as a reason | step 3: check_parts rejects it |
+| Different year rules for different brands | step 5: one model-year rule |

@@ -10,7 +10,7 @@ An assistant for bike fitting. You give it the position measured in a bike fit, 
 - [Saved fits and riders](docs/saved-fits.md): where the rider's fits live (in the database only) and how to save and use them.
 - [Running the fit calculation](docs/fit-calculation.md): how to run it, what it checks, and how to reuse it in a web app.
 - [How the bicycle H is calculated](docs/fit-methods.md): one method from the components, with Canyon's effective stack as a check.
-- [Adding a bike](docs/adding-a-bike.md): what it takes to load a new bike, which numbers are required and which can be estimated.
+- [Adding a bike](.claude/skills/load-brand/SKILL.md) (`docs/adding-a-bike.md` points to it): the checklist for loading a bike, brand or part, with the required numbers, defaults and sources.
 - [Estimating a cockpit's angle and height](docs/cockpit-estimates.md): how the saved angles and heights were found, and how to repeat it.
 - [Guru fit report](docs/guru-report.md): every field in the fitting machine's PDF, so it needn't be opened again.
 - [Data](docs/data.md): how the database is organised, the data rules, how to add a bike, and known gaps.
