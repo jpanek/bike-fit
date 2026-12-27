@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <h1 class="display">Archived</h1>
+    <a class="btn btn-quiet btn-sm" href="{{ url_for('pages.home') }}">Back to fits</a>
+  </div>
+  {% if fits %}
+  <div class="fit-list">
+    {% for f in fits %}
+    <div class="tile fit-row">
+      <span class="fit-name">{{ f.rider }}</span>
+      <span class="muted num ms-auto">{{ f.fit_date }}{% if f.label %} · {{ f.label }}{% endif %}</span>
+      <form method="post" action="{{ url_for('pages.restore_fit', fit_id=f.id) }}" hx-boost="false" class="m-0">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="btn btn-quiet btn-sm" type="submit">Restore</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted py-4 text-center">Nothing archived.</p>
+  {% endif %}
+</section>
+{% endblock %}

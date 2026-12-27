@@ -162,6 +162,8 @@ def main(argv=None):
             record = get_fit(conn, args.fit)
         if record is None:
             sys.exit(f"No fit with id {args.fit}. See: python scripts/fits.py list")
+        if record.archived_at:
+            sys.exit(f"Fit {args.fit} is archived. Restore it with: python scripts/fits.py restore {args.fit}")
         fitted = record.fitted
     elif None not in (args.hx, args.hy, args.sx, args.sy):
         fitted = Fitted(args.hx, args.hy, args.sx, args.sy)

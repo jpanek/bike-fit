@@ -8,7 +8,8 @@ from bikefit.calc import evaluate_all
 from bikefit.data import load_settings, load_sizes
 from bikefit.db import get_connection
 from bikefit.drawing import schematic_svg
-from bikefit.store import add_fit, get_fit, list_fits, list_riders, update_fit_numbers
+from bikefit.store import (add_fit, count_archived, get_fit, list_fits, list_riders, set_archived,
+                           update_fit_numbers)
 from bikefit.plot import plot_data
 from routes import security
 from routes.forms import FIELDS, blank_form, parse_form, parse_numbers
@@ -28,7 +29,15 @@ def render_new(form, errors=None, status=200):
 def home():
     with get_connection() as conn:
         fits = list_fits(conn)
-    return render_template("fits.html", fits=fits)
+        n_archived = count_archived(conn)
+    return render_template("fits.html", fits=fits, n_archived=n_archived)
+
+
+@pages.get("/fits/archived")
+def archived_fits():
+    with get_connection() as conn:
+        fits = list_fits(conn, archived=True)
+    return render_template("archived.html", fits=fits, csrf=security.token())
 
 
 @pages.get("/fits/new")
@@ -55,6 +64,8 @@ def show_fit(fit_id):
         fit = get_fit(conn, fit_id)
         if fit is None:
             abort(404)
+        if fit.archived_at:
+            return redirect(url_for("pages.home"))
         # Numbers in the address are tried out, not saved: the page follows them until Save.
         fitted, edited, problems = fit.fitted, False, []
         if any(k in request.args for k in FIELDS):
@@ -78,7 +89,29 @@ def save_numbers(fit_id):
         flash(" ".join(problems))
         return redirect(url_for("pages.show_fit", fit_id=fit_id))
     with get_connection() as conn:
+        fit = get_fit(conn, fit_id)
+        if fit is None or fit.archived_at:
+            abort(404)
         if not update_fit_numbers(conn, fit_id, fitted):
             abort(404)
     flash("Saved the new numbers.")
+    return redirect(url_for("pages.show_fit", fit_id=fit_id))
+
+
+@pages.post("/fits/<int:fit_id>/archive")
+def archive_fit(fit_id):
+    security.check()
+    with get_connection() as conn:
+        if not set_archived(conn, fit_id):
+            abort(404)
+    flash("Archived. It can be restored from the Archived link.")
+    return redirect(url_for("pages.home"))
+
+
+@pages.post("/fits/<int:fit_id>/restore")
+def restore_fit(fit_id):
+    security.check()
+    with get_connection() as conn:
+        if not set_archived(conn, fit_id, False):
+            abort(404)
     return redirect(url_for("pages.show_fit", fit_id=fit_id))

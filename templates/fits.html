@@ -8,6 +8,7 @@
     </div>
     <a class="btn btn-ink" href="{{ url_for('pages.new_fit') }}">New fit</a>
   </div>
+  {% for m in get_flashed_messages() %}<p class="flash" role="status">{{ m }}</p>{% endfor %}
   {% if fits %}
   <div class="fit-list">
     {% for f in fits %}
@@ -22,5 +23,6 @@
   {% else %}
   <p class="muted py-4 text-center">No fits yet.</p>
   {% endif %}
+  {% if n_archived %}<p class="small text-end mt-3 mb-0"><a class="muted" href="{{ url_for('pages.archived_fits') }}">Archived ({{ n_archived }})</a></p>{% endif %}
 </section>
 {% endblock %}

@@ -28,6 +28,10 @@
     <button class="btn btn-ink btn-sm" type="submit" form="savenumbers">Save these numbers</button>
     <a class="btn btn-quiet btn-sm" href="{{ url_for('pages.show_fit', fit_id=fit.id) }}">Reset to saved</a>
     {% endif %}
+    <form method="post" action="{{ url_for('pages.archive_fit', fit_id=fit.id) }}" hx-boost="false" class="m-0">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn btn-quiet btn-sm" type="submit">Archive</button>
+    </form>
     <div class="switch" role="radiogroup" aria-label="Bike setups shown">
       <label><input type="radio" name="mode" value="adjusted" checked><span>Adjusted</span></label>
       <label><input type="radio" name="mode" value="stock"><span>Stock</span></label>

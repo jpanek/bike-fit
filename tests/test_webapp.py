@@ -153,6 +153,25 @@ class WebApp(unittest.TestCase):
         r = self.client.post(f"/fits/{fit_id}/numbers", data=dict(csrf=token, hx="500", hy="x", sx="230", sy="720"))
         self.assertEqual(self.fit_numbers(fit_id), (500.0, 600.0, 230.0, 720.0))        # a bad value saves nothing
 
+    def test_archived_fit_is_hidden_and_can_be_restored(self):
+        import re
+        loc = self.post(label="archivetest").headers["Location"]
+        fit_id = int(loc.rsplit("/", 1)[1])
+        page = self.client.get(loc).get_data(as_text=True)
+        token = re.search(r'name="csrf" value="([0-9a-f]+)"', page).group(1)
+        self.assertIn(f"/fits/{fit_id}/archive", page)
+        self.assertEqual(self.client.post(f"/fits/{fit_id}/archive").status_code, 403)
+        r = self.client.post(f"/fits/{fit_id}/archive", data=dict(csrf=token))
+        self.assertEqual(r.status_code, 302)
+        self.assertNotIn("archivetest", self.client.get("/").get_data(as_text=True))
+        self.assertEqual(self.client.get(loc).status_code, 302)                       # back to the list
+        self.assertEqual(self.client.post(f"/fits/{fit_id}/numbers", data=dict(csrf=token, hx="1", hy="1", sx="1", sy="1")).status_code, 404)
+        self.assertIn("archivetest", self.client.get("/fits/archived").get_data(as_text=True))
+        self.assertEqual(self.fit_numbers(fit_id), (500.0, 640.0, 230.0, 720.0))      # kept
+        self.client.post(f"/fits/{fit_id}/restore", data=dict(csrf=token))
+        self.assertEqual(self.client.get(loc).status_code, 200)
+        self.assertIn("archivetest", self.client.get("/").get_data(as_text=True))
+
     def test_unknown_fit_is_404(self):
         self.assertEqual(self.client.get("/fits/999999999").status_code, 404)
 

@@ -6,7 +6,7 @@
 
 import json
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
 
@@ -25,6 +25,7 @@ class FitRecord:
     fitted: Fitted
     notes: Optional[str]
     details: dict
+    archived_at: Optional[datetime] = None
 
 
 @dataclass(frozen=True)
@@ -68,7 +69,7 @@ def list_riders(conn):
     """All riders by name, each with how many fits they have."""
     with conn.cursor() as cur:
         cur.execute("""SELECT r.id, r.name, r.notes, r.details, COUNT(f.id), r.email
-                       FROM riders r LEFT JOIN fits f ON f.rider_id = r.id
+                       FROM riders r LEFT JOIN fits f ON f.rider_id = r.id AND f.archived_at IS NULL
                        GROUP BY r.id ORDER BY r.name""")
         return [RiderRecord(*row) for row in cur.fetchall()]
 
@@ -107,29 +108,43 @@ def update_fit_numbers(conn, fit_id, fitted):
 
 _SELECT = """
     SELECT f.id, r.name, f.fit_date, f.label, f.source,
-           f.hx_mm, f.hy_mm, f.sx_mm, f.sy_mm, f.notes, f.details
+           f.hx_mm, f.hy_mm, f.sx_mm, f.sy_mm, f.notes, f.details, f.archived_at
     FROM fits f JOIN riders r ON r.id = f.rider_id
 """
 
 
 def _record(row):
     return FitRecord(row[0], row[1], row[2], row[3], row[4],
-                     Fitted(row[5], row[6], row[7], row[8]), row[9], row[10])
+                     Fitted(row[5], row[6], row[7], row[8]), row[9], row[10], row[11])
 
 
-def list_fits(conn, rider_name=None):
-    """All fits, newest first, optionally only one rider's."""
+def list_fits(conn, rider_name=None, archived=False):
+    """Fits, newest first, optionally only one rider's. Archived ones only when asked for."""
+    where, args = ["f.archived_at IS NOT NULL" if archived else "f.archived_at IS NULL"], []
+    if rider_name:
+        where.append("r.name = %s")
+        args.append(rider_name.strip())
     with conn.cursor() as cur:
-        if rider_name:
-            cur.execute(_SELECT + " WHERE r.name = %s ORDER BY f.fit_date DESC, f.id DESC",
-                        (rider_name.strip(),))
-        else:
-            cur.execute(_SELECT + " ORDER BY f.fit_date DESC, f.id DESC")
+        cur.execute(_SELECT + " WHERE " + " AND ".join(where) + " ORDER BY f.fit_date DESC, f.id DESC", args)
         return [_record(r) for r in cur.fetchall()]
 
 
+def count_archived(conn):
+    with conn.cursor() as cur:
+        cur.execute("SELECT COUNT(*) FROM fits WHERE archived_at IS NOT NULL")
+        return cur.fetchone()[0]
+
+
+def set_archived(conn, fit_id, archived=True):
+    """Archive a fit (kept in the database, not loaded on the fit pages) or restore it. False if there is no such fit."""
+    with conn.cursor() as cur:
+        cur.execute("UPDATE fits SET archived_at = " + ("COALESCE(archived_at, NOW())" if archived else "NULL")
+                    + " WHERE id = %s", (fit_id,))
+        return cur.rowcount == 1
+
+
 def get_fit(conn, fit_id):
-    """One fit as a FitRecord, or None."""
+    """One fit as a FitRecord (archived ones too; see its archived_at), or None."""
     with conn.cursor() as cur:
         cur.execute(_SELECT + " WHERE f.id = %s", (fit_id,))
         row = cur.fetchone()

@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS fits (
     -- Not used by the calculation yet; see docs/saved-fits.md.
     details JSONB NOT NULL DEFAULT '{}'::jsonb,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    archived_at TIMESTAMPTZ,                  -- set when archived: kept, but not loaded on the fit pages
 
     CHECK (hx_mm > 0),
     CHECK (hy_mm > 0),
@@ -53,3 +54,4 @@ CREATE INDEX IF NOT EXISTS idx_fits_rider_id ON fits(rider_id);
 
 -- Added after the first version: brings an existing riders table up to date.
 ALTER TABLE riders ADD COLUMN IF NOT EXISTS email VARCHAR(254);
+ALTER TABLE fits ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ;

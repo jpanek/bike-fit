@@ -10,7 +10,7 @@ import unittest
 from datetime import date
 
 from bikefit.calc import Fitted
-from bikefit.store import add_fit, add_rider, ensure_tables, get_fit, list_fits, list_riders
+from bikefit.store import add_fit, add_rider, ensure_tables, count_archived, get_fit, list_fits, list_riders, set_archived
 
 try:
     from bikefit.db import get_connection
@@ -46,6 +46,19 @@ class FitStore(unittest.TestCase):
         self.assertEqual(rec.fitted, Fitted(500, 640, 230, 720))
         self.assertEqual(rec.label, "first")
         self.assertEqual(rec.details, {"crank_length": 170})
+
+    def test_archived_fit_is_left_out_of_lists_but_kept(self):
+        fid = add_fit(self.conn, "Example Rider", date(2030, 1, 2), Fitted(500, 640, 230, 720))
+        n = count_archived(self.conn)
+        self.assertTrue(set_archived(self.conn, fid))
+        self.assertNotIn(fid, [r.id for r in list_fits(self.conn)])
+        self.assertNotIn(fid, [r.id for r in list_fits(self.conn, "Example Rider")])
+        self.assertIn(fid, [r.id for r in list_fits(self.conn, archived=True)])
+        self.assertEqual(count_archived(self.conn), n + 1)
+        self.assertIsNotNone(get_fit(self.conn, fid).archived_at)
+        self.assertTrue(set_archived(self.conn, fid, False))
+        self.assertIn(fid, [r.id for r in list_fits(self.conn)])
+        self.assertFalse(set_archived(self.conn, 999999999))
 
     def test_same_rider_is_reused(self):
         a = add_rider(self.conn, "Example Rider")

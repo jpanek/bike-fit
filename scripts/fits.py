@@ -6,7 +6,9 @@
 #                      [--label TEXT] [--note TEXT] [--detail saddle_height=800 ...]
 #   (add also takes --email ADDRESS for a new rider)
 #   python scripts/fits.py set-email --rider "NAME" ADDRESS     (empty "" clears it)
-#   python scripts/fits.py list [--rider "NAME"]
+#   python scripts/fits.py list [--rider "NAME"] [--archived]
+#   python scripts/fits.py archive ID    (kept in the database, hidden from lists and the fit pages)
+#   python scripts/fits.py restore ID
 #   python scripts/fits.py show ID
 #   python scripts/fits.py setup        (create the tables; the other commands do it too)
 #
@@ -21,7 +23,7 @@ from datetime import date
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from bikefit.calc import Fitted
-from bikefit.store import add_fit, ensure_tables, get_fit, list_fits, set_rider_email
+from bikefit.store import add_fit, ensure_tables, get_fit, list_fits, set_archived, set_rider_email
 
 
 def parse_details(items):
@@ -65,6 +67,11 @@ def main(argv=None):
 
     l = sub.add_parser("list", help="list saved fits, newest first")
     l.add_argument("--rider")
+    l.add_argument("--archived", action="store_true", help="list the archived fits instead")
+
+    for name, text in (("archive", "archive a fit: kept, but no longer listed or loaded"), ("restore", "bring an archived fit back")):
+        a = sub.add_parser(name, help=text)
+        a.add_argument("id", type=int)
 
     s = sub.add_parser("show", help="show one fit with its details")
     s.add_argument("id", type=int)
@@ -91,16 +98,20 @@ def main(argv=None):
                 sys.exit(f"No rider called '{args.rider}'.")
             print("Email saved." if args.email.strip() else "Email cleared.")
         elif args.cmd == "list":
-            recs = list_fits(conn, args.rider)
+            recs = list_fits(conn, args.rider, archived=args.archived)
             if not recs:
                 print("No fits saved yet.")
             for r in recs:
                 print(fmt(r))
+        elif args.cmd in ("archive", "restore"):
+            if not set_archived(conn, args.id, args.cmd == "archive"):
+                sys.exit(f"No fit with id {args.id}.")
+            print(("Archived" if args.cmd == "archive" else "Restored") + f" fit {args.id}.")
         elif args.cmd == "show":
             r = get_fit(conn, args.id)
             if r is None:
                 sys.exit(f"No fit with id {args.id}.")
-            print(fmt(r))
+            print(fmt(r) + ("  [archived]" if r.archived_at else ""))
             print(f"      source {r.source}")
             if r.notes:
                 print(f"      note: {r.notes}")
