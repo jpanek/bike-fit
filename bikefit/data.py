@@ -6,6 +6,7 @@
 import dataclasses
 import types
 
+from bikefit.allowed import ALLOWS, load_rules
 from bikefit.calc import Part, Seatpost, SizeData, resolve_part, resolve_post, spacer_limits
 from bikefit.settings import DEFAULTS
 
@@ -66,13 +67,12 @@ def _still_estimated(specs):
 
 
 def load_sizes(conn, category="road"):
-    """One SizeData per frame size, with the stem or cockpit lengths that can be
-    used on it.
+    """One SizeData per frame size, with the stem or cockpit lengths that can be used on it.
 
-    Allowed parts for a size: every length of the same part model (same brand
-    and model name) as the factory parts of that frame, plus parts listed as
-    stock, optional or compatible in frame_component_fitments, minus parts
-    listed as incompatible there.
+    Which parts may go on a size is decided by bikefit.allowed (the same rules as the Compatibility page): the parts
+    of the factory builds of that size, plus the parts the compatibility table says fit the size or its frame model,
+    an answer for the size beating one for the whole frame. Other lengths of a part that ships on the frame are not
+    allowed unless a row says so.
     """
     with conn.cursor() as cur:
         frames = _rows(cur, """
@@ -95,15 +95,6 @@ def load_sizes(conn, category="road"):
             WHERE f.category = %s
             ORDER BY b.name, f.model, f.model_year, fs.id
         """, (category,))
-        configs = _rows(cur, """
-            SELECT frame_size_id, cockpit_id, stem_id, seatpost_id
-            FROM factory_configurations ORDER BY id
-        """)
-        fitments = _rows(cur, """
-            SELECT frame_id, frame_size_id, cockpit_id, stem_id, status
-            FROM frame_component_fitments
-            WHERE cockpit_id IS NOT NULL OR stem_id IS NOT NULL
-        """)
         cockpits = _rows(cur, """
             SELECT id, brand_id, model, length_mm, angle_deg, height_mm,
                    manufacturer_specs AS specs
@@ -123,11 +114,7 @@ def load_sizes(conn, category="road"):
             SELECT id, frame_size_id, name, offset_mm, rail_height_min_mm, rail_height_max_mm, is_stock
             FROM seat_masts ORDER BY frame_size_id, is_stock DESC, offset_mm, rail_height_min_mm, id
         """)
-        post_fitments = _rows(cur, """
-            SELECT frame_id, frame_size_id, seatpost_id, status
-            FROM frame_component_fitments
-            WHERE seatpost_id IS NOT NULL
-        """)
+    rules_db = load_rules(conn)
 
     parts = {}   # (kind, id) -> (brand_id, Part)
     for kind, rows in (("cockpit", cockpits), ("stem", stems)):
@@ -137,9 +124,6 @@ def load_sizes(conn, category="road"):
             parts[(kind, r["id"])] = (r["brand_id"], Part(
                 r["model"], r["length_mm"], r["angle_deg"], r["height_mm"],
                 kind, _still_estimated(r["specs"])))
-    family = {}  # (kind, brand_id, model) -> [part keys]
-    for key, (brand_id, p) in parts.items():
-        family.setdefault((key[0], brand_id, p.model), []).append(key)
     post_by_id = {r["id"]: Seatpost(r["model"], r["offset_mm"], r["length_mm"],
                                     r["min_insertion_mm"], r["max_insertion_mm"], r["id"],
                                     shape=r["shape"])
@@ -148,54 +132,25 @@ def load_sizes(conn, category="road"):
     masts_by_size = {}
     for m in masts:
         masts_by_size.setdefault(m["frame_size_id"], []).append(m)
-    configs_by_size = {}
-    for c in configs:
-        configs_by_size.setdefault(c["frame_size_id"], []).append(c)
     frame_sizes = {}
     for f in frames:
         frame_sizes.setdefault(f["frame_id"], []).append(f["size_id"])
-
-    def part_key(row):
-        if row["cockpit_id"] is not None:
-            return ("cockpit", row["cockpit_id"])
-        return ("stem", row["stem_id"])
 
     rules = load_defaults(conn)
     rule_settings = settings_from_rules(rules)
     sizes = []
     for f in frames:
-        keys, stock_key, post = set(), None, None
-        # Parts of the same model as the factory parts of any size of this frame.
-        for sid in frame_sizes[f["frame_id"]]:
-            for c in configs_by_size.get(sid, []):
-                for k in (("cockpit", c["cockpit_id"]), ("stem", c["stem_id"])):
-                    if k[1] is not None and k in parts:
-                        brand_id, p = parts[k]
-                        keys.update(family[(k[0], brand_id, p.model)])
-        for c in configs_by_size.get(f["size_id"], []):
-            for k in (("cockpit", c["cockpit_id"]), ("stem", c["stem_id"])):
-                if k[1] is not None and k in parts and stock_key is None:
-                    stock_key = k
-            if post is None and c["seatpost_id"] is not None:
-                post = post_by_id.get(c["seatpost_id"])
-        for fit in fitments:
-            applies = (fit["frame_id"] == f["frame_id"]
-                       or fit["frame_size_id"] == f["size_id"])
-            k = part_key(fit)
-            if not applies or k not in parts:
-                continue
-            if fit["status"] in ("stock", "optional", "compatible"):
-                keys.add(k)
-            elif fit["status"] == "incompatible":
-                keys.discard(k)
-        # Other seatposts known to fit this frame (not the one it ships with).
-        cand_ids = set()
-        for pf in post_fitments:
-            if pf["frame_id"] == f["frame_id"] or pf["frame_size_id"] == f["size_id"]:
-                if pf["status"] in ("stock", "optional", "compatible"):
-                    cand_ids.add(pf["seatpost_id"])
-                elif pf["status"] == "incompatible":
-                    cand_ids.discard(pf["seatpost_id"])
+        sid, fid = f["size_id"], f["frame_id"]
+        keys = {("cockpit", i) for i in rules_db.allowed(sid, fid, "cockpit")} | \
+               {("stem", i) for i in rules_db.allowed(sid, fid, "stem")}
+        keys = {k for k in keys if k in parts}
+        stock_key = rules_db.reference_front_end(sid)
+        if stock_key not in parts:
+            stock_key = None
+        post_id = rules_db.reference_seatpost(sid)
+        post = post_by_id.get(post_id) if post_id is not None else None
+        # Other seatposts known to fit this size (not the one it ships with).
+        cand_ids = rules_db.allowed(sid, fid, "seatpost")
         candidates = [post_by_id[i] for i in sorted(cand_ids)
                       if i in post_by_id and (post is None or i != post.id)]
         # Seat mast bikes (Trek): the stock cap is the seatpost, the other caps are candidates.
@@ -204,7 +159,7 @@ def load_sizes(conn, category="road"):
                       for m in masts_by_size.get(f["size_id"], [])]
         if mast_posts:
             post, candidates = mast_posts[0], mast_posts[1:]
-        allowed = sorted((parts[k][1] for k in keys), key=lambda p: p.length_mm)
+        allowed = sorted((parts[k][1] for k in keys), key=lambda p: (p.length_mm, p.model, p.kind))   # ties settle the same way every time
         # The default rules for missing data. A value that is published, measured or separately
         # estimated (a size marked with its own stock spacer assumption) is never replaced.
         max_sp, stock_sp = f["max_spacer_height_mm"], f["stock_spacer_mm"]

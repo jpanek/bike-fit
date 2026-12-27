@@ -146,6 +146,8 @@ CREATE TABLE stems (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     brand_id BIGINT REFERENCES brands(id) ON DELETE RESTRICT,
     model VARCHAR(150) NOT NULL,
+    part_code VARCHAR(30),                 -- the brand's own code (CP0048, SP0095, HB18); empty when the brand has none
+    sold_separately BOOLEAN,               -- TRUE: the brand sells it on its own; empty: not known
     length_mm DOUBLE PRECISION,
     angle_deg DOUBLE PRECISION,
     height_mm DOUBLE PRECISION,
@@ -172,6 +174,8 @@ CREATE TABLE handlebars (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     brand_id BIGINT REFERENCES brands(id) ON DELETE RESTRICT,
     model VARCHAR(150) NOT NULL,
+    part_code VARCHAR(30),                 -- the brand's own code (CP0048, SP0095, HB18); empty when the brand has none
+    sold_separately BOOLEAN,               -- TRUE: the brand sells it on its own; empty: not known
     width_mm DOUBLE PRECISION,
     drop_mm DOUBLE PRECISION,
     reach_mm DOUBLE PRECISION,
@@ -198,6 +202,8 @@ CREATE TABLE cockpits (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     brand_id BIGINT REFERENCES brands(id) ON DELETE RESTRICT,
     model VARCHAR(150) NOT NULL,
+    part_code VARCHAR(30),                 -- the brand's own code (CP0048, SP0095, HB18); empty when the brand has none
+    sold_separately BOOLEAN,               -- TRUE: the brand sells it on its own; empty: not known
     length_mm DOUBLE PRECISION,
     angle_deg DOUBLE PRECISION,
     height_mm DOUBLE PRECISION,
@@ -205,8 +211,6 @@ CREATE TABLE cockpits (
     -- Same provisional treatment as stems: current Excel calculations use
     -- height_mm directly; this factor is retained for product-specific rules.
     height_factor DOUBLE PRECISION NOT NULL DEFAULT 0.5,
-
-    width_mm DOUBLE PRECISION,
 
     -- Adjustable-width cockpits: the published range. NULL when the cockpit is
     -- not adjustable or the manufacturer does not publish the limits.
@@ -228,11 +232,10 @@ CREATE TABLE cockpits (
 
     CHECK (width_min_mm IS NULL OR width_min_mm >= 0),
     CHECK (width_max_mm IS NULL OR width_max_mm >= 0),
-    CHECK (width_min_mm <= width_max_mm),
+    CHECK (width_min_mm IS NULL OR width_max_mm IS NULL OR width_min_mm <= width_max_mm),
     CHECK (length_mm IS NULL OR length_mm >= 0),
     CHECK (height_mm IS NULL OR height_mm >= 0),
     CHECK (height_factor >= 0),
-    CHECK (width_mm IS NULL OR width_mm >= 0),
     CHECK (drop_mm IS NULL OR drop_mm >= 0),
     CHECK (reach_mm IS NULL OR reach_mm >= 0),
     CHECK (clamp_diameter_mm IS NULL OR clamp_diameter_mm > 0),
@@ -240,10 +243,25 @@ CREATE TABLE cockpits (
     CHECK (jsonb_typeof(manufacturer_specs) = 'object')
 );
 
+-- Every orderable width of a cockpit (one row per length is in cockpits; its widths are here).
+-- width_basis says what the number measures, only where the source says: drops or hoods (centre to centre).
+CREATE TABLE cockpit_widths (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    cockpit_id BIGINT NOT NULL REFERENCES cockpits(id) ON DELETE CASCADE,
+    width_mm DOUBLE PRECISION NOT NULL CHECK (width_mm > 0),
+    width_basis VARCHAR(20),
+    source_url TEXT,
+    UNIQUE (cockpit_id, width_mm),
+    CHECK (width_basis IS NULL OR width_basis IN ('drops', 'hoods'))
+);
+CREATE INDEX idx_cockpit_widths_cockpit_id ON cockpit_widths(cockpit_id);
+
 CREATE TABLE seatposts (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     brand_id BIGINT REFERENCES brands(id) ON DELETE RESTRICT,
     model VARCHAR(150) NOT NULL,
+    part_code VARCHAR(30),                 -- the brand's own code (CP0048, SP0095, HB18); empty when the brand has none
+    sold_separately BOOLEAN,               -- TRUE: the brand sells it on its own; empty: not known
     offset_mm DOUBLE PRECISION,
     length_mm DOUBLE PRECISION,
     max_extension_mm DOUBLE PRECISION,
@@ -263,7 +281,6 @@ CREATE TABLE seatposts (
     CHECK (diameter_mm IS NULL OR diameter_mm > 0),
     CHECK (min_insertion_mm IS NULL OR min_insertion_mm >= 0),
     CHECK (max_insertion_mm IS NULL OR max_insertion_mm >= 0),
-    CHECK (min_insertion_mm <= max_insertion_mm),
     CHECK (jsonb_typeof(manufacturer_specs) = 'object')
 );
 
@@ -271,6 +288,13 @@ CREATE INDEX idx_stems_brand_id ON stems(brand_id);
 CREATE INDEX idx_handlebars_brand_id ON handlebars(brand_id);
 CREATE INDEX idx_cockpits_brand_id ON cockpits(brand_id);
 CREATE INDEX idx_seatposts_brand_id ON seatposts(brand_id);
+
+-- A part is loaded once. What tells two parts of one model apart differs by table (stems and cockpits: length and angle;
+-- bars: width, drop, reach; posts: length, offset, diameter). NULLS NOT DISTINCT: an empty value cannot let a duplicate in.
+CREATE UNIQUE INDEX uq_stems_part      ON stems(brand_id, model, length_mm, angle_deg) NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX uq_cockpits_part   ON cockpits(brand_id, model, length_mm, angle_deg) NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX uq_handlebars_part ON handlebars(brand_id, model, width_mm, drop_mm, reach_mm) NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX uq_seatposts_part  ON seatposts(brand_id, model, length_mm, offset_mm, diameter_mm) NULLS NOT DISTINCT;
 
 
 -- -----------------------------------------------------------------------------
@@ -292,6 +316,12 @@ CREATE TABLE factory_configurations (
     cockpit_id BIGINT REFERENCES cockpits(id) ON DELETE RESTRICT,
     seatpost_id BIGINT REFERENCES seatposts(id) ON DELETE RESTRICT,
 
+    -- The cockpit width that ships with this size (a cockpit's other widths are in cockpit_widths).
+    cockpit_width_mm DOUBLE PRECISION,
+    -- Several builds of a frame can ship with different parts. The build used as the bike's stock setup is the one marked
+    -- here, else the first one loaded (lowest id). At most one per size.
+    is_reference BOOLEAN NOT NULL DEFAULT FALSE,
+
     notes TEXT,
     source_url TEXT,
     source_updated_at TIMESTAMPTZ,
@@ -312,11 +342,13 @@ CREATE TABLE factory_configurations (
 
 CREATE INDEX idx_factory_configurations_frame_size_id
     ON factory_configurations(frame_size_id);
+CREATE UNIQUE INDEX uq_factory_reference_per_size ON factory_configurations(frame_size_id) WHERE is_reference;
 
 
 -- -----------------------------------------------------------------------------
 -- Frame/component fitments
--- Records whether a component can be installed on a frame model or exact size.
+-- Records whether a component can be installed on a frame model or exact size. An answer for a size beats one for the
+-- whole frame model, in the matching and on the Compatibility page alike.
 -- A row refers to exactly one frame scope and exactly one component type.
 -- -----------------------------------------------------------------------------
 
@@ -333,9 +365,12 @@ CREATE TABLE frame_component_fitments (
     cockpit_id BIGINT REFERENCES cockpits(id) ON DELETE RESTRICT,
     seatpost_id BIGINT REFERENCES seatposts(id) ON DELETE RESTRICT,
 
-    status VARCHAR(20) NOT NULL CHECK (
-        status IN ('stock', 'optional', 'compatible', 'incompatible', 'unknown')
-    ),
+    -- compatible = the brand's source says it fits; incompatible = it says it does not (or the steerer or post shape rules it
+    -- out). No row = not known. What ships with a size is NOT here: it is in factory_configurations (one place for that fact).
+    status VARCHAR(20) NOT NULL CHECK (status IN ('compatible', 'incompatible')),
+    -- How we know. brand_page: the brand's page for the part or the bike; brand_spec: a build's spec sheet says it ships on the
+    -- frame; spare_parts_list: the brand's spare parts list; shop: a shop's page quoting the brand; person: someone's own word.
+    basis VARCHAR(20) NOT NULL DEFAULT 'brand_page' CHECK (basis IN ('brand_page', 'brand_spec', 'spare_parts_list', 'shop', 'person')),
     notes TEXT,
     source_url TEXT,
     source_updated_at TIMESTAMPTZ,

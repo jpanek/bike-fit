@@ -400,43 +400,6 @@ DO UPDATE SET
 -- Cockpit compatibility is size-specific; seatpost compatibility is frame-level.
 -- -----------------------------------------------------------------------------
 
-INSERT INTO frame_component_fitments (
-    frame_size_id,
-    cockpit_id,
-    status,
-    notes,
-    source_url,
-    last_verified_at,
-    verified,
-    manufacturer_specs
-)
-SELECT
-    fc.frame_size_id,
-    fc.cockpit_id,
-    'stock',
-    'Factory-supplied CP0048 PACE T-Bar with Compact Drops.',
-    fc.source_url,
-    NOW(),
-    TRUE,
-    fc.manufacturer_specs
-FROM factory_configurations fc
-JOIN frame_sizes fs ON fs.id = fc.frame_size_id
-JOIN frames f ON f.id = fs.frame_id
-JOIN brands b ON b.id = f.brand_id
-WHERE b.name = 'Canyon'
-  AND f.model = 'Endurace CF SLX'
-  AND f.model_year = 2026
-  AND fc.configuration_name = 'Stock - CP0048 PACE T-Bar Compact Drops'
-ON CONFLICT (frame_size_id, cockpit_id)
-WHERE frame_size_id IS NOT NULL
-  AND cockpit_id IS NOT NULL
-DO UPDATE SET
-    status = EXCLUDED.status,
-    notes = EXCLUDED.notes,
-    source_url = EXCLUDED.source_url,
-    last_verified_at = EXCLUDED.last_verified_at,
-    verified = EXCLUDED.verified,
-    manufacturer_specs = EXCLUDED.manufacturer_specs;
 
 INSERT INTO frame_component_fitments (
     frame_id,
@@ -446,12 +409,11 @@ INSERT INTO frame_component_fitments (
     source_url,
     last_verified_at,
     verified,
-    manufacturer_specs
-)
+    manufacturer_specs, basis)
 SELECT DISTINCT
     f.id,
     fc.seatpost_id,
-    'stock',
+    'compatible',
     'Factory-supplied SP0093 VCLS Aero seatpost.',
     fc.source_url,
     NOW(),
@@ -461,7 +423,7 @@ SELECT DISTINCT
         'length_mm', sp.length_mm,
         'min_insertion_mm', sp.min_insertion_mm,
         'max_insertion_mm', sp.max_insertion_mm
-    )
+    ), 'brand_spec'
 FROM factory_configurations fc
 JOIN frame_sizes fs ON fs.id = fc.frame_size_id
 JOIN frames f ON f.id = fs.frame_id

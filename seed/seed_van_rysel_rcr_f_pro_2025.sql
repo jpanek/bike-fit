@@ -116,17 +116,5 @@ ON CONFLICT (frame_size_id, configuration_name) DO UPDATE SET
     cockpit_id = EXCLUDED.cockpit_id, seatpost_id = EXCLUDED.seatpost_id,
     source_url = EXCLUDED.source_url, notes = EXCLUDED.notes, manufacturer_specs = EXCLUDED.manufacturer_specs;
 
-INSERT INTO frame_component_fitments (frame_size_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT fc.frame_size_id, fc.cockpit_id, 'stock', 'Factory cockpit for this size.', fc.source_url, NOW(), FALSE,
-       jsonb_build_object('cockpit_length_mm', c.length_mm)
-FROM factory_configurations fc
-JOIN frame_sizes fs ON fs.id = fc.frame_size_id
-JOIN frames f ON f.id = fs.frame_id
-JOIN brands b ON b.id = f.brand_id
-JOIN cockpits c ON c.id = fc.cockpit_id
-WHERE b.name = 'Van Rysel' AND f.model = 'RCR-F Pro' AND f.model_year = 2025
-  AND fc.configuration_name = 'Stock - Deda x VR RCR-F cockpit and carbon aero seatpost'
-ON CONFLICT (frame_size_id, cockpit_id) WHERE frame_size_id IS NOT NULL AND cockpit_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url;
 
 COMMIT;

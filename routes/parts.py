@@ -15,8 +15,6 @@ from routes import security
 
 bp = Blueprint("parts", __name__)
 
-ANSWERS = ("stock", "compatible", "optional", "incompatible", "unknown")
-
 
 def safe_next(value):
     """Where to go back to: a path on this site, else the Components page."""
@@ -58,7 +56,7 @@ def page():
         brands = sorted({r["frame"].brand for r in rows})
     kinds = [(t, K.KIND_LABEL[t]) for t in K.TABLES]
     return render_template("compat.html", by=by, frames=frames, parts=parts, rows=rows, pick=pick, brands=brands,
-                           kinds=kinds, labels=K.LABEL, order=("stock", "compatible", "optional", "incompatible", "unknown"),
+                           kinds=kinds, labels=K.LABEL, order=("stock", "compatible", "incompatible", "unknown"),
                            kind_label=K.KIND_LABEL)
 
 

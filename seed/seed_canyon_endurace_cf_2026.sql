@@ -428,83 +428,7 @@ DO UPDATE SET
 -- Stem and handlebar compatibility is size-specific; seatpost is frame-level.
 -- -----------------------------------------------------------------------------
 
-INSERT INTO frame_component_fitments (
-    frame_size_id,
-    stem_id,
-    status,
-    notes,
-    source_url,
-    last_verified_at,
-    verified,
-    manufacturer_specs
-)
-SELECT
-    fc.frame_size_id,
-    fc.stem_id,
-    'stock',
-    'Factory-supplied ST0035 stem for this frame size.',
-    fc.source_url,
-    NOW(),
-    TRUE,
-    jsonb_build_object('stem_model', st.model, 'stem_length_mm', st.length_mm)
-FROM factory_configurations fc
-JOIN frame_sizes fs ON fs.id = fc.frame_size_id
-JOIN frames f ON f.id = fs.frame_id
-JOIN brands b ON b.id = f.brand_id
-JOIN stems st ON st.id = fc.stem_id
-WHERE b.name = 'Canyon'
-  AND f.model = 'Endurace CF'
-  AND f.model_year = 2026
-  AND fc.configuration_name = 'Stock - ST0035 + HB0076 Ergo'
-ON CONFLICT (frame_size_id, stem_id)
-WHERE frame_size_id IS NOT NULL
-  AND stem_id IS NOT NULL
-DO UPDATE SET
-    status = EXCLUDED.status,
-    notes = EXCLUDED.notes,
-    source_url = EXCLUDED.source_url,
-    last_verified_at = EXCLUDED.last_verified_at,
-    verified = EXCLUDED.verified,
-    manufacturer_specs = EXCLUDED.manufacturer_specs;
 
-INSERT INTO frame_component_fitments (
-    frame_size_id,
-    handlebar_id,
-    status,
-    notes,
-    source_url,
-    last_verified_at,
-    verified,
-    manufacturer_specs
-)
-SELECT
-    fc.frame_size_id,
-    fc.handlebar_id,
-    'stock',
-    'Factory-supplied HB0076 Ergo handlebar for this frame size.',
-    fc.source_url,
-    NOW(),
-    TRUE,
-    jsonb_build_object('handlebar_model', hb.model, 'handlebar_width_mm', hb.width_mm)
-FROM factory_configurations fc
-JOIN frame_sizes fs ON fs.id = fc.frame_size_id
-JOIN frames f ON f.id = fs.frame_id
-JOIN brands b ON b.id = f.brand_id
-JOIN handlebars hb ON hb.id = fc.handlebar_id
-WHERE b.name = 'Canyon'
-  AND f.model = 'Endurace CF'
-  AND f.model_year = 2026
-  AND fc.configuration_name = 'Stock - ST0035 + HB0076 Ergo'
-ON CONFLICT (frame_size_id, handlebar_id)
-WHERE frame_size_id IS NOT NULL
-  AND handlebar_id IS NOT NULL
-DO UPDATE SET
-    status = EXCLUDED.status,
-    notes = EXCLUDED.notes,
-    source_url = EXCLUDED.source_url,
-    last_verified_at = EXCLUDED.last_verified_at,
-    verified = EXCLUDED.verified,
-    manufacturer_specs = EXCLUDED.manufacturer_specs;
 
 INSERT INTO frame_component_fitments (
     frame_id,
@@ -514,12 +438,11 @@ INSERT INTO frame_component_fitments (
     source_url,
     last_verified_at,
     verified,
-    manufacturer_specs
-)
+    manufacturer_specs, basis)
 SELECT DISTINCT
     f.id,
     fc.seatpost_id,
-    'stock',
+    'compatible',
     'Factory-supplied SP0057 VCLS seatpost.',
     fc.source_url,
     NOW(),
@@ -531,7 +454,7 @@ SELECT DISTINCT
         'diameter_mm', sp.diameter_mm,
         'min_insertion_mm', sp.min_insertion_mm,
         'max_insertion_mm', sp.max_insertion_mm
-    )
+    ), 'brand_spec'
 FROM factory_configurations fc
 JOIN frame_sizes fs ON fs.id = fc.frame_size_id
 JOIN frames f ON f.id = fs.frame_id

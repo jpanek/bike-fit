@@ -26,27 +26,25 @@ WHERE b.name = 'Giant'
   AND NOT EXISTS (SELECT 1 FROM stems s WHERE s.brand_id = b.id AND s.model = 'Contact SLR Aerolight stem' AND s.length_mm = v.length_mm);
 
 -- compatibility: Giant TCR Advanced Pro 2027 <- Contact SL Aerolight stem: stock
-INSERT INTO frame_component_fitments (frame_id, stem_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'stock', 'Ships on the TCR Advanced Pro 1-Di2; sold separately 70-140 mm.', 'https://www.giant-bicycles.com/ie/tcr-advanced-pro-1-di2-2027', NOW(), FALSE, '{}'::jsonb
+INSERT INTO frame_component_fitments (frame_id, stem_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'compatible', 'Ships on the TCR Advanced Pro 1-Di2; sold separately 70-140 mm.', 'https://www.giant-bicycles.com/ie/tcr-advanced-pro-1-di2-2027', NOW(), FALSE, '{}'::jsonb, 'brand_spec'
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Giant'
 JOIN stems p ON p.model = 'Contact SL Aerolight stem'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Giant'
 WHERE f.model = 'TCR Advanced Pro' AND f.model_year = 2027
 ON CONFLICT (frame_id, stem_id) WHERE frame_id IS NOT NULL AND stem_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis;
 
 -- compatibility: Giant TCR Advanced Pro 2027 <- Contact SLR Aerolight stem: stock
-INSERT INTO frame_component_fitments (frame_id, stem_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'stock', 'Ships on the TCR Advanced Pro 0, Dura-Ace and 0 AXS (Contact SLR / AeroLight); sold separately 70-140 mm.', 'https://www.giant-bicycles.com/ie/tcr-advanced-pro-0-di2-2027', NOW(), FALSE, '{}'::jsonb
+INSERT INTO frame_component_fitments (frame_id, stem_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'compatible', 'Ships on the TCR Advanced Pro 0, Dura-Ace and 0 AXS (Contact SLR / AeroLight); sold separately 70-140 mm.', 'https://www.giant-bicycles.com/ie/tcr-advanced-pro-0-di2-2027', NOW(), FALSE, '{}'::jsonb, 'brand_spec'
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Giant'
 JOIN stems p ON p.model = 'Contact SLR Aerolight stem'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Giant'
 WHERE f.model = 'TCR Advanced Pro' AND f.model_year = 2027
 ON CONFLICT (frame_id, stem_id) WHERE frame_id IS NOT NULL AND stem_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis;
 
 COMMIT;

@@ -43,7 +43,7 @@ JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Merida'
 WHERE f.model = 'Reacto' AND f.model_year = 2026
 ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
 DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+WHERE frame_component_fitments.basis <> 'brand_spec';
 
 -- compatibility: Merida Reacto 2026 <- MERIDA TEAM SL 1P: compatible
 INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
@@ -55,6 +55,6 @@ JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Merida'
 WHERE f.model = 'Reacto' AND f.model_year = 2026
 ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
 DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+WHERE frame_component_fitments.basis <> 'brand_spec';
 
 COMMIT;

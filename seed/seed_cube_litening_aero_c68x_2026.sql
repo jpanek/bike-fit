@@ -97,27 +97,7 @@ ON CONFLICT (frame_size_id, configuration_name) DO UPDATE SET
     cockpit_id = EXCLUDED.cockpit_id, seatpost_id = EXCLUDED.seatpost_id, source_url = EXCLUDED.source_url, notes = EXCLUDED.notes,
     manufacturer_specs = EXCLUDED.manufacturer_specs;
 
-INSERT INTO frame_component_fitments (frame_size_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT fc.frame_size_id, fc.cockpit_id, 'stock', 'Ships with this size (Stock - SLT, SLX, Orbit and frameset cockpit).', fc.source_url, NOW(), FALSE, '{}'::jsonb
-FROM factory_configurations fc
-JOIN frame_sizes fs ON fs.id = fc.frame_size_id
-JOIN frames f ON f.id = fs.frame_id
-JOIN brands b ON b.id = f.brand_id
-WHERE b.name = 'Cube' AND f.model = 'Litening Aero C:68X' AND f.model_year = 2026
-  AND fc.configuration_name = 'Stock - SLT, SLX, Orbit and frameset cockpit' AND fc.cockpit_id IS NOT NULL
-ON CONFLICT (frame_size_id, cockpit_id) WHERE frame_size_id IS NOT NULL AND cockpit_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url;
 
-INSERT INTO frame_component_fitments (frame_size_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT fc.frame_size_id, fc.seatpost_id, 'stock', 'Ships with this size (Stock - SLT, SLX, Orbit and frameset cockpit).', fc.source_url, NOW(), FALSE, '{}'::jsonb
-FROM factory_configurations fc
-JOIN frame_sizes fs ON fs.id = fc.frame_size_id
-JOIN frames f ON f.id = fs.frame_id
-JOIN brands b ON b.id = f.brand_id
-WHERE b.name = 'Cube' AND f.model = 'Litening Aero C:68X' AND f.model_year = 2026
-  AND fc.configuration_name = 'Stock - SLT, SLX, Orbit and frameset cockpit' AND fc.seatpost_id IS NOT NULL
-ON CONFLICT (frame_size_id, seatpost_id) WHERE frame_size_id IS NOT NULL AND seatpost_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url;
 
 -- factory configuration "Stock - Race and Pro cockpit" per size
 INSERT INTO factory_configurations (frame_size_id, configuration_name, configuration_code, cockpit_id, seatpost_id,
@@ -135,50 +115,28 @@ ON CONFLICT (frame_size_id, configuration_name) DO UPDATE SET
     cockpit_id = EXCLUDED.cockpit_id, seatpost_id = EXCLUDED.seatpost_id, source_url = EXCLUDED.source_url, notes = EXCLUDED.notes,
     manufacturer_specs = EXCLUDED.manufacturer_specs;
 
-INSERT INTO frame_component_fitments (frame_size_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT fc.frame_size_id, fc.cockpit_id, 'stock', 'Ships with this size (Stock - Race and Pro cockpit).', fc.source_url, NOW(), FALSE, '{}'::jsonb
-FROM factory_configurations fc
-JOIN frame_sizes fs ON fs.id = fc.frame_size_id
-JOIN frames f ON f.id = fs.frame_id
-JOIN brands b ON b.id = f.brand_id
-WHERE b.name = 'Cube' AND f.model = 'Litening Aero C:68X' AND f.model_year = 2026
-  AND fc.configuration_name = 'Stock - Race and Pro cockpit' AND fc.cockpit_id IS NOT NULL
-ON CONFLICT (frame_size_id, cockpit_id) WHERE frame_size_id IS NOT NULL AND cockpit_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url;
 
-INSERT INTO frame_component_fitments (frame_size_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT fc.frame_size_id, fc.seatpost_id, 'stock', 'Ships with this size (Stock - Race and Pro cockpit).', fc.source_url, NOW(), FALSE, '{}'::jsonb
-FROM factory_configurations fc
-JOIN frame_sizes fs ON fs.id = fc.frame_size_id
-JOIN frames f ON f.id = fs.frame_id
-JOIN brands b ON b.id = f.brand_id
-WHERE b.name = 'Cube' AND f.model = 'Litening Aero C:68X' AND f.model_year = 2026
-  AND fc.configuration_name = 'Stock - Race and Pro cockpit' AND fc.seatpost_id IS NOT NULL
-ON CONFLICT (frame_size_id, seatpost_id) WHERE frame_size_id IS NOT NULL AND seatpost_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url;
 
 -- compatibility: Cube Litening Aero C:68X 2026 <- CUBE Litening Aero cockpit system: stock
-INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'stock', 'Ships on every Litening Aero C:68X (SLT, SLX, Orbit, Race, Pro, frameset); lengths 90-120 mm per size as the pages list.', 'https://www.cube.eu/cube-litening-aero-c-68x-race-carbon-n-chrome/1133300', NOW(), FALSE, '{}'::jsonb
+INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'compatible', 'Ships on every Litening Aero C:68X (SLT, SLX, Orbit, Race, Pro, frameset); lengths 90-120 mm per size as the pages list.', 'https://www.cube.eu/cube-litening-aero-c-68x-race-carbon-n-chrome/1133300', NOW(), FALSE, '{}'::jsonb, 'brand_spec'
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Cube'
 JOIN cockpits p ON p.model = 'CUBE Litening Aero cockpit system'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Cube'
 WHERE f.model = 'Litening Aero C:68X' AND f.model_year = 2026
 ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis;
 
 -- compatibility: Cube Litening Aero C:68X 2026 <- CUBE Litening Aero C:68X aero seatpost: stock
-INSERT INTO frame_component_fitments (frame_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'stock', 'Ships on every Litening Aero C:68X (380 mm, 430 mm on sizes 60 and 62).', 'https://www.cube.eu/cube-litening-aero-c-68x-race-carbon-n-chrome/1133300', NOW(), FALSE, '{}'::jsonb
+INSERT INTO frame_component_fitments (frame_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'compatible', 'Ships on every Litening Aero C:68X (380 mm, 430 mm on sizes 60 and 62).', 'https://www.cube.eu/cube-litening-aero-c-68x-race-carbon-n-chrome/1133300', NOW(), FALSE, '{}'::jsonb, 'brand_spec'
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Cube'
 JOIN seatposts p ON p.model = 'CUBE Litening Aero C:68X aero seatpost'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Cube'
 WHERE f.model = 'Litening Aero C:68X' AND f.model_year = 2026
 ON CONFLICT (frame_id, seatpost_id) WHERE frame_id IS NOT NULL AND seatpost_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis;
 
 COMMIT;

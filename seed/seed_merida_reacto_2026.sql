@@ -118,16 +118,6 @@ ON CONFLICT (frame_size_id, configuration_name) DO UPDATE SET
     cockpit_id = EXCLUDED.cockpit_id, source_url = EXCLUDED.source_url, notes = EXCLUDED.notes,
     manufacturer_specs = EXCLUDED.manufacturer_specs;
 
-INSERT INTO frame_component_fitments (frame_size_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT fc.frame_size_id, fc.cockpit_id, 'stock', 'Ships with this size (Stock - MERIDA TEAM CW AERO).', fc.source_url, NOW(), FALSE, '{}'::jsonb
-FROM factory_configurations fc
-JOIN frame_sizes fs ON fs.id = fc.frame_size_id
-JOIN frames f ON f.id = fs.frame_id
-JOIN brands b ON b.id = f.brand_id
-WHERE b.name = 'Merida' AND f.model = 'Reacto' AND f.model_year = 2026
-  AND fc.configuration_name = 'Stock - MERIDA TEAM CW AERO' AND fc.cockpit_id IS NOT NULL
-ON CONFLICT (frame_size_id, cockpit_id) WHERE frame_size_id IS NOT NULL AND cockpit_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url;
 
 -- factory configuration "Stock - Vision Metron 5D ACR EVO" per size
 INSERT INTO factory_configurations (frame_size_id, configuration_name, configuration_code, cockpit_id,
@@ -145,16 +135,6 @@ ON CONFLICT (frame_size_id, configuration_name) DO UPDATE SET
     cockpit_id = EXCLUDED.cockpit_id, source_url = EXCLUDED.source_url, notes = EXCLUDED.notes,
     manufacturer_specs = EXCLUDED.manufacturer_specs;
 
-INSERT INTO frame_component_fitments (frame_size_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT fc.frame_size_id, fc.cockpit_id, 'stock', 'Ships with this size (Stock - Vision Metron 5D ACR EVO).', fc.source_url, NOW(), FALSE, '{}'::jsonb
-FROM factory_configurations fc
-JOIN frame_sizes fs ON fs.id = fc.frame_size_id
-JOIN frames f ON f.id = fs.frame_id
-JOIN brands b ON b.id = f.brand_id
-WHERE b.name = 'Merida' AND f.model = 'Reacto' AND f.model_year = 2026
-  AND fc.configuration_name = 'Stock - Vision Metron 5D ACR EVO' AND fc.cockpit_id IS NOT NULL
-ON CONFLICT (frame_size_id, cockpit_id) WHERE frame_size_id IS NOT NULL AND cockpit_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url;
 
 -- factory configuration "Stock - MERIDA TEAM ONE-PIECE INTEGRATED" per size
 INSERT INTO factory_configurations (frame_size_id, configuration_name, configuration_code, cockpit_id,
@@ -172,16 +152,6 @@ ON CONFLICT (frame_size_id, configuration_name) DO UPDATE SET
     cockpit_id = EXCLUDED.cockpit_id, source_url = EXCLUDED.source_url, notes = EXCLUDED.notes,
     manufacturer_specs = EXCLUDED.manufacturer_specs;
 
-INSERT INTO frame_component_fitments (frame_size_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT fc.frame_size_id, fc.cockpit_id, 'stock', 'Ships with this size (Stock - MERIDA TEAM ONE-PIECE INTEGRATED).', fc.source_url, NOW(), FALSE, '{}'::jsonb
-FROM factory_configurations fc
-JOIN frame_sizes fs ON fs.id = fc.frame_size_id
-JOIN frames f ON f.id = fs.frame_id
-JOIN brands b ON b.id = f.brand_id
-WHERE b.name = 'Merida' AND f.model = 'Reacto' AND f.model_year = 2026
-  AND fc.configuration_name = 'Stock - MERIDA TEAM ONE-PIECE INTEGRATED' AND fc.cockpit_id IS NOT NULL
-ON CONFLICT (frame_size_id, cockpit_id) WHERE frame_size_id IS NOT NULL AND cockpit_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url;
 
 -- factory configuration "Stock - MERIDA EXPERT SL 2PII" per size
 INSERT INTO factory_configurations (frame_size_id, configuration_name, configuration_code, stem_id,
@@ -199,75 +169,60 @@ ON CONFLICT (frame_size_id, configuration_name) DO UPDATE SET
     stem_id = EXCLUDED.stem_id, source_url = EXCLUDED.source_url, notes = EXCLUDED.notes,
     manufacturer_specs = EXCLUDED.manufacturer_specs;
 
-INSERT INTO frame_component_fitments (frame_size_id, stem_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT fc.frame_size_id, fc.stem_id, 'stock', 'Ships with this size (Stock - MERIDA EXPERT SL 2PII).', fc.source_url, NOW(), FALSE, '{}'::jsonb
-FROM factory_configurations fc
-JOIN frame_sizes fs ON fs.id = fc.frame_size_id
-JOIN frames f ON f.id = fs.frame_id
-JOIN brands b ON b.id = f.brand_id
-WHERE b.name = 'Merida' AND f.model = 'Reacto' AND f.model_year = 2026
-  AND fc.configuration_name = 'Stock - MERIDA EXPERT SL 2PII' AND fc.stem_id IS NOT NULL
-ON CONFLICT (frame_size_id, stem_id) WHERE frame_size_id IS NOT NULL AND stem_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url;
 
 -- compatibility: Merida Reacto 2026 <- MERIDA TEAM CW AERO: stock
-INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'stock', 'Ships on the Reacto One and 10k.', 'https://www.merida-bikes.com/en/bike/5927/reacto-one', NOW(), FALSE, '{}'::jsonb
+INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'compatible', 'Ships on the Reacto One and 10k.', 'https://www.merida-bikes.com/en/bike/5927/reacto-one', NOW(), FALSE, '{}'::jsonb, 'brand_spec'
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Merida'
 JOIN cockpits p ON p.model = 'MERIDA TEAM CW AERO'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Merida'
 WHERE f.model = 'Reacto' AND f.model_year = 2026
 ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis;
 
 -- compatibility: Merida Reacto 2026 <- Vision Metron 5D ACR EVO: stock
-INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'stock', 'Ships on the Reacto Team, 9000 and 8000.', 'https://www.merida-bikes.com/en/bike/5926/reacto-team', NOW(), FALSE, '{}'::jsonb
+INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'compatible', 'Ships on the Reacto Team, 9000 and 8000.', 'https://www.merida-bikes.com/en/bike/5926/reacto-team', NOW(), FALSE, '{}'::jsonb, 'brand_spec'
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Merida'
 JOIN cockpits p ON p.model = 'Vision Metron 5D ACR EVO'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Merida'
 WHERE f.model = 'Reacto' AND f.model_year = 2026
 ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis;
 
 -- compatibility: Merida Reacto 2026 <- MERIDA TEAM ONE-PIECE INTEGRATED: stock
-INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'stock', 'Ships on the Reacto Pro, 7000 and 6000.', 'https://www.merida-bikes.com/en/bike/5928/reacto-pro', NOW(), FALSE, '{}'::jsonb
+INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'compatible', 'Ships on the Reacto Pro, 7000 and 6000.', 'https://www.merida-bikes.com/en/bike/5928/reacto-pro', NOW(), FALSE, '{}'::jsonb, 'brand_spec'
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Merida'
 JOIN cockpits p ON p.model = 'MERIDA TEAM ONE-PIECE INTEGRATED'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Merida'
 WHERE f.model = 'Reacto' AND f.model_year = 2026
 ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis;
 
 -- compatibility: Merida Reacto 2026 <- MERIDA EXPERT SL 2PII: stock
-INSERT INTO frame_component_fitments (frame_id, stem_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'stock', 'Ships on the Reacto 5000 and 4000.', 'https://www.merida-bikes.com/en/bike/5934/reacto-5000', NOW(), FALSE, '{}'::jsonb
+INSERT INTO frame_component_fitments (frame_id, stem_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'compatible', 'Ships on the Reacto 5000 and 4000.', 'https://www.merida-bikes.com/en/bike/5934/reacto-5000', NOW(), FALSE, '{}'::jsonb, 'brand_spec'
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Merida'
 JOIN stems p ON p.model = 'MERIDA EXPERT SL 2PII'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Merida'
 WHERE f.model = 'Reacto' AND f.model_year = 2026
 ON CONFLICT (frame_id, stem_id) WHERE frame_id IS NOT NULL AND stem_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis;
 
 -- compatibility: Merida Reacto 2026 <- MERIDA REACTO V S-FLEX aero seatpost, 0 mm setback: stock
-INSERT INTO frame_component_fitments (frame_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'stock', 'Ships on every Reacto (all ten Reacto pages read).', 'https://www.merida-bikes.com/en/bike/5927/reacto-one', NOW(), FALSE, '{}'::jsonb
+INSERT INTO frame_component_fitments (frame_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'compatible', 'Ships on every Reacto (all ten Reacto pages read).', 'https://www.merida-bikes.com/en/bike/5927/reacto-one', NOW(), FALSE, '{}'::jsonb, 'brand_spec'
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Merida'
 JOIN seatposts p ON p.model = 'MERIDA REACTO V S-FLEX aero seatpost, 0 mm setback'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Merida'
 WHERE f.model = 'Reacto' AND f.model_year = 2026
 ON CONFLICT (frame_id, seatpost_id) WHERE frame_id IS NOT NULL AND seatpost_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis;
 
 COMMIT;

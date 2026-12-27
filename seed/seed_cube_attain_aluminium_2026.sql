@@ -91,50 +91,28 @@ ON CONFLICT (frame_size_id, configuration_name) DO UPDATE SET
     stem_id = EXCLUDED.stem_id, seatpost_id = EXCLUDED.seatpost_id, source_url = EXCLUDED.source_url, notes = EXCLUDED.notes,
     manufacturer_specs = EXCLUDED.manufacturer_specs;
 
-INSERT INTO frame_component_fitments (frame_size_id, stem_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT fc.frame_size_id, fc.stem_id, 'stock', 'Ships with this size (Stock - SLX stem).', fc.source_url, NOW(), FALSE, '{}'::jsonb
-FROM factory_configurations fc
-JOIN frame_sizes fs ON fs.id = fc.frame_size_id
-JOIN frames f ON f.id = fs.frame_id
-JOIN brands b ON b.id = f.brand_id
-WHERE b.name = 'Cube' AND f.model = 'Attain' AND f.model_year = 2026
-  AND fc.configuration_name = 'Stock - SLX stem' AND fc.stem_id IS NOT NULL
-ON CONFLICT (frame_size_id, stem_id) WHERE frame_size_id IS NOT NULL AND stem_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url;
 
-INSERT INTO frame_component_fitments (frame_size_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT fc.frame_size_id, fc.seatpost_id, 'stock', 'Ships with this size (Stock - SLX stem).', fc.source_url, NOW(), FALSE, '{}'::jsonb
-FROM factory_configurations fc
-JOIN frame_sizes fs ON fs.id = fc.frame_size_id
-JOIN frames f ON f.id = fs.frame_id
-JOIN brands b ON b.id = f.brand_id
-WHERE b.name = 'Cube' AND f.model = 'Attain' AND f.model_year = 2026
-  AND fc.configuration_name = 'Stock - SLX stem' AND fc.seatpost_id IS NOT NULL
-ON CONFLICT (frame_size_id, seatpost_id) WHERE frame_size_id IS NOT NULL AND seatpost_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url;
 
 -- compatibility: Cube Attain 2026 <- CUBE CIS stem: stock
-INSERT INTO frame_component_fitments (frame_id, stem_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'stock', 'Ships on the Attain SLX (aluminium).', 'https://www.cube.eu/cube-attain-slx-black-n-chrome/1130600', NOW(), FALSE, '{}'::jsonb
+INSERT INTO frame_component_fitments (frame_id, stem_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'compatible', 'Ships on the Attain SLX (aluminium).', 'https://www.cube.eu/cube-attain-slx-black-n-chrome/1130600', NOW(), FALSE, '{}'::jsonb, 'brand_spec'
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Cube'
 JOIN stems p ON p.model = 'CUBE CIS stem'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Cube'
 WHERE f.model = 'Attain' AND f.model_year = 2026
 ON CONFLICT (frame_id, stem_id) WHERE frame_id IS NOT NULL AND stem_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis;
 
 -- compatibility: Cube Attain 2026 <- CUBE Attain 27.2 mm seatpost: stock
-INSERT INTO frame_component_fitments (frame_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'stock', 'Ships on the Attain SLX (aluminium).', 'https://www.cube.eu/cube-attain-slx-black-n-chrome/1130600', NOW(), FALSE, '{}'::jsonb
+INSERT INTO frame_component_fitments (frame_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'compatible', 'Ships on the Attain SLX (aluminium).', 'https://www.cube.eu/cube-attain-slx-black-n-chrome/1130600', NOW(), FALSE, '{}'::jsonb, 'brand_spec'
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Cube'
 JOIN seatposts p ON p.model = 'CUBE Attain 27.2 mm seatpost'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Cube'
 WHERE f.model = 'Attain' AND f.model_year = 2026
 ON CONFLICT (frame_id, seatpost_id) WHERE frame_id IS NOT NULL AND seatpost_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis;
 
 COMMIT;

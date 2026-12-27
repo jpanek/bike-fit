@@ -1,18 +1,20 @@
 # File: bikefit/compat.py
 # Purpose: Which cockpit, stem and seatpost goes on which frame, for the Compatibility page and
-#          the pop-up of a part. An answer comes from the factory builds (stock), from the
-#          compatibility table (stock, compatible, optional, incompatible) or is missing, which
-#          means "not known", never "does not fit". Only an answer given for a whole frame model is
-#          written here: "fits" or "does not fit". No web code.
+#          the pop-up of a part. An answer comes from the factory builds (stock) or from the
+#          compatibility table (compatible, incompatible), or is missing, which means "not known",
+#          never "does not fit". The answers come from bikefit.allowed, the same rules the matching
+#          uses. Only an answer given for a whole frame model is written here: "fits" or "does not
+#          fit". No web code.
 
 from dataclasses import dataclass
 
 from bikefit import components as C
+from bikefit.allowed import load_rules
 
 # Strongest answer first. When a part has several records (its lengths) with different answers for
 # one frame, the strongest one counts.
-RANK = {"stock": 0, "compatible": 1, "optional": 2, "incompatible": 3, "unknown": 4}
-LABEL = {"stock": "Stock", "compatible": "Fits", "optional": "Optional", "incompatible": "Doesn't fit", "unknown": "Not known"}
+RANK = {"stock": 0, "compatible": 1, "incompatible": 2, "unknown": 3}
+LABEL = {"stock": "Stock", "compatible": "Fits", "incompatible": "Doesn't fit", "unknown": "Not known"}
 KIND_LABEL = {t: label for t, _, label in C.KINDS}
 KIND_SINGULAR = {t: k for t, k, _ in C.KINDS}
 FK = C.FK
@@ -53,7 +55,7 @@ class Frame:
 
 @dataclass
 class Answer:
-    status: str          # the strongest answer over the lengths: stock, compatible, optional, incompatible
+    status: str          # the strongest answer over the lengths: stock, compatible, incompatible
     note: str = ""
     text: str = ""       # "Stock 90-120, fits 130-140" when the answer differs by length
     stock_ids: frozenset = frozenset()   # the records (lengths) of the part that ship on the frame
@@ -117,11 +119,9 @@ def load_parts(conn):
 
 
 def load_answers(conn):
-    """{(frame id, part anchor): Answer}, from the factory builds and the compatibility table."""
-    by_id, every, ids_of = {}, {}, {}      # record id -> length, anchor -> all lengths, anchor -> record ids
-    seen = {}                               # (frame id, anchor) -> {status: {record id}}
-    notes = {}
-
+    """{(frame id, part anchor): Answer}: for each frame model and part, the answer of bikefit.allowed over its lengths."""
+    rules = load_rules(conn)
+    by_id, every, ids_of = {}, {}, {}      # record id -> (anchor, length), anchor -> all lengths, anchor -> record ids
     with conn.cursor() as cur:
         for table in TABLES:
             cur.execute(f"SELECT t.id, b.name, t.model, t.length_mm FROM {table} t JOIN brands b ON b.id = t.brand_id")
@@ -131,40 +131,30 @@ def load_answers(conn):
                 ids_of.setdefault(anchor, set()).add((table, id_))
                 if length is not None:
                     every.setdefault(anchor, set()).add(float(length))
-
-        def take(frame_id, table, id_, status, note):
-            if frame_id is None or status not in RANK or status == "unknown" or (table, id_) not in by_id:
-                return
-            key = (frame_id, by_id[(table, id_)][0])
-            seen.setdefault(key, {}).setdefault(status, set()).add((table, id_))
-            old = notes.get(key)
-            if note and (old is None or RANK[status] < old[0] or (RANK[status] == old[0] and not old[1])):
-                notes[key] = (RANK[status], note)
-
-        for table in TABLES:
-            fk = FK[table]
-            cur.execute(f"""SELECT COALESCE(x.frame_id, fs.frame_id), x.{fk}, x.status, x.notes
-                            FROM frame_component_fitments x LEFT JOIN frame_sizes fs ON fs.id = x.frame_size_id
-                            WHERE x.{fk} IS NOT NULL""")
-            for r in cur.fetchall():
-                take(r[0], table, r[1], r[2], r[3])
-            cur.execute(f"""SELECT fs.frame_id, fc.{fk} FROM factory_configurations fc
-                            JOIN frame_sizes fs ON fs.id = fc.frame_size_id WHERE fc.{fk} IS NOT NULL""")
-            for r in cur.fetchall():
-                take(r[0], table, r[1], "stock", "")
+        cur.execute("SELECT id FROM frames")
+        frame_ids = [r[0] for r in cur.fetchall()]
 
     out = {}
-    for key, by_status in seen.items():
-        anchor = key[1]
-        status = min(by_status, key=lambda st: RANK[st])
-        stock = frozenset(by_status.get("stock", ()))
-        claimed, groups = set(), []
-        for st in sorted(by_status, key=lambda st: RANK[st]):
-            mine = by_status[st] - claimed
-            claimed |= mine
-            groups.append((st, {by_id[i][1] for i in mine if by_id[i][1] is not None}))
-        out[key] = Answer(status, notes.get(key, (0, ""))[1], _text(groups, sorted(every.get(anchor, ()))),
-                          frozenset(i[1] for i in stock), bool(ids_of[anchor] - stock))
+    for frame_id in frame_ids:
+        seen, notes = {}, {}               # anchor -> {status: {record}}, anchor -> (rank, note)
+        for (table, id_), (anchor, _) in by_id.items():
+            a = rules.frame_answer(frame_id, KIND_SINGULAR[table], id_)
+            if a is None:
+                continue
+            seen.setdefault(anchor, {}).setdefault(a.status, set()).add((table, id_))
+            old = notes.get(anchor)
+            if a.note and (old is None or RANK[a.status] < old[0] or (RANK[a.status] == old[0] and not old[1])):
+                notes[anchor] = (RANK[a.status], a.note)
+        for anchor, by_status in seen.items():
+            status = min(by_status, key=lambda st: RANK[st])
+            stock = frozenset(by_status.get("stock", ()))
+            claimed, groups = set(), []
+            for st in sorted(by_status, key=lambda st: RANK[st]):
+                mine = by_status[st] - claimed
+                claimed |= mine
+                groups.append((st, {by_id[i][1] for i in mine if by_id[i][1] is not None}))
+            out[(frame_id, anchor)] = Answer(status, notes.get(anchor, (0, ""))[1], _text(groups, sorted(every.get(anchor, ()))),
+                                             frozenset(i[1] for i in stock), bool(ids_of[anchor] - stock))
     return out
 
 
@@ -197,9 +187,11 @@ def set_answer(conn, part, frame_id, status, note):
         cur.execute("SELECT 1 FROM frames WHERE id = %s", (frame_id,))
         if cur.fetchone() is None:
             raise Refused("That frame is not in the database any more.")
-        cur.execute(f"""DELETE FROM frame_component_fitments WHERE frame_id = %s AND {fk} = ANY(%s)
-                        AND status <> 'stock'""", (frame_id, ids))
+        cur.execute(f"""DELETE FROM frame_component_fitments WHERE frame_id = %s AND {fk} = ANY(%s)""", (frame_id, ids))
+        # an answer for one size would beat the one given here for the frame model, so the frame answer replaces them
+        cur.execute(f"""DELETE FROM frame_component_fitments WHERE {fk} = ANY(%s)
+                        AND frame_size_id IN (SELECT id FROM frame_sizes WHERE frame_id = %s)""", (ids, frame_id))
         if status != "clear":
             for id_ in ids:
-                cur.execute(f"""INSERT INTO frame_component_fitments (frame_id, {fk}, status, notes)
-                                VALUES (%s, %s, %s, %s)""", (frame_id, id_, status, note or None))
+                cur.execute(f"""INSERT INTO frame_component_fitments (frame_id, {fk}, status, notes, basis)
+                                VALUES (%s, %s, %s, %s, 'person')""", (frame_id, id_, status, note or None))

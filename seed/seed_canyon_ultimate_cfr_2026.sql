@@ -386,50 +386,14 @@ DO UPDATE SET
 -- Cockpit compatibility is size-specific; seatpost compatibility is frame-level.
 -- -----------------------------------------------------------------------------
 
-INSERT INTO frame_component_fitments (
-    frame_size_id, cockpit_id, status, notes,
-    source_url, last_verified_at, verified, manufacturer_specs
-)
-SELECT
-    fc.frame_size_id,
-    fc.cockpit_id,
-    'stock',
-    'Factory-supplied CP0048 PACE T-Bar for this frame size.',
-    fc.source_url,
-    NOW(),
-    TRUE,
-    jsonb_build_object(
-        'configuration', 'CP0048 PACE T-Bar',
-        'cockpit_length_mm', c.length_mm
-    )
-FROM factory_configurations fc
-JOIN frame_sizes fs ON fs.id = fc.frame_size_id
-JOIN frames f ON f.id = fs.frame_id
-JOIN brands b ON b.id = f.brand_id
-JOIN cockpits c ON c.id = fc.cockpit_id
-WHERE b.name = 'Canyon'
-  AND f.model = 'Ultimate CFR'
-  AND f.model_year = 2026
-  AND fc.configuration_name = 'Stock - CP0048 PACE T-Bar'
-ON CONFLICT (frame_size_id, cockpit_id)
-WHERE frame_size_id IS NOT NULL
-  AND cockpit_id IS NOT NULL
-DO UPDATE SET
-    status = EXCLUDED.status,
-    notes = EXCLUDED.notes,
-    source_url = EXCLUDED.source_url,
-    last_verified_at = EXCLUDED.last_verified_at,
-    verified = EXCLUDED.verified,
-    manufacturer_specs = EXCLUDED.manufacturer_specs;
 
 INSERT INTO frame_component_fitments (
     frame_id, seatpost_id, status, notes,
-    source_url, last_verified_at, verified, manufacturer_specs
-)
+    source_url, last_verified_at, verified, manufacturer_specs, basis)
 SELECT DISTINCT
     f.id,
     fc.seatpost_id,
-    'stock',
+    'compatible',
     'Factory-supplied SP095 seatpost (15 mm setback).',
     fc.source_url,
     NOW(),
@@ -438,7 +402,7 @@ SELECT DISTINCT
         'seatpost_model', sp.model,
         'offset_mm', sp.offset_mm,
         'length_mm', sp.length_mm
-    )
+    ), 'brand_spec'
 FROM factory_configurations fc
 JOIN frame_sizes fs ON fs.id = fc.frame_size_id
 JOIN frames f ON f.id = fs.frame_id

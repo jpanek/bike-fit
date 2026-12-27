@@ -109,17 +109,5 @@ ON CONFLICT (frame_size_id, configuration_name) DO UPDATE SET
     stem_id = EXCLUDED.stem_id, seatpost_id = EXCLUDED.seatpost_id, source_url = EXCLUDED.source_url, notes = EXCLUDED.notes,
     manufacturer_specs = EXCLUDED.manufacturer_specs;
 
-INSERT INTO frame_component_fitments (frame_size_id, stem_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT fc.frame_size_id, fc.stem_id, 'stock', 'Factory stem for this size.', fc.source_url, NOW(), FALSE,
-       jsonb_build_object('stem_length_mm', st.length_mm)
-FROM factory_configurations fc
-JOIN frame_sizes fs ON fs.id = fc.frame_size_id
-JOIN frames f ON f.id = fs.frame_id
-JOIN brands b ON b.id = f.brand_id
-JOIN stems st ON st.id = fc.stem_id
-WHERE b.name = 'Cannondale' AND f.model = 'SuperSix EVO Gen 5' AND f.model_year = 2026
-  AND fc.configuration_name = 'Stock - C1 Conceal stem'
-ON CONFLICT (frame_size_id, stem_id) WHERE frame_size_id IS NOT NULL AND stem_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url;
 
 COMMIT;

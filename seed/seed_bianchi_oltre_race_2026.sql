@@ -93,50 +93,28 @@ ON CONFLICT (frame_size_id, configuration_name) DO UPDATE SET
     stem_id = EXCLUDED.stem_id, seatpost_id = EXCLUDED.seatpost_id, source_url = EXCLUDED.source_url, notes = EXCLUDED.notes,
     manufacturer_specs = EXCLUDED.manufacturer_specs;
 
-INSERT INTO frame_component_fitments (frame_size_id, stem_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT fc.frame_size_id, fc.stem_id, 'stock', 'Ships with this size (Stock - Velomann alloy 6061 stem (Oltre Race)).', fc.source_url, NOW(), FALSE, '{}'::jsonb
-FROM factory_configurations fc
-JOIN frame_sizes fs ON fs.id = fc.frame_size_id
-JOIN frames f ON f.id = fs.frame_id
-JOIN brands b ON b.id = f.brand_id
-WHERE b.name = 'Bianchi' AND f.model = 'Oltre Race' AND f.model_year = 2026
-  AND fc.configuration_name = 'Stock - Velomann alloy 6061 stem (Oltre Race)' AND fc.stem_id IS NOT NULL
-ON CONFLICT (frame_size_id, stem_id) WHERE frame_size_id IS NOT NULL AND stem_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url;
 
-INSERT INTO frame_component_fitments (frame_size_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT fc.frame_size_id, fc.seatpost_id, 'stock', 'Ships with this size (Stock - Velomann alloy 6061 stem (Oltre Race)).', fc.source_url, NOW(), FALSE, '{}'::jsonb
-FROM factory_configurations fc
-JOIN frame_sizes fs ON fs.id = fc.frame_size_id
-JOIN frames f ON f.id = fs.frame_id
-JOIN brands b ON b.id = f.brand_id
-WHERE b.name = 'Bianchi' AND f.model = 'Oltre Race' AND f.model_year = 2026
-  AND fc.configuration_name = 'Stock - Velomann alloy 6061 stem (Oltre Race)' AND fc.seatpost_id IS NOT NULL
-ON CONFLICT (frame_size_id, seatpost_id) WHERE frame_size_id IS NOT NULL AND seatpost_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url;
 
 -- compatibility: Bianchi Oltre Race 2026 <- Velomann alloy 6061 stem (Oltre Race): stock
-INSERT INTO frame_component_fitments (frame_id, stem_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'stock', 'Ships on the Oltre Race.', 'https://bianchi.com/products/oltre-race-2', NOW(), FALSE, '{}'::jsonb
+INSERT INTO frame_component_fitments (frame_id, stem_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'compatible', 'Ships on the Oltre Race.', 'https://bianchi.com/products/oltre-race-2', NOW(), FALSE, '{}'::jsonb, 'brand_spec'
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Bianchi'
 JOIN stems p ON p.model = 'Velomann alloy 6061 stem (Oltre Race)'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Bianchi'
 WHERE f.model = 'Oltre Race' AND f.model_year = 2026
 ON CONFLICT (frame_id, stem_id) WHERE frame_id IS NOT NULL AND stem_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis;
 
 -- compatibility: Bianchi Oltre Race 2026 <- Velomann aero seatpost, adjustable +/-35 mm: stock
-INSERT INTO frame_component_fitments (frame_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'stock', 'Ships with the sizes that list it on the page ([250, 300, 350] mm).', 'https://bianchi.com/products/oltre-race-2', NOW(), FALSE, '{}'::jsonb
+INSERT INTO frame_component_fitments (frame_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'compatible', 'Ships with the sizes that list it on the page ([250, 300, 350] mm).', 'https://bianchi.com/products/oltre-race-2', NOW(), FALSE, '{}'::jsonb, 'brand_spec'
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Bianchi'
 JOIN seatposts p ON p.model = 'Velomann aero seatpost, adjustable +/-35 mm'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Bianchi'
 WHERE f.model = 'Oltre Race' AND f.model_year = 2026
 ON CONFLICT (frame_id, seatpost_id) WHERE frame_id IS NOT NULL AND seatpost_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis;
 
 COMMIT;

@@ -114,7 +114,7 @@ class AssumptionsPage(unittest.TestCase):
 
         def flags():
             with self.get_connection() as conn:
-                return {p.estimated for s in load_sizes(conn) if "Madone" in s.frame for p in s.parts}
+                return {p.estimated for s in load_sizes(conn) if "Madone" in s.frame for p in s.parts if p.model == "RCS Pro Blendr"}
         self.assertEqual(flags(), {True})
         self.post("/assumptions/save", key=KEY, value="25", status="measured", note="")
         self.assertEqual(flags(), {False})

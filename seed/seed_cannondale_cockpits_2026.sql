@@ -16,27 +16,25 @@ WHERE b.name = 'Cannondale'
   AND NOT EXISTS (SELECT 1 FROM cockpits s WHERE s.brand_id = b.id AND s.model = 'SystemBar Road' AND s.length_mm = v.length_mm);
 
 -- compatibility: Cannondale SuperSix EVO Gen 5 2026 <- SystemBar Road: stock
-INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'stock', 'Ships on the SuperSix EVO LAB71.', 'https://www.cannondale.com/en-eu/bikes/road/race/supersix-evo/supersix-evo-lab71-smu', NOW(), FALSE, '{}'::jsonb
+INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'compatible', 'Ships on the SuperSix EVO LAB71.', 'https://www.cannondale.com/en-eu/bikes/road/race/supersix-evo/supersix-evo-lab71-smu', NOW(), FALSE, '{}'::jsonb, 'brand_spec'
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Cannondale'
 JOIN cockpits p ON p.model = 'SystemBar Road'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Cannondale'
 WHERE f.model = 'SuperSix EVO Gen 5' AND f.model_year = 2026
 ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis;
 
 -- compatibility: Cannondale SuperSix EVO Gen 5 2026 <- C1 Conceal stem: stock
-INSERT INTO frame_component_fitments (frame_id, stem_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'stock', 'Ships on the SuperSix EVO trims with a separate stem.', 'https://www.cannondale.com/en-eu/bikes/road/race/supersix-evo/supersix-evo-lab71-smu', NOW(), FALSE, '{}'::jsonb
+INSERT INTO frame_component_fitments (frame_id, stem_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'compatible', 'Ships on the SuperSix EVO trims with a separate stem.', 'https://www.cannondale.com/en-eu/bikes/road/race/supersix-evo/supersix-evo-lab71-smu', NOW(), FALSE, '{}'::jsonb, 'brand_spec'
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Cannondale'
 JOIN stems p ON p.model = 'C1 Conceal stem'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Cannondale'
 WHERE f.model = 'SuperSix EVO Gen 5' AND f.model_year = 2026
 ON CONFLICT (frame_id, stem_id) WHERE frame_id IS NOT NULL AND stem_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis;
 
 COMMIT;

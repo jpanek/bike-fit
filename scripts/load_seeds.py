@@ -1,0 +1,49 @@
+# File: scripts/load_seeds.py
+# Purpose: Load every bike and part file in seed/ in the right order (the files can be loaded again at any time).
+#
+#   python scripts/load_seeds.py
+#
+# The order matters: a file that links parts to frames needs the frames first, and seed_part_fields.sql
+# (widths, sold separately, codes, basis) goes last.
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from bikefit.db import get_connection
+
+SEED_DIR = Path(__file__).resolve().parents[1] / "seed"
+ORDER = [
+    "seed_canyon_aeroad_cfr_2026.sql", "seed_canyon_endurace_cf_2026.sql", "seed_canyon_endurace_cf_slx_2026.sql",
+    "seed_canyon_endurace_cfr_2026.sql", "seed_canyon_ultimate_cfr_2023.sql", "seed_estimated_cockpit_geometry.sql",
+    "seed_canyon_ultimate_cfr_2026.sql", "seed_assumption_marks.sql",
+    "seed_trek_madone_sl_gen8_2025.sql", "seed_van_rysel_edr_cf_2026.sql", "seed_van_rysel_rcr_f_pro_2025.sql",
+    "seed_giant_tcr_advanced_pro_2027.sql", "seed_specialized_aethos_2_2026.sql", "seed_specialized_allez_2026.sql",
+    "seed_specialized_roubaix_sl8_2024.sql", "seed_specialized_tarmac_sl9_2026.sql", "seed_trek_domane_gen5_2027.sql",
+    "seed_bianchi_oltre_2026.sql", "seed_bianchi_oltre_race_2026.sql", "seed_bianchi_specialissima_2027.sql",
+    "seed_cannondale_supersix_evo_gen5_2026.sql", "seed_cannondale_cockpits_2026.sql", "seed_canyon_compatibility_2026.sql",
+    "seed_cervelo_caledonia_2027.sql", "seed_cervelo_r5_2027.sql", "seed_cervelo_s5_2027.sql", "seed_cervelo_soloist_2027.sql",
+    "seed_cube_attain_aluminium_2026.sql", "seed_cube_attain_c62_2026.sql", "seed_cube_litening_aero_c68x_2026.sql",
+    "seed_cube_litening_air_c68x_2026.sql", "seed_giant_stems_2026.sql", "seed_merida_reacto_2026.sql",
+    "seed_merida_scultura_2026.sql", "seed_scott_addict_rc_2026.sql", "seed_scott_foil_rc_2026.sql",
+    "seed_specialized_cockpits_and_stems_2026.sql", "seed_trek_cockpits_2026.sql", "seed_merida_cockpit_lengths_2026.sql",
+]
+LAST = ["seed_fits_from_builds.sql", "seed_part_fields.sql"]
+
+
+def main():
+    on_disk = {p.name for p in SEED_DIR.glob("seed_*.sql")}
+    missing = on_disk - set(ORDER) - set(LAST)
+    if missing:
+        sys.exit("Not in the load order (add them to scripts/load_seeds.py): " + ", ".join(sorted(missing)))
+    with get_connection() as conn:
+        for name in ORDER + LAST:
+            with conn.cursor() as cur:
+                cur.execute((SEED_DIR / name).read_text())
+            conn.commit()
+            print("loaded", name)
+
+
+if __name__ == "__main__":
+    main()

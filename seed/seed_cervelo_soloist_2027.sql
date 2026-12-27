@@ -90,38 +90,17 @@ ON CONFLICT (frame_size_id, configuration_name) DO UPDATE SET
     cockpit_id = EXCLUDED.cockpit_id, seatpost_id = EXCLUDED.seatpost_id, source_url = EXCLUDED.source_url, notes = EXCLUDED.notes,
     manufacturer_specs = EXCLUDED.manufacturer_specs;
 
-INSERT INTO frame_component_fitments (frame_size_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT fc.frame_size_id, fc.cockpit_id, 'stock', 'Ships with this size (Stock - Cervélo HB18 carbon one-piece bar/stem and seatpost).', fc.source_url, NOW(), FALSE, '{}'::jsonb
-FROM factory_configurations fc
-JOIN frame_sizes fs ON fs.id = fc.frame_size_id
-JOIN frames f ON f.id = fs.frame_id
-JOIN brands b ON b.id = f.brand_id
-WHERE b.name = 'Cervélo' AND f.model = 'Soloist' AND f.model_year = 2027
-  AND fc.configuration_name = 'Stock - Cervélo HB18 carbon one-piece bar/stem and seatpost' AND fc.cockpit_id IS NOT NULL
-ON CONFLICT (frame_size_id, cockpit_id) WHERE frame_size_id IS NOT NULL AND cockpit_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url;
 
-INSERT INTO frame_component_fitments (frame_size_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT fc.frame_size_id, fc.seatpost_id, 'stock', 'Ships with this size (Stock - Cervélo HB18 carbon one-piece bar/stem and seatpost).', fc.source_url, NOW(), FALSE, '{}'::jsonb
-FROM factory_configurations fc
-JOIN frame_sizes fs ON fs.id = fc.frame_size_id
-JOIN frames f ON f.id = fs.frame_id
-JOIN brands b ON b.id = f.brand_id
-WHERE b.name = 'Cervélo' AND f.model = 'Soloist' AND f.model_year = 2027
-  AND fc.configuration_name = 'Stock - Cervélo HB18 carbon one-piece bar/stem and seatpost' AND fc.seatpost_id IS NOT NULL
-ON CONFLICT (frame_size_id, seatpost_id) WHERE frame_size_id IS NOT NULL AND seatpost_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url;
 
 -- compatibility: Cervélo Soloist 2027 <- Cervélo HB18 carbon one-piece bar/stem: stock
-INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'stock', 'Ships on every Soloist 2027 build (every Soloist 2027 build and the frameset); a separate stem is not offered for this frame.', 'https://www.cervelo.com/en-eu/collections/soloist', NOW(), FALSE, '{}'::jsonb
+INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'compatible', 'Ships on every Soloist 2027 build (every Soloist 2027 build and the frameset); a separate stem is not offered for this frame.', 'https://www.cervelo.com/en-eu/collections/soloist', NOW(), FALSE, '{}'::jsonb, 'brand_spec'
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Cervélo'
 JOIN cockpits p ON p.model = 'Cervélo HB18 carbon one-piece bar/stem'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Cervélo'
 WHERE f.model = 'Soloist' AND f.model_year = 2027
 ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis;
 
 COMMIT;

@@ -44,20 +44,19 @@ WHERE b.name = 'Specialized'
   AND NOT EXISTS (SELECT 1 FROM stems s WHERE s.brand_id = b.id AND s.model = 'Roval Alpinist stem' AND s.length_mm = v.length_mm);
 
 -- compatibility: Specialized Tarmac SL9 2026 <- Roval Rapide Cockpit: stock
-INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'stock', 'Ships on the S-Works Tarmac SL9 (one-piece Roval Rapide Cockpit); also sold separately in 75-135 mm.', 'https://www.specialized.com/us/en/roval-rapide-cockpit/p/218323?color=352960-218323', NOW(), FALSE, '{}'::jsonb
+INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'compatible', 'Ships on the S-Works Tarmac SL9 (one-piece Roval Rapide Cockpit); also sold separately in 75-135 mm.', 'https://www.specialized.com/us/en/roval-rapide-cockpit/p/218323?color=352960-218323', NOW(), FALSE, '{}'::jsonb, 'brand_spec'
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Specialized'
 JOIN cockpits p ON p.model = 'Roval Rapide Cockpit'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Specialized'
 WHERE f.model = 'Tarmac SL9' AND f.model_year = 2026
 ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis;
 
 -- compatibility: Specialized Tarmac SL9 2026 <- Roval Rapide stem: optional
 INSERT INTO frame_component_fitments (frame_id, stem_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'optional', 'Separate Roval Rapide stem: 80-110 mm ship on the lower trims, 70, 120 and 130 mm are sold separately.', 'https://steedcycles.com/products/roval-rapide-stem', NOW(), FALSE, '{}'::jsonb
+SELECT f.id, p.id, 'compatible', 'Separate Roval Rapide stem: 80-110 mm ship on the lower trims, 70, 120 and 130 mm are sold separately.', 'https://steedcycles.com/products/roval-rapide-stem', NOW(), FALSE, '{}'::jsonb
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Specialized'
 JOIN stems p ON p.model = 'Roval Rapide stem'
@@ -65,23 +64,22 @@ JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Specialized'
 WHERE f.model = 'Tarmac SL9' AND f.model_year = 2026
 ON CONFLICT (frame_id, stem_id) WHERE frame_id IS NOT NULL AND stem_id IS NOT NULL
 DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+WHERE frame_component_fitments.basis <> 'brand_spec';
 
 -- compatibility: Specialized Aethos 2 2026 <- Roval Alpinist Cockpit II: stock
-INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'stock', 'Ships on the S-Works and Pro Aethos 2 (Roval Alpinist Integrated Cockpit II); also sold separately in 80-130 mm.', 'https://www.specialized.com/us/en/roval-alpinist-cockpit-ii/p/1000256681?color=1000256686-1000256681', NOW(), FALSE, '{}'::jsonb
+INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'compatible', 'Ships on the S-Works and Pro Aethos 2 (Roval Alpinist Integrated Cockpit II); also sold separately in 80-130 mm.', 'https://www.specialized.com/us/en/roval-alpinist-cockpit-ii/p/1000256681?color=1000256686-1000256681', NOW(), FALSE, '{}'::jsonb, 'brand_spec'
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Specialized'
 JOIN cockpits p ON p.model = 'Roval Alpinist Cockpit II'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Specialized'
 WHERE f.model = 'Aethos 2' AND f.model_year = 2026
 ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis;
 
 -- compatibility: Specialized Aethos 2 2026 <- Roval Alpinist stem: optional
 INSERT INTO frame_component_fitments (frame_id, stem_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'optional', 'Separate Roval Alpinist alloy stem (ships on the Aethos 2 Expert); sold separately in 60-130 mm.', 'https://www.specialized.com/us/en/roval-alpinist-stem/p/218335?color=352984-218335', NOW(), FALSE, '{}'::jsonb
+SELECT f.id, p.id, 'compatible', 'Separate Roval Alpinist alloy stem (ships on the Aethos 2 Expert); sold separately in 60-130 mm.', 'https://www.specialized.com/us/en/roval-alpinist-stem/p/218335?color=352984-218335', NOW(), FALSE, '{}'::jsonb
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Specialized'
 JOIN stems p ON p.model = 'Roval Alpinist stem'
@@ -89,6 +87,6 @@ JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Specialized'
 WHERE f.model = 'Aethos 2' AND f.model_year = 2026
 ON CONFLICT (frame_id, stem_id) WHERE frame_id IS NOT NULL AND stem_id IS NOT NULL
 DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+WHERE frame_component_fitments.basis <> 'brand_spec';
 
 COMMIT;

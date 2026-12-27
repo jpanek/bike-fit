@@ -19,7 +19,7 @@ JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
 WHERE f.model = 'Aeroad CFR' AND f.model_year = 2026
 ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
 DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+WHERE frame_component_fitments.basis <> 'brand_spec';
 
 -- compatibility: Canyon Endurace CF SLX 2026 <- CP0048 PACE T-Bar: compatible
 INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
@@ -31,7 +31,7 @@ JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
 WHERE f.model = 'Endurace CF SLX' AND f.model_year = 2026
 ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
 DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+WHERE frame_component_fitments.basis <> 'brand_spec';
 
 -- compatibility: Canyon Endurace CFR 2026 <- CP0048 PACE T-Bar: compatible
 INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
@@ -43,7 +43,7 @@ JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
 WHERE f.model = 'Endurace CFR' AND f.model_year = 2026
 ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
 DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+WHERE frame_component_fitments.basis <> 'brand_spec';
 
 -- compatibility: Canyon Ultimate CFR 2026 <- CP0048 PACE T-Bar: compatible
 INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
@@ -55,7 +55,7 @@ JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
 WHERE f.model = 'Ultimate CFR' AND f.model_year = 2026
 ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
 DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+WHERE frame_component_fitments.basis <> 'brand_spec';
 
 -- compatibility: Canyon Endurace CF 2026 <- CP0048 PACE T-Bar: compatible
 INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
@@ -67,7 +67,7 @@ JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
 WHERE f.model = 'Endurace CF' AND f.model_year = 2026
 ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
 DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+WHERE frame_component_fitments.basis <> 'brand_spec';
 
 -- compatibility: Canyon Ultimate CFR 2023 <- SP0064: compatible
 INSERT INTO frame_component_fitments (frame_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
@@ -79,7 +79,7 @@ JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
 WHERE f.model = 'Ultimate CFR' AND f.model_year = 2023
 ON CONFLICT (frame_id, seatpost_id) WHERE frame_id IS NOT NULL AND seatpost_id IS NOT NULL
 DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+WHERE frame_component_fitments.basis <> 'brand_spec';
 
 -- compatibility: Canyon Ultimate CFR 2026 <- SP0064: compatible
 INSERT INTO frame_component_fitments (frame_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
@@ -91,7 +91,7 @@ JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
 WHERE f.model = 'Ultimate CFR' AND f.model_year = 2026
 ON CONFLICT (frame_id, seatpost_id) WHERE frame_id IS NOT NULL AND seatpost_id IS NOT NULL
 DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+WHERE frame_component_fitments.basis <> 'brand_spec';
 
 -- seatpost SP0095: one row per length. Minimum insertion not published unless stated (default rule applies).
 INSERT INTO seatposts (brand_id, model, offset_mm, length_mm, diameter_mm, source_url, last_verified_at, verified, manufacturer_specs)
@@ -110,7 +110,7 @@ JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
 WHERE f.model = 'Ultimate CFR' AND f.model_year = 2026
 ON CONFLICT (frame_id, seatpost_id) WHERE frame_id IS NOT NULL AND seatpost_id IS NOT NULL
 DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+WHERE frame_component_fitments.basis <> 'brand_spec';
 
 -- compatibility: Canyon Ultimate CFR 2023 <- SP0095: compatible
 INSERT INTO frame_component_fitments (frame_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
@@ -122,7 +122,7 @@ JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
 WHERE f.model = 'Ultimate CFR' AND f.model_year = 2023
 ON CONFLICT (frame_id, seatpost_id) WHERE frame_id IS NOT NULL AND seatpost_id IS NOT NULL
 DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+WHERE frame_component_fitments.basis <> 'brand_spec';
 
 -- compatibility: Canyon Aeroad CFR 2026 <- SP0095: incompatible
 INSERT INTO frame_component_fitments (frame_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
@@ -134,10 +134,17 @@ JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
 WHERE f.model = 'Aeroad CFR' AND f.model_year = 2026
 ON CONFLICT (frame_id, seatpost_id) WHERE frame_id IS NOT NULL AND seatpost_id IS NOT NULL
 DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+WHERE frame_component_fitments.basis <> 'brand_spec';
 
 -- Correction: an earlier version of this file linked the SP0095 page to the SP095 record (the Ultimate CFR 2026's own post).
-DELETE FROM frame_component_fitments x USING seatposts p, brands b
-WHERE p.id = x.seatpost_id AND b.id = p.brand_id AND b.name = 'Canyon' AND p.model = 'SP095' AND x.status <> 'stock';
+
+
+-- Where the CP0048 widths come from (kept so the 390/415/440 mm can be checked again): the PACE bar page and the product page.
+UPDATE cockpits c SET manufacturer_specs = c.manufacturer_specs || jsonb_build_object(
+    'width_options_source', 'https://www.canyon.com/en-cy/road-bikes/pace-bar/',
+    'cockpit_product_source', 'https://www.canyon.com/en-us/gear/components/handlebars-and-stems/canyon-cp0048-pace-t-bar/9102266.html',
+    'geometry_sheet_width_range_mm', jsonb_build_array(390, 440))
+FROM brands b WHERE b.id = c.brand_id AND b.name = 'Canyon' AND c.model = 'CP0048 PACE T-Bar' AND c.length_mm BETWEEN 80 AND 120
+  AND NOT (c.manufacturer_specs ? 'width_options_source');
 
 COMMIT;

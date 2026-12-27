@@ -27,16 +27,15 @@ WHERE b.name = 'Trek'
   AND NOT EXISTS (SELECT 1 FROM seatposts s WHERE s.brand_id = b.id AND s.model = 'Bontrager RSL carbon 27.2 mm seatpost, 5 mm offset' AND s.length_mm IS NOT DISTINCT FROM v.length_mm);
 
 -- compatibility: Trek Domane Gen 5 2027 <- Trek Aero RSL Road integrated handlebar/stem: stock
-INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'stock', 'Ships on the Domane SLR 9 Gen 5 (Trek Aero RSL Road integrated handlebar/stem); also sold separately.', 'https://www.trekbikes.com/gb/en_GB/bikes/road-bikes/performance-road-bikes/domane/f/F221/domane-slr-7-gen-5/79925/5349938', NOW(), FALSE, '{}'::jsonb
+INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'compatible', 'Ships on the Domane SLR 9 Gen 5 (Trek Aero RSL Road integrated handlebar/stem); also sold separately.', 'https://www.trekbikes.com/gb/en_GB/bikes/road-bikes/performance-road-bikes/domane/f/F221/domane-slr-7-gen-5/79925/5349938', NOW(), FALSE, '{}'::jsonb, 'brand_spec'
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Trek'
 JOIN cockpits p ON p.model = 'Trek Aero RSL Road integrated handlebar/stem'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Trek'
 WHERE f.model = 'Domane Gen 5' AND f.model_year = 2027
 ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis;
 
 -- compatibility: Trek Madone SL Gen 8 2025 <- Trek Aero RSL Road integrated handlebar/stem: compatible
 INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
@@ -48,18 +47,17 @@ JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Trek'
 WHERE f.model = 'Madone SL Gen 8' AND f.model_year = 2025
 ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
 DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+WHERE frame_component_fitments.basis <> 'brand_spec';
 
 -- compatibility: Trek Domane Gen 5 2027 <- Bontrager RSL carbon 27.2 mm seatpost, 5 mm offset: stock
-INSERT INTO frame_component_fitments (frame_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'stock', 'Ships on the Domane SLR 7 Gen 5.', 'https://www.trekbikes.com/gb/en_GB/bikes/road-bikes/performance-road-bikes/domane/f/F221/domane-slr-7-gen-5/79925/5349938', NOW(), FALSE, '{}'::jsonb
+INSERT INTO frame_component_fitments (frame_id, seatpost_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'compatible', 'Ships on the Domane SLR 7 Gen 5.', 'https://www.trekbikes.com/gb/en_GB/bikes/road-bikes/performance-road-bikes/domane/f/F221/domane-slr-7-gen-5/79925/5349938', NOW(), FALSE, '{}'::jsonb, 'brand_spec'
 FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Trek'
 JOIN seatposts p ON p.model = 'Bontrager RSL carbon 27.2 mm seatpost, 5 mm offset'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Trek'
 WHERE f.model = 'Domane Gen 5' AND f.model_year = 2027
 ON CONFLICT (frame_id, seatpost_id) WHERE frame_id IS NOT NULL AND seatpost_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.status <> 'stock' OR EXCLUDED.status = 'stock';
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis;
 
 COMMIT;
