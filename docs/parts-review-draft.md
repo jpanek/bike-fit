@@ -64,3 +64,21 @@ Answers changed (all with sources read in page text; matches 114 -> 111, the thr
 
 The 43 old stock rows: checked so far where noted above (Merida CW/SL, Trek Aero RSL x2, Cervélo HB, Cannondale SystemBar, Bianchi Velomann bar). Not yet rechecked from the page: Giant Contact SL/SLR stems, Specialized Alpinist cockpit/Rapide cockpit/Tarmac builds, Scott/Syncros, Van Rysel, Cube, Bianchi Oltre Race and Specialissima, Merida Scultura, Trek Domane Gen 5 seatpost.
 Tests: 127 tests; after the data changes the three affected test files pass (41); a full run is still to be repeated at the end.
+
+---
+## Update 3
+
+Cervélo (shop pages read in full: LVR Cycles 13812 and 13813, quoting "Cervélo data"):
+- HB18: R5 (SN166 generation), Soloist (SN161), Caledonia-5 from model year 2027; "Not compatible with the S5: the S5 uses the HB19 cockpit". HB19: S5 (SN170); "Not compatible with the R5, Soloist or Caledonia-5". Our R5, Soloist and S5 are the 2027 models; our Caledonia is not the Caledonia-5 (it ships with an ST36 stem), so no link. Added "doesn't fit" (basis shop): HB18 on S5, HB19 on R5 and Soloist (24 rows).
+- Sold separately: yes for both (shop, basis shop). Widths: the shop says the first figure is the width at the hoods and the second at the drops: 36/40, 38/42, 40/44 cm per length as Cervélo's own page lists. Stored as hoods and drops widths per length (this needed a schema change: a width may be both a hoods and a drops width of one cockpit, so the key is now width + basis).
+- Generation caveat: the shop names generations (SN166 etc.); our 2027 pages do not state the generation code. I assumed the current 2027 R5/Soloist/S5 are those.
+
+Scott Addict RC (Ultimate page, Technology and Geometry tabs, read): bar "Syncros IC-R100-SL, Carbon combo", stem length 80/90/100/110/110/120/120 (matches DB), bar width 360/380/380/400/400/400/420 by size XXS to XXL: stored on the builds. Not stated: whether the width is hoods or drops. The separate Syncros product pages (lengths sold separately) were not read.
+
+Handlebars: the Compatibility page and pop-up now cover separate handlebars (size = width), with stock from builds and fits / doesn't fit like other parts. Currently loaded handlebars: Canyon HB0076 (4 widths), Bianchi Velomann Aero Compact (400/420). Not yet loaded: Trek Bontrager Comp/Pro Riser, Giant Contact bars, Merida EXPERT bars, Cannondale Vision, Specialized.
+
+Cube: the page opens in the browser pane. The Litening Aero page says (Slovak, my translation) the frame has "full compatibility with all CUBE one-piece cockpits" and uses the IC Aero cockpit; the spec table needs more interaction and the cockpit lengths were not re-read. I did not load anything from that sentence (it names no part or length). Van Rysel (Decathlon, 403) not opened.
+
+Checks: schema and data of a fresh database (schema + seeds) are identical to the live database; 128 tests pass.
+
+Open (not done in this pass): Giant Contact stems recheck, Specialized cockpit and Tarmac builds recheck, Syncros separate parts, Van Rysel, Cube lengths, Oltre Race / Specialissima, Merida Scultura and bars, Trek Domane seatpost and bars, docs (docs/data.md, README setup, load-brand skill text still describe the old stock/optional vocabulary).
