@@ -33,6 +33,10 @@
         <a class="pill{{ ' active' if request.endpoint in ('assumptions.page', 'assumptions.save', 'assumptions.undo') }}" href="{{ url_for('assumptions.page') }}">Assumptions</a>
         <a class="pill{{ ' active' if request.endpoint == 'assumptions.components_page' }}" href="{{ url_for('assumptions.components_page') }}">Components</a>
         <a class="pill{{ ' active' if request.endpoint in ('parts.page',) }}" href="{{ url_for('parts.page') }}">Compatibility</a>
+        {% if auth_on %}<form class="logout-form" method="post" action="{{ url_for('auth.logout') }}" hx-boost="false">
+          <input type="hidden" name="csrf" value="{{ logout_csrf }}">
+          <button class="pill" type="submit">Log out</button>
+        </form>{% endif %}
       </nav>
     </header>
     <main>{% block content %}{% endblock %}</main>

@@ -19,14 +19,14 @@ An assistant for bike fitting. You give it the position measured in a bike fit, 
 
 You need Docker and Python 3. Run everything from the project folder.
 
-1. Create `.env` with the connection settings. The values must match `docker-compose.yml`:
+1. Create `.env` with the connection settings. See `.env.example`. `docker-compose.yml` reads `DB_PASSWORD` from the same file:
 
    ```
    DB_HOST=localhost
    DB_PORT=5433
    DB_NAME=bike_fit
    DB_USER=bike_fit
-   DB_PASSWORD=<the POSTGRES_PASSWORD in docker-compose.yml>
+   DB_PASSWORD=<any password you choose; the database container is created with it>
    ```
 
 2. Start the database and install the Python packages:
@@ -120,3 +120,8 @@ docs/ tests/
 ## Assumptions
 
 The default values for missing data are on the **Assumptions** page. Every cockpit, stem and seatpost, with the numbers we estimated or are missing, is on the **Components** page, where they can be corrected against a real bike. How it works: [docs/assumptions.md](docs/assumptions.md).
+
+
+## Login (for a server)
+
+Without `APP_PASSWORD_HASH` in `.env` the app has no login (fine on your own Mac). On a server, run `python scripts/set_password.py --secret-key` to set one shared password, then start with `gunicorn wsgi:app`; `wsgi.py` refuses to start without the password hash, `SECRET_KEY` and `DB_PASSWORD`. Behind Nginx set `PROXY_HOPS=1` in `.env`.

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in · Gurufit</title>
+  <link rel="stylesheet" href="{{ static_url('vendor/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ static_url('css/theme.css') }}">
+  <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
+</head>
+<body>
+  <div class="shell login-shell">
+    <header class="topbar"><span class="logo">GURUFIT</span></header>
+    <main>
+      <form method="post" action="{{ url_for('auth.login') }}" class="panel login-panel">
+        <h1 class="title">Log in</h1>
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="next" value="{{ next }}">
+        <label class="label" for="password">Password</label>
+        <input id="password" class="form-control" type="password" name="password"
+               autocomplete="current-password" autofocus required>
+        {% if error %}<p class="error small" role="alert">{{ error }}</p>{% endif %}
+        <button class="btn btn-ink" type="submit">Log in</button>
+      </form>
+    </main>
+  </div>
+</body>
+</html>

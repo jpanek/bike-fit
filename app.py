@@ -13,6 +13,7 @@ import sys
 
 from bikefit.db import check_connection
 from routes import HOST, PORT, create_app
+from routes import auth
 from routes.network import lan_address
 
 
@@ -26,7 +27,10 @@ def main():
         lan = lan_address()
         if lan:
             print(f"  on the same Wi-Fi: http://{lan}:{PORT}")
-        print("There is no login: anyone on this network can open it.")
+        if auth.enabled():
+            print("Login is on (APP_PASSWORD_HASH is set in .env).")
+        else:
+            print("There is no login: anyone on this network can open it.")
     # use_reloader restarts the app when a Python file changes; it does not turn the debugger on.
     create_app().run(host=HOST, port=PORT, debug=False, use_reloader=True)
 

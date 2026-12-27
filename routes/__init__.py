@@ -5,7 +5,8 @@ from pathlib import Path
 
 from flask import Flask
 
-# 0.0.0.0: other devices on the same Wi-Fi can open the page. There is no login.
+# 0.0.0.0: other devices on the same Wi-Fi can open the page. There is no login unless
+# APP_PASSWORD_HASH is set in .env (see scripts/set_password.py).
 HOST = "0.0.0.0"
 PORT = 8050
 
@@ -35,4 +36,6 @@ def create_app():
     register_filters(app)
     register_static_version(app)
     register_errors(app)
+    from routes import auth
+    auth.init_app(app)
     return app

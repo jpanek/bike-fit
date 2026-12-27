@@ -591,3 +591,11 @@ h2.group { font-size: 1rem; font-weight: 600; margin: 1.5rem 0 .6rem; }
 /* a saddle whose seatpost cannot reach the fitted height: drawn at the chart's edge with an arrow */
 .plot .edge-arrow { fill: var(--c); }
 .plot .edge-text { fill: var(--ink-2); font-size: 11px; dominant-baseline: central; }
+
+/* ---- login ---- */
+.login-shell { width: min(26rem, 100% - 1.5rem); }
+.login-panel { display: flex; flex-direction: column; gap: .5rem; }
+.login-panel .btn { align-self: flex-start; margin-top: .5rem; }
+.logout-form { margin: 0; }
+.logout-form button { border: 0; background: none; }
+.login-panel .error { color: #b3261e; margin: .25rem 0 0; }

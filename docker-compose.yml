@@ -1,5 +1,6 @@
 # File: docker-compose.yml
-# Purpose: Run the Bike Fit PostgreSQL database.
+# Purpose: Run the Bike Fit PostgreSQL database. The password comes from DB_PASSWORD in .env
+#          (the same one the app uses); it is not written here because the repository is public.
 
 services:
   db:
@@ -9,9 +10,9 @@ services:
     environment:
       POSTGRES_DB: bike_fit
       POSTGRES_USER: bike_fit
-      POSTGRES_PASSWORD: bike_fit_dev
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
     ports:
-      - "127.0.0.1:5433:5432"   # this Mac only: the password is in the public repository
+      - "127.0.0.1:5433:5432"   # this machine only, never the network
     volumes:
       - bike_fit_data:/var/lib/postgresql/data
 
