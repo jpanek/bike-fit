@@ -46,6 +46,27 @@ def adjusted_state(result, fitted):
     return _state((b.hx, b.hy), (-fitted.sx, fitted.sy), fitted)
 
 
+def saddle_flag(sd):
+    """Where the bike's own saddle height is off the fitted one, which the plot cannot show to scale:
+    {"dir": -1 (below the chart) or 1 (above it), "text": "74 mm short"}, the same numbers and words as
+    the Seatpost / Saddle rows on the card (presenters._saddle_rows). None when the post reaches."""
+    if sd is None:
+        return None
+    if sd.rail_height_mm is not None and sd.rail_range:                  # seat mast cap
+        lo, hi = sd.rail_range
+        if sd.rail_height_mm < lo:
+            return {"dir": 1, "text": f"{lo - sd.rail_height_mm:.0f} mm low"}      # the cap cannot go down to the fit
+        if sd.rail_height_mm > hi:
+            return {"dir": -1, "text": f"{sd.rail_height_mm - hi:.0f} mm high"}    # the cap cannot go up to the fit
+    if sd.insertion_mm is not None and sd.insertion_range:
+        lo, hi = sd.insertion_range
+        if sd.insertion_mm < lo:
+            return {"dir": -1, "text": f"{lo - sd.insertion_mm:.0f} mm short"}     # the post is too short: the saddle sits low
+        if sd.insertion_mm > hi:
+            return {"dir": 1, "text": f"{sd.insertion_mm - hi:.0f} mm long"}       # the post cannot go low enough: the saddle sits high
+    return None
+
+
 def stock_state(result, fitted, settings):
     """The bike as it ships: factory cockpit or stem with the maximum spacers, and
     the saddle at the fitted height in the middle of its rails."""
@@ -60,7 +81,11 @@ def stock_state(result, fitted, settings):
     s = (-sd.sx_bicycle, fitted.sy) if sd is not None and sd.sx_bicycle is not None else None
     if h is None and s is None:
         return None
-    return _state(h, s, fitted)
+    state = _state(h, s, fitted)
+    flag = saddle_flag(sd)
+    if flag:
+        state["sflag"] = flag
+    return state
 
 
 def miss_state(result, fitted):
@@ -97,7 +122,10 @@ def plot_data(results, fitted, settings):
         h = miss_state(r, fitted)
         stock = stock_state(r, fitted, settings)
         s = stock["s"] if stock and stock["s"] else None
-        entry(r, _state(h, s, fitted), False)
+        miss = _state(h, s, fitted)
+        if stock and stock.get("sflag"):
+            miss["sflag"] = stock["sflag"]
+        entry(r, miss, False)
     closest = min(setups[:n_match], key=lambda s: s["adjusted"]["distance"])["id"] if n_match else None
     return {"tolerance": settings.tolerance_mm,
             "tol": {"h": [settings.tol_hx, settings.tol_hy], "s": [settings.saddle_rail_range_mm, settings.saddle_height_tol_mm]},

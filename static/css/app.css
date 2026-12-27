@@ -587,3 +587,7 @@ h2.group { font-size: 1rem; font-weight: 600; margin: 1.5rem 0 .6rem; }
 .combo-option[aria-selected="true"] { background: var(--ink); color: #fff; }
 .combo-group { padding: .5rem .6rem .15rem; font-size: .6875rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); }
 .combo-none { padding: .5rem .6rem; font-size: .875rem; color: var(--ink-3); }
+
+/* a saddle whose seatpost cannot reach the fitted height: drawn at the chart's edge with an arrow */
+.plot .edge-arrow { fill: var(--c); }
+.plot .edge-text { fill: var(--ink-2); font-size: 11px; dominant-baseline: central; }

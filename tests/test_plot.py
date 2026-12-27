@@ -155,3 +155,25 @@ class CompareData(unittest.TestCase):
         self.assertIsNone(d["drawing"])
         self.assertEqual(d["geo"]["stack"], 606)
         self.assertIsNone(d["geo"]["hx"])
+
+
+class SaddleFlagTest(unittest.TestCase):
+    """A saddle the seatpost cannot bring to the fitted height is flagged with the card's numbers."""
+
+    def sd(self, **kw):
+        from types import SimpleNamespace
+        base = dict(rail_height_mm=None, rail_range=None, insertion_mm=None, insertion_range=None)
+        return SimpleNamespace(**{**base, **kw})
+
+    def test_post_too_short_sits_below_the_chart(self):
+        from bikefit.plot import saddle_flag
+        self.assertEqual(saddle_flag(self.sd(insertion_mm=-30, insertion_range=(44, 90))), {"dir": -1, "text": "74 mm short"})
+
+    def test_post_that_cannot_go_low_enough_sits_above_the_chart(self):
+        from bikefit.plot import saddle_flag
+        self.assertEqual(saddle_flag(self.sd(insertion_mm=100, insertion_range=(44, 90))), {"dir": 1, "text": "10 mm long"})
+
+    def test_post_that_reaches_is_not_flagged(self):
+        from bikefit.plot import saddle_flag
+        self.assertIsNone(saddle_flag(self.sd(insertion_mm=60, insertion_range=(44, 90))))
+        self.assertIsNone(saddle_flag(None))

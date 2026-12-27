@@ -95,7 +95,7 @@
       svgEl("circle", { cx: p[0], cy: p[1], r: 3.5, class: "mk-dot" }, u);
     }
     const g = svgEl("g", { class: cls(n) + " mark" + (meta.match === false ? " nomatch" : "") + (meta.off ? " off" : ""), tabindex: 0, role: "img", "data-id": n, "data-kind": meta.kind,
-                           "data-dx": meta.d[0], "data-dy": meta.d[1], "aria-label": tipText(n, meta.kind, meta.d).replace("\n", ". ") }, layers.over);
+                           "data-dx": meta.d[0], "data-dy": meta.d[1], "data-flag": meta.flag || "", "aria-label": tipText(n, meta.kind, meta.d, meta.flag).replace("\n", ". ") }, layers.over);
     svgEl("circle", { cx: bx, cy: by, r: 10, class: "mk" }, g);
     text(g, bx, by + .5, n, "mk-n");
     svgEl("circle", { cx: bx, cy: by, r: 15, class: "hit-c" }, g);      // bigger target than the mark
@@ -103,10 +103,11 @@
   }
   // Two lines: the bike, then the two signed differences from the fit (forward / up, mm).
   // Anything missing is left out.
-  function tipText(id, kind, d) {
+  function tipText(id, kind, d, flag) {
     const s = data.setups[id - 1] || {};
     const title = [[s.brand, s.name].filter(Boolean).join(" "), s.size ? `size ${s.size}` : ""].filter(Boolean).join(", ");
-    return `${title || "Bike"}${s.match === false ? " (no match)" : ""}\n${signed(d[0])} / ${signed(d[1])} mm`;
+    const second = flag ? `${signed(d[0])} forward, seatpost ${flag}` : `${signed(d[0])} / ${signed(d[1])} mm`;
+    return `${title || "Bike"}${s.match === false ? " (no match)" : ""}\n${second}`;
   }
   const makeLayers = svg => ({ under: svgEl("g", {}, svg), over: svgEl("g", {}, svg) });
 
@@ -272,9 +273,14 @@
     const w0 = Math.floor(svg.clientWidth);
     if (!w0) return;
     const c = data.fitted[kind], [tx, ty] = data.tol[kind];
-    const items = view.shown.filter(v => v.st[kind]);
+    const all = view.shown.filter(v => v.st[kind]);
+    // A saddle whose seatpost cannot reach the fitted height is not drawn to scale: it sits at the
+    // bottom or top edge with an arrow, and only its forward/back position counts for the range.
+    const edge = v => kind === "s" && v.st.sflag;
+    const items = all.filter(v => !edge(v)), flagged = all.filter(edge);
     const range = i => {
       const t = i === 0 ? tx : ty, vals = [0, -t, t, ...items.map(v => v.st["d" + kind][i])];
+      if (i === 0) for (const v of flagged) vals.push(v.st.ds[0]);
       const lo = Math.min(...vals), hi = Math.max(...vals), pad = Math.max(2, (hi - lo) * 0.08);
       return [lo - pad, hi + pad];
     };
@@ -313,6 +319,34 @@
     }
     svgEl("circle", { cx, cy, r: 10, class: "fit-mark" }, svg);
     text(svg, cx, cy + .5, kind.toUpperCase(), "fit-letter");
+
+    // The saddles that are off the chart: on a lane along the edge, label beside the mark, arrow outside it.
+    const lanes = { "-1": [], "1": [] };
+    const placedLanes = [];
+    for (const v of flagged.slice().sort((a, b) => a.st.ds[0] - b.st.ds[0])) {
+      const f = v.st.sflag, d = v.st.ds, x = Math.max(left + 14, Math.min(w - right - 14, X(d[0])));
+      const lw = f.text.length * 6.4 + 18, onRight = x + 16 + lw < w - right;
+      const box = onRight ? [x - 12, x + 16 + lw] : [x - 16 - lw, x + 12];
+      const list = lanes[f.dir];
+      let lane = 0;
+      while (list.some(b => b.lane === lane && box[0] < b.box[1] + 4 && box[1] > b.box[0] - 4)) lane++;
+      list.push({ lane, box });
+      placedLanes.push({ v, f, d, x, lane, onRight });
+    }
+    // Lanes are 26 px apart, closer together when there are too many for the chart's height.
+    const most = Math.max(0, ...placedLanes.map(p => p.lane)), step = Math.min(26, (h - top - bottom - 48) / Math.max(1, most));
+    for (const { v, f, d, x, lane, onRight } of placedLanes) {
+      const y = f.dir < 0 ? h - bottom - 24 - lane * step : top + 24 + lane * step;
+      const g = svgEl("g", { class: cls(v.id) + " mark" + (v.match === false ? " nomatch" : ""), tabindex: 0, role: "img", "data-id": v.id, "data-kind": kind,
+                             "data-dx": d[0], "data-dy": 0, "data-flag": f.text, "aria-label": tipText(v.id, kind, d, f.text).replace("\n", ". ") }, layers.over);
+      svgEl("circle", { cx: x, cy: y, r: 10, class: "mk" }, g);
+      text(g, x, y + .5, v.id, "mk-n");
+      const ax = onRight ? x + 18 : x - 18;                          // an arrow pointing off the chart, then the words
+      svgEl("path", { d: `M${ax - 4.5} ${y + f.dir * 3} L${ax + 4.5} ${y + f.dir * 3} L${ax} ${y - f.dir * 5} Z`, class: "edge-arrow" }, g);
+      const t = text(g, onRight ? x + 27 : x - 27, y + .5, f.text, "edge-text");
+      t.setAttribute("text-anchor", onRight ? "start" : "end");
+      svgEl("circle", { cx: x, cy: y, r: 15, class: "hit-c" }, g);
+    }
   }
 
   // ---- the floating label on a numbered mark: hover, keyboard focus or a tap ----
@@ -330,7 +364,7 @@
     hideTip();
     tipMark = mark;
     mark.classList.add("on");
-    const [title, line] = tipText(+mark.dataset.id, mark.dataset.kind, [+mark.dataset.dx, +mark.dataset.dy]).split("\n");
+    const [title, line] = tipText(+mark.dataset.id, mark.dataset.kind, [+mark.dataset.dx, +mark.dataset.dy], mark.dataset.flag).split("\n");
     tip.replaceChildren();
     tip.append(Object.assign(document.createElement("strong"), { textContent: title }), Object.assign(document.createElement("span"), { textContent: line }));
     const box = mark.closest("svg").getBoundingClientRect();
