@@ -12,7 +12,7 @@ services:
       POSTGRES_USER: bike_fit
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
     ports:
-      - "127.0.0.1:5433:5432"   # this machine only, never the network
+      - "127.0.0.1:${DB_PORT:-5433}:5432"   # this machine only, never the network
     volumes:
       - bike_fit_data:/var/lib/postgresql/data
 
