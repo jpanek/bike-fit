@@ -79,10 +79,12 @@ class AssumptionsPage(unittest.TestCase):
         r = self.post("/assumptions/save", key=KEY, value="31", status="measured", note="size L")
         self.assertEqual(r.status_code, 302)
         self.assertEqual(self.height(), [31.0])
-        page = self.client.get("/components").get_data(as_text=True)
+        # The numbers, their source and note are in the pop-up of the part (its row on /components opens it).
+        page = self.client.get("/components/c-stems-trek-rcs-pro-blendr/popup").get_data(as_text=True)
         self.assertIn("Measured", page)
         self.assertIn("size L", page)
         self.assertIn("Back to 20 mm", page)
+        self.assertIn("c-stems-trek-rcs-pro-blendr", self.client.get("/components").get_data(as_text=True))
 
     def test_a_changed_value_changes_the_calculation_fewer_spacers_for_a_taller_stem(self):
         from bikefit.calc import Fitted, evaluate_all

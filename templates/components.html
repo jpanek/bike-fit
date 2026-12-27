@@ -6,6 +6,7 @@
 <section class="panel">
   <div class="panel-head"><h1 class="display">Components</h1></div>
   {% for m in get_flashed_messages() %}<p class="flash" role="status">{{ m }}</p>{% endfor %}
+  {% for msg in errors.values() %}<p class="problem" role="alert">{{ msg }}</p>{% endfor %}
   <div class="comp-filter" id="comp-filter">
     <div class="filter-row" data-axis="kind" aria-label="Type">
       <button type="button" class="pill pill-all" data-all="1">All</button><button type="button" class="pill pill-all" data-all="0">None</button>
