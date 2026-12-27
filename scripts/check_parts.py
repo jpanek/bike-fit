@@ -49,6 +49,13 @@ def findings(conn):
     for model, year, size in cur.fetchall():
         out.append(("size_without_build", f"{model} {year} size {size} has no build"))
 
+    # a size with two or more builds has exactly one reference build (the stock shown)
+    cur.execute("""SELECT f.model, f.model_year, fs.size, count(*), count(*) FILTER (WHERE fc.is_reference)
+                   FROM factory_configurations fc JOIN frame_sizes fs ON fs.id = fc.frame_size_id JOIN frames f ON f.id = fs.frame_id
+                   GROUP BY 1, 2, 3 HAVING count(*) > 1 AND count(*) FILTER (WHERE fc.is_reference) <> 1""")
+    for model, year, size, n, refs in cur.fetchall():
+        out.append(("reference_build", f"{model} {year} size {size} has {n} builds and {refs} marked as the stock build (must be exactly 1)"))
+
     # 3. no gaps inside a run of lengths (or widths) without a note
     for table, col in PARTS:
         cur.execute(f"SELECT brand_id, model, {col}, coalesce(manufacturer_specs->>'explained', '') FROM {table} WHERE {col} IS NOT NULL ORDER BY brand_id, model, {col}")

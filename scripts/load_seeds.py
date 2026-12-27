@@ -29,7 +29,7 @@ ORDER = [
     "seed_merida_scultura_2026.sql", "seed_merida_scultura_review_2026.sql", "seed_scott_addict_rc_2026.sql", "seed_scott_addict_widths_2026.sql", "seed_syncros_ic_r100_sl_2026.sql", "seed_scott_foil_rc_2026.sql", "seed_syncros_creston_widths_2026.sql",
     "seed_specialized_cockpits_and_stems_2026.sql", "seed_specialized_review_2026.sql", "seed_trek_cockpits_2026.sql", "seed_trek_blendr_plus7_2026.sql", "seed_trek_review_2026.sql", "seed_merida_cockpit_lengths_2026.sql", "seed_merida_reacto_widths_2026.sql", "seed_merida_team_sl_1p_accessory_2026.sql",
 ]
-LAST = ["seed_fits_from_builds.sql", "seed_trek_madone_faq_2026.sql", "seed_trek_domane_gen5_faq_2026.sql", "seed_part_fields.sql", "seed_specialized_cockpit_widths_2026.sql", "seed_builds_seatposts_2026.sql", "seed_parts_review_notes_2026.sql"]
+LAST = ["seed_fits_from_builds.sql", "seed_trek_madone_faq_2026.sql", "seed_trek_domane_gen5_faq_2026.sql", "seed_part_fields.sql", "seed_specialized_cockpit_widths_2026.sql", "seed_builds_seatposts_2026.sql", "seed_parts_review_notes_2026.sql", "seed_stock_reference_2026.sql"]
 
 
 def main():
