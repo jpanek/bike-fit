@@ -17,7 +17,8 @@ Terms: [glossary](../../../docs/glossary.md). Why the defaults are what they are
 
 ## 1. Sources (read before loading anything)
 List the pages first: geometry; **every build of the frame** (each trim ships different parts); each part's own page; **one page per width, length or colour** (each lists its own lengths); spare-parts tables and accessory pages; the brand's **FAQ and support pages** for the frame (they state stem systems, post offsets and lengths, maximum post length, shifting limits, what is sold separately).
-- Brand's own pages only (shops only for "sold separately", basis `shop`, and say so). House brands count as the brand (Roval, Bontrager, Syncros, Vision, Deda for Van Rysel...).
+- The brand's own pages first. A shop only where the brand has no such line: for "sold separately", or for a compatibility line that names the frame; always basis `shop`, and say so.
+- **House brands** are the bike brand's own (Roval, Bontrager, Syncros and the like): load everything they sell for the frame. Other makers' parts (Vision, Deda, FSA, Ritchey...) are loaded only in the versions that ship stock.
 - **Read the page text** (built-in browser: navigate, then `document.body.textContent`; same-origin `fetch` + `DOMParser` for a list of pages). A fetch summary is not a source. Specialized, Cervélo, Merida, Trek, Scott need the browser. Geometry in an image: read at natural size, check in crops.
 - Keep the URL and the **exact line** for every value and every answer. A page you cannot read after a real attempt is written down (URL, why); do not work around it with a guess.
 - **Done when:** a list exists with each page marked read / unreadable, and the builds-per-frame list is complete.
@@ -35,6 +36,7 @@ List the pages first: geometry; **every build of the frame** (each trim ships di
 - **Seat mast** (Trek Madone): one row per cap and size in `seat_masts` (rail height range, offset, `is_stock`), no seatpost.
 - **`manufacturer_specs->>'not_calculated'`** = reason text: for a size that cannot be compared honestly (a front end the numbers don't describe, a missing value, a table value that looks like a misprint). The size stays out of the matches and the reason is shown. Never use it to hide an inconvenient result.
 - A table value that looks wrong stays as published and is marked in `doubted_fields`; do not correct it.
+- A one-piece cockpit without a published angle or height is **not** kept out of the matches: the defaults apply (step 6) and it stays in.
 - **Done when:** every size has the three required numbers or a `not_calculated` reason; family set.
 
 ## 3. Builds (`factory_configurations`) — what ships
@@ -48,7 +50,7 @@ List the pages first: geometry; **every build of the frame** (each trim ships di
 - **Every length, width, angle and offset the brand sells** for the frames, not only stock ones: one row per length (stems, cockpits), per width (bars), per offset/length (posts). Angle, height, clamp: only where published, else empty.
 - One-piece cockpit: `cockpits` row per length; `cockpit_widths` row per orderable width with `width_basis` `hoods` / `drops` only if the page says which (else NULL). Separate bars the brand sells go in `handlebars` (width, reach/drop where published) even when only a stem+bar combo is stocked.
 - `sold_separately` TRUE only with a source (a shop is enough, basis noted); FALSE only with a line that says it is not sold on its own; **NULL = not known** (the normal state for parts from a build page alone); `part_code` = the brand's code (set it in the seed; the part_fields seed only derives it from the name for Canyon and Cervélo). Shape in `manufacturer_specs` (`"shape": "round"|"aero"`), never guessed from the name.
-- **One part, one row.** The same part printed under two names (Merida lists a cockpit as "handlebar" and "stem") is one part: keep one name and store the other as alias, with the page lines that show it. Look-alike codes (SP095/SP0095) stay apart unless a source says they are one; explain it in `manufacturer_specs->'explained'`. Rows are unique on (brand, model, length, ...); reruns must not duplicate.
+- **One part, one row.** The same part printed under two names (Merida lists a cockpit as "handlebar" and "stem") is one part: keep one name and store the other as alias, with the page lines that show it. Look-alike codes (SP095/SP0095) stay apart unless a source says they are one; explain it in `manufacturer_specs->'explained'`. Rows are unique on (brand, model, length, ...); reruns must not duplicate. **A part sold in several offsets carries the offset in its name** ("..., 15 mm offset"): the Components/Assumptions page edits a part by name, and two rows with one name collide when a value is undone (the test suite caught this).
 - Width lists in part JSON are turned into `cockpit_widths` by `seed_part_fields.sql` (loaded last); put `sold_separately` and `width_*` keys there or insert directly.
 - **Done when:** for each part family you can say "all N lengths/widths the page lists are in", with no unexplained gap inside a run of lengths.
 
@@ -68,7 +70,7 @@ Only `compatible` or `incompatible`; **no row = not known**. Every row has `basi
 - **Model-year rule (one rule):** if the brand shows the part is for the same frame generation (named generation, "from MYxx" that covers our frame, fork/frame code, a build page) it fits, with the generation in the note; otherwise not known.
 - Limits go in the note (electronic shifting only, not with mechanical, max stem spacer, max post length) and, where the code reads it, in the frame's `manufacturer_specs`.
 - **Before leaving a part "not known": read the FAQ/support pages** (Trek's Madone FAQ named the Blendr; Domane FAQ gave post offsets).
-- **Done when:** each fit/doesn't-fit has basis + URL + exact line in the report; each "not known" has a note on what was read.
+- **Done when:** each fit/doesn't-fit has basis + URL + exact line in the report. "Not known" has no row, so it has no note in the data: the report lists each one with the pages read.
 
 ## 6. Missing values — leave empty, defaults fill in
 Never guess a value, and never choose a value so a bike matches. Defaults (Assumptions page, `rule_defaults`, `bikefit/settings.py`) apply only where the data is empty; a published, measured or separately estimated value wins:
@@ -85,6 +87,7 @@ Never guess a value, and never choose a value so a bike matches. Defaults (Assum
 | Seat tube angle | none: no saddle placement | |
 | Seat mast rail range | none: needs measuring | |
 Optional refinement for a cockpit nobody publishes: fit angle and height from effective stack/reach on ≥3 sizes with different lengths (`tools/estimate_cockpit_geometry.py`, [cockpit-estimates](../../../docs/cockpit-estimates.md)), store under `manufacturer_specs->'estimated_fields'` with basis. Never fit from a rider's numbers.
+A one-piece cockpit without a published angle or height uses the angle and height defaults like a stem and stays in the matches.
 Consequence to know: a build with a seatpost whose offset or length is unpublished runs the saddle check with the defaults; a build with **no** post is not checked at all. Loading a post can therefore change which sizes match; look at the match diff (step 7) and report it.
 **Done when:** every value that is not published is NULL, not a plug number.
 
