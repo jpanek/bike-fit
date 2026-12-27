@@ -42,7 +42,7 @@ A factory configuration has either a cockpit or a separate stem and handlebar, n
 
 ## Adding a bike
 
-See the loading checklist [load-brand skill](../.claude/skills/load-brand/SKILL.md) (via [adding-a-bike.md](adding-a-bike.md)): the steps, the numbers that must be there, the defaults for the missing ones.
+See the loading checklist [load-brand skill](../.claude/skills/load-brand/SKILL.md): the steps, the numbers that must be there, the defaults for the missing ones.
 
 ## Known gaps
 
