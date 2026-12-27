@@ -290,3 +290,22 @@ class SeatpostLengthDefault(unittest.TestCase):
         self.assertEqual((kept.length_mm, kept.length_default), (316, False))
         mast = resolve_post(Seatpost("M", 0, None, None, None, kind="mast"), s)
         self.assertIsNone(mast.length_mm)
+
+
+class ClashLine(unittest.TestCase):
+    def test_reach_and_height_each_reachable_but_not_together_says_how_far_off(self):
+        from routes.presenters import miss_tile
+        from bikefit.calc import all_setups
+        s, st = aeroad(), Settings()
+        su = all_setups(s, Fitted(500, 650, 230, 700), st)
+        # a made-up fit: the reach of one setup with the height of another that is far from it
+        a = min(su, key=lambda x: x.hx)
+        b = max(su, key=lambda x: x.hy)
+        fit = Fitted(a.hx - 8, b.hy + 8, 230, 700)
+        r = evaluate(s, fit, st)
+        if r.match or r.handlebar.ok:
+            self.skipTest("this made-up fit is not a clash")
+        row = miss_tile(r, fit, st)["rows"]
+        text = " ".join(x["value"] for x in row)
+        self.assertNotIn("clash", text)
+        self.assertIn("mm", text)

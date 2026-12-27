@@ -148,8 +148,19 @@ def miss_tile(r, fitted, settings, n=None):
                          "value": f"{abs(ax.gap_hx):.0f} mm {'short' if short else 'long'}",
                          "title": f"{'Longest' if short else 'Shortest'} {part.lower()} ({fmt_mm(ax.part.length_mm)} mm) and still too {'short' if short else 'long'}"})
         if not rows:
-            rows.append({"label": "Bar", "stock": False, "bar": None, "value": "reach and height clash",
-                         "title": "Each fits on its own, but no length and spacer combination gets both"})
+            # Each is reachable alone but not together: say how far off the closest setup is, the one
+            # drawn when the tile is ticked, with a decimal where whole numbers would hide the miss.
+            b = hb.best
+            def off(gap, tol, minus, plus):
+                v = abs(gap)
+                txt = f"{v:.1f}" if v > tol and round(v) <= tol else f"{v:.0f}"
+                return f"{txt} mm {minus if gap < 0 else plus}"
+            parts = [off(b.gap_hx, tol_x, "short", "long"), off(b.gap_hy, tol_y, "low", "high")]
+            rows.append({"label": "Bar", "stock": False, "bar": None, "value": ", ".join(parts),
+                         "title": (f"Reach and height can each be met alone, but not together. The closest setup "
+                                   f"({part.lower()} {fmt_mm(b.part.length_mm)} mm, spacers {fmt_mm(b.spacers_mm)} mm) "
+                                   f"is {abs(b.gap_hx):.1f} mm {'short' if b.gap_hx < 0 else 'long'} and "
+                                   f"{abs(b.gap_hy):.1f} mm {'low' if b.gap_hy < 0 else 'high'}.")})
     if sd is not None and not sd.ok:
         long_text = "; ".join(x[:1].upper() + x[1:] for x in sd.reasons)
         found = _saddle_rows(sd, settings.saddle_rail_range_mm)
