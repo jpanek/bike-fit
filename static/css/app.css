@@ -569,3 +569,15 @@ h2.group { font-size: 1rem; font-weight: 600; margin: 1.5rem 0 .6rem; }
 .plot .ride { --bike-grey: var(--c); opacity: .85; }
 .plot .ride .b-wheel { opacity: .5; }
 .plot .ride .b-bar { fill: var(--c); }
+
+/* ---- Compatibility picker: a box you can type in, with the matching entries below ---- */
+.combo { position: relative; min-width: min(100%, 20rem); }
+.combo-input { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; padding: .4rem .75rem; font: inherit; font-size: .875rem; background: #fff; color: var(--ink); }
+.combo-input:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.combo-list { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + .25rem); margin: 0; padding: .3rem; list-style: none; max-height: 20rem; overflow-y: auto;
+              background: #fff; border-radius: 12px; box-shadow: 0 12px 30px -10px rgba(10, 12, 16, .35), 0 0 0 1px var(--line); }
+.combo-list[hidden] { display: none; }
+.combo-option { padding: .35rem .6rem; border-radius: 8px; font-size: .875rem; cursor: pointer; }
+.combo-option[aria-selected="true"] { background: var(--ink); color: #fff; }
+.combo-group { padding: .5rem .6rem .15rem; font-size: .6875rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); }
+.combo-none { padding: .5rem .6rem; font-size: .875rem; color: var(--ink-3); }
