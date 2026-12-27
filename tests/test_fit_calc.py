@@ -5,7 +5,7 @@
 import math
 import unittest
 
-from bikefit.calc import (Fitted, Part, Seatpost, SizeData, bicycle_h, evaluate,
+from bikefit.calc import (resolve_part, Fitted, Part, Seatpost, SizeData, bicycle_h, evaluate,
                       spacer_options, check_saddle, stock_check, adjustments_for)
 from bikefit.settings import Settings
 
@@ -309,3 +309,22 @@ class ClashLine(unittest.TestCase):
         text = " ".join(x["value"] for x in row)
         self.assertNotIn("clash", text)
         self.assertIn("mm", text)
+
+
+class PublishedClampHeight(unittest.TestCase):
+    """A published clamp (stack) height replaces the default clamp height; the headset cover stays."""
+
+    def test_published_clamp_gives_height_without_the_default_flag(self):
+        p = resolve_part(Part("x", 100, -6, None, "stem", clamp_mm=44), Settings())
+        self.assertEqual(p.height_mm, 44 / 2 + Settings().default_headset_cover_mm)
+        self.assertFalse(p.height_default)
+
+    def test_forty_gives_the_same_as_the_default(self):
+        a = resolve_part(Part("x", 100, -6, None, "stem", clamp_mm=40), Settings())
+        b = resolve_part(Part("x", 100, -6, None, "stem"), Settings())
+        self.assertEqual(a.height_mm, b.height_mm)
+        self.assertTrue(b.height_default)
+
+    def test_own_height_always_wins(self):
+        p = resolve_part(Part("x", 100, -6, 25, "stem", clamp_mm=44), Settings())
+        self.assertEqual(p.height_mm, 25)

@@ -38,6 +38,7 @@ class Part:
     estimated: bool = False        # angle and height are estimates, not Canyon's
     angle_default: bool = False    # the angle was missing and the default rule filled it in
     height_default: bool = False   # the height was missing (separate stem only) and the default rule filled it in
+    clamp_mm: Optional[float] = None   # the maker's published clamp / stack height of the steerer clamp (not the part height)
 
 
 @dataclass(frozen=True)
@@ -111,13 +112,18 @@ def bicycle_h(stack, reach, head_tube_angle, length, angle, height, spacers):
 def resolve_part(p, settings):
     """The part with the default rules applied to what is missing: the angle (-6 degrees) and the
     height (half the clamp plus the headset cover), for a stem and a one-piece cockpit alike.
-    A number the part has of its own, published, estimated or measured, always wins."""
+    A number the part has of its own, published, estimated or measured, always wins. Where the maker
+    publishes the clamp (stack) height but not the part height, that published clamp height replaces
+    the default clamp height: height = published clamp / 2 + the headset cover."""
     changes = {}
     if p.angle_deg is None:
         changes.update(angle_deg=settings.default_stem_angle_deg, angle_default=True)
     if p.height_mm is None:
-        changes.update(height_mm=settings.default_stem_clamp_mm / 2 + settings.default_headset_cover_mm,
-                       height_default=True)
+        if p.clamp_mm is not None:
+            changes.update(height_mm=p.clamp_mm / 2 + settings.default_headset_cover_mm)
+        else:
+            changes.update(height_mm=settings.default_stem_clamp_mm / 2 + settings.default_headset_cover_mm,
+                           height_default=True)
     return dataclasses.replace(p, **changes) if changes else p
 
 

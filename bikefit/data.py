@@ -56,6 +56,14 @@ def _rows(cur, sql, params=None):
     return [dict(zip(cols, r)) for r in cur.fetchall()]
 
 
+def _published_clamp(specs):
+    """The maker's published clamp height (Specialized, 'clamp_height_mm') or stack height (Giant,
+    'stack_height_mm') of a stem or cockpit: the height of the steerer clamp section."""
+    specs = specs or {}
+    v = specs.get("clamp_height_mm", specs.get("stack_height_mm"))
+    return float(v) if isinstance(v, (int, float)) else None
+
+
 def _still_estimated(specs):
     """True while some estimated field of this part has not been replaced by a measurement."""
     ef = (specs or {}).get("estimated_fields")
@@ -123,7 +131,7 @@ def load_sizes(conn, category="road"):
                 continue
             parts[(kind, r["id"])] = (r["brand_id"], Part(
                 r["model"], r["length_mm"], r["angle_deg"], r["height_mm"],
-                kind, _still_estimated(r["specs"])))
+                kind, _still_estimated(r["specs"]), clamp_mm=_published_clamp(r["specs"])))
     post_by_id = {r["id"]: Seatpost(r["model"], r["offset_mm"], r["length_mm"],
                                     r["min_insertion_mm"], r["max_insertion_mm"], r["id"],
                                     shape=r["shape"])
@@ -173,7 +181,7 @@ def load_sizes(conn, category="road"):
         if any(p.angle_deg is None
                and rule_settings.stem_min_mm <= p.length_mm <= rule_settings.stem_max_mm for p in allowed):
             used.append("angle")
-        if any(p.height_mm is None
+        if any(p.height_mm is None and p.clamp_mm is None
                and rule_settings.stem_min_mm <= p.length_mm <= rule_settings.stem_max_mm for p in allowed):
             used.append("height")
         for q in [post] + candidates:
