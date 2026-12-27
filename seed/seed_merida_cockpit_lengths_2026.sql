@@ -45,16 +45,20 @@ ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS 
 DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
 WHERE frame_component_fitments.basis <> 'brand_spec';
 
--- compatibility: Merida Reacto 2026 <- MERIDA TEAM SL 1P: compatible
-INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs)
-SELECT f.id, p.id, 'compatible', 'Listed as ''TEAM SL 1P cockpit 2022'' in the spare parts of the Reacto One, Team, Pro and 5000 pages; sold separately.', 'https://www.merida-bikes.com/en-au/bike/5927/reacto-one', NOW(), FALSE, '{}'::jsonb
-FROM frames f
-JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Merida'
-JOIN cockpits p ON p.model = 'MERIDA TEAM SL 1P'
-JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Merida'
-WHERE f.model = 'Reacto' AND f.model_year = 2026
-ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
-DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url
-WHERE frame_component_fitments.basis <> 'brand_spec';
+-- MERIDA TEAM SL 1P on the Reacto: not known. The Reacto One spare parts show a "TEAM SL 1P cockpit 2022" tab whose size table is
+-- "see separate table" (not on the page); accessory 1501 (https://www.merida-bikes.com/en/accessory/1501/team-sl-1p-cockpit-road, 90-130 mm x
+-- 400/420/440 mm, 15 variants, page read in full) names no frame or year, and a second accessory, 1740, has other sizes. Nothing shows that 1501 is
+-- the 2022 cockpit of the spare parts list, so the earlier "fits" row is removed.
+DELETE FROM frame_component_fitments x USING frames f, cockpits c
+WHERE x.frame_id = f.id AND x.cockpit_id = c.id AND f.model = 'Reacto' AND f.model_year = 2026
+  AND c.model = 'MERIDA TEAM SL 1P' AND x.basis <> 'brand_spec';
+
+-- widths of the TEAM CW 1P cockpit 2027 (spare parts of the Reacto One page, read in full): 380, 400 and 420 mm, 90 to 140 mm long.
+INSERT INTO cockpit_widths (cockpit_id, width_mm, width_basis, source_url)
+SELECT c.id, w.width_mm, NULL, 'https://www.merida-bikes.com/en-gb/bike/5927/reacto-one'
+FROM cockpits c JOIN brands b ON b.id = c.brand_id AND b.name = 'Merida'
+CROSS JOIN (VALUES (380), (400), (420)) AS w(width_mm)
+WHERE c.model = 'MERIDA TEAM CW AERO'
+ON CONFLICT (cockpit_id, width_mm) DO NOTHING;
 
 COMMIT;

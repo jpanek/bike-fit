@@ -9,7 +9,7 @@
 --   ST0035 stem    https://www.canyon.com/en-de/gear/bike-parts/handlebars-and-stems/canyon-st0035-1-14-al-road-and-gravel-stem/9102034.html
 --       Length selector 50 to 120 mm (the page's detail line says 50 to 100 mm; the selector is what can be ordered), angle +/- 10 degrees,
 --       31.8 mm clamp, 1 1/4" steerer. The compatibility list does not show on the page.
--- Fitments: CP0049 is linked only to the 2026 frames whose model the page names (Aeroad CFR, Ultimate CFR, Endurace CF / CF SLX / CFR 2026). The
+-- Fitments: CP0049 is linked only to the 2026 frames whose model the page names (Aeroad CFR, Ultimate CFR, Endurace CF SLX / CFR 2026). The
 --       CP0018 list names models without years, so no new CP0018 link is made (Ultimate CFR 2023 stays as it was).
 -- Rerunnable. Load after the other Canyon seeds.
 
@@ -54,8 +54,36 @@ FROM frames f
 JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Canyon'
 JOIN cockpits p ON p.model = 'CP0049 PACE Pro T-Bar'
 JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
-WHERE f.model_year = 2026 AND f.model IN ('Aeroad CFR', 'Ultimate CFR', 'Endurace CF', 'Endurace CF SLX', 'Endurace CFR')
+WHERE f.model_year = 2026 AND f.model IN ('Aeroad CFR', 'Ultimate CFR', 'Endurace CF SLX', 'Endurace CFR')
 ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL DO NOTHING;
+
+-- Endurace CF (ships with the ST0035 stem): Canyon's Endurace page says "PACE Bar on Endurace CFR and CF SLX" and the CP0049 page names the fork
+-- FK0149-01 only as "(Endurace)". No source ties the CF to that fork, so CP0048 and CP0049 are "not known" there: no row.
+DELETE FROM frame_component_fitments x USING frames f, cockpits c
+WHERE x.frame_id = f.id AND x.cockpit_id = c.id AND f.model = 'Endurace CF' AND f.model_year = 2026
+  AND c.model IN ('CP0048 PACE T-Bar', 'CP0049 PACE Pro T-Bar') AND x.basis <> 'brand_spec';
+
+-- "Not interchangeable with CP0018" (CP0049 page, CP0018 page): where the frame's fork takes the PACE T-Bar, CP0018 does not fit;
+-- the other way round, the PACE T-Bars do not fit the Ultimate CFR 2023, which ships with CP0018.
+INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'incompatible', 'Canyon: CP0018 is "not interchangeable with CP0048" / "Exchange with CP0018 not possible"; this frame takes the PACE T-Bar.',
+       'https://www.canyon.com/en-de/gear/bike-parts/handlebars-and-stems/canyon-cp0018-t-bar/9102301.html', NOW(), FALSE, '{}'::jsonb, 'brand_page'
+FROM frames f JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Canyon'
+JOIN cockpits p ON p.model = 'CP0018 Aerocockpit' JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
+WHERE f.model_year = 2026 AND f.model IN ('Aeroad CFR', 'Ultimate CFR', 'Endurace CF SLX', 'Endurace CFR')
+ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis
+WHERE frame_component_fitments.basis <> 'brand_spec';
+
+INSERT INTO frame_component_fitments (frame_id, cockpit_id, status, notes, source_url, last_verified_at, verified, manufacturer_specs, basis)
+SELECT f.id, p.id, 'incompatible', 'Canyon: the PACE T-Bar is "not interchangeable with CP0018", which ships on this frame.',
+       'https://www.canyon.com/en-de/gear/bike-parts/handlebars-and-stems/canyon-pace-cp0049-pro-t-bar/9102380.html', NOW(), FALSE, '{}'::jsonb, 'brand_page'
+FROM frames f JOIN brands fb ON fb.id = f.brand_id AND fb.name = 'Canyon'
+JOIN cockpits p ON p.model IN ('CP0048 PACE T-Bar', 'CP0049 PACE Pro T-Bar') JOIN brands pb ON pb.id = p.brand_id AND pb.name = 'Canyon'
+WHERE f.model = 'Ultimate CFR' AND f.model_year = 2023
+ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL
+DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, source_url = EXCLUDED.source_url, basis = EXCLUDED.basis
+WHERE frame_component_fitments.basis <> 'brand_spec';
 
 -- Sold as separate products on the pages above.
 UPDATE cockpits SET sold_separately = TRUE WHERE model IN ('CP0018 Aerocockpit', 'CP0049 PACE Pro T-Bar');
