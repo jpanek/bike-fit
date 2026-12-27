@@ -61,7 +61,7 @@ h1, h2, h3 { margin: 0; }
 .tile { background: var(--tile-bg); border-radius: var(--radius-tile); box-shadow: var(--shadow-tile); }
 
 /* ---- dashboard board ---- */
-.board { --plot-cols: 6;   /* wide board, of 10 columns: the plot gets 6 (3/5), the two zoomed views the other 4 (2/5) */
+.board { --plot-cols: 4;   /* wide board, of 10 columns: the bike gets 4, saddle and handlebar 3 each, all in one row */
          container-type: inline-size; display: grid; gap: .625rem; grid-template-columns: repeat(10, 1fr); }
 .board > * { grid-column: 1 / -1; min-width: 0; }
 .board-title { order: 1; align-self: center; }
@@ -87,7 +87,7 @@ h1, h2, h3 { margin: 0; }
 .zoom { margin: 0; padding: .875rem .875rem .5rem; display: flex; flex-direction: column; }
 .zoom figcaption { display: flex; align-items: center; gap: .5rem; font-weight: 500; margin-bottom: .25rem; }
 .zoom figcaption .muted { font-weight: 400; font-size: .8125rem; }
-.zoom-body { position: relative; aspect-ratio: 5 / 4; }
+.zoom-body { position: relative; aspect-ratio: 1; max-height: 24rem; }
 .zoom-body .plot { position: absolute; inset: 0; width: 100%; height: 100%; }
 .dot { width: .625rem; height: .625rem; border-radius: 50%; flex: none; }
 .dot-brand { background: var(--brand); }
@@ -107,13 +107,14 @@ h1, h2, h3 { margin: 0; }
   .figure { padding: .5rem .875rem; gap: .1rem; }
   .figure .label { font-size: .75rem; }
   .figure .numeral { font-size: 1.875rem; }
-  .plot-card { grid-column: 1 / span var(--plot-cols); grid-row: 2 / 4; height: clamp(24rem, 34vh, 28rem); }
+  .plot-card { grid-column: 1 / span var(--plot-cols); grid-row: 2; }
+  .plot-card, .zoom { height: clamp(24rem, 36vh, 30rem); }
   .plot-body { aspect-ratio: auto; }
-  .zoom-s { grid-column: calc(var(--plot-cols) + 1) / -1; grid-row: 2; } .zoom-h { grid-column: calc(var(--plot-cols) + 1) / -1; grid-row: 3; }
-  .zoom { padding: .25rem; min-height: 0; position: relative; }
-  .zoom figcaption { position: absolute; top: .625rem; left: .875rem; z-index: 1; margin: 0; }
+  .zoom-s { grid-column: calc(var(--plot-cols) + 1) / span 3; grid-row: 2; } .zoom-h { grid-column: calc(var(--plot-cols) + 4) / span 3; grid-row: 2; }
+  .zoom { padding: .5rem .5rem .25rem; min-height: 0; }
+  .zoom figcaption { margin: 0 0 .125rem .375rem; }
   .zoom figcaption .muted { display: none; }
-  .zoom-body { aspect-ratio: auto; flex: 1; min-height: 7rem; }
+  .zoom-body { aspect-ratio: auto; max-height: none; flex: 1; min-height: 7rem; }
 }
 
 /* ---- bike tiles ---- */

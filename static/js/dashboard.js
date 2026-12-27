@@ -114,12 +114,21 @@
   // It is cut off at the bottom of the plot and fades out below the bottom bracket line.
   // `bikes` is [{bike: {lines, circles}, c: colour class or ""}]; the fade below the bottom bracket is
   // for the neutral bike only (the Geometry page draws whole bikes, wheels included).
-  function drawBike(svg, X, Y, ylo, w, bikes, fade) {
+  function drawBike(svg, X, Y, ylo, w, bikes, fade, sides) {
     const list = bikes || [{ bike: data.bike, c: "" }];
     if (!list.some(b => b.bike)) return;
     const defs = svgEl("defs", {}, svg);
     const clip = svgEl("clipPath", { id: "bike-clip" }, defs);
     svgEl("rect", { x: 0, y: 0, width: w, height: Y(ylo) }, clip);
+    let holder = svg;
+    if (sides) {      // cut the bike at the wheel axles: it fades out over the last bit before them
+      const [a, b] = sides, fadeW = Math.min(60, (b - a) / 4);
+      const grad = svgEl("linearGradient", { id: "bike-side-fade", gradientUnits: "userSpaceOnUse", x1: a, y1: 0, x2: b, y2: 0 }, defs);
+      for (const [o, c] of [[0, "#000"], [fadeW / (b - a), "#fff"], [1 - fadeW / (b - a), "#fff"], [1, "#000"]]) svgEl("stop", { offset: o, "stop-color": c }, grad);
+      const m = svgEl("mask", { id: "bike-side-mask", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: w, height: Y(ylo) }, defs);
+      svgEl("rect", { x: a, y: 0, width: b - a, height: Y(ylo), fill: "url(#bike-side-fade)" }, m);
+      holder = svgEl("g", { mask: "url(#bike-side-mask)" }, svg);
+    }
     let mask = null;
     if (fade !== false) {
       const grad = svgEl("linearGradient", { id: "bike-fade", gradientUnits: "userSpaceOnUse", x1: 0, y1: Y(60), x2: 0, y2: Y(ylo) }, defs);
@@ -133,7 +142,7 @@
       if (!bike) continue;
       const attrs = { class: "bike" + (colour ? " ride " + colour : ""), "clip-path": "url(#bike-clip)" };
       if (mask) { attrs.id = "bike-layer"; attrs.mask = mask; }
-      const g = svgEl("g", attrs, svg);
+      const g = svgEl("g", attrs, holder);
       for (const [x1, y1, x2, y2, c] of bike.lines) svgEl("line", { x1: X(x1), y1: Y(y1), x2: X(x2), y2: Y(y2), class: "b-" + c }, g);
       for (const [cx, cy, r, c] of bike.circles) {
         const k = X(1) - X(0);                                   // px per mm
@@ -179,7 +188,10 @@
     // The scale follows the matching bikes and whatever non-matching bike is ticked, so a far-off one
     // only moves it when it is asked for.
     for (const s of data.setups) if (s.match !== false || view.ids.has(s.id)) for (const m of ["adjusted", "stock"]) if (s[m]) { if (s[m].h) all.push(s[m].h); if (s[m].s) all.push(s[m].s); }
-    const xmin = Math.min(...all.map(p => p[0])) - 45, xmax = Math.max(...all.map(p => p[0])) + 45;
+    // The sides are the wheel axles (the wheels fade out there), unless a fitted or ticked point lies beyond.
+    const axles = ((data.bike && data.bike.circles) || []).filter(c => c[3] === "wheel").map(c => c[0]);
+    const xs = all.map(p => p[0]).concat(axles);
+    const xmin = Math.min(...xs) - 45, xmax = Math.max(...xs) + 45;
     const ymin = -35, ymax = Math.max(...all.map(p => p[1])) + 40;
     const left = 34, right = 10, top = 10, bottom = 26;
     const w0 = Math.floor(svg.clientWidth);
@@ -205,7 +217,7 @@
       svgEl("line", { x1: X(xlo), y1: Y(y), x2: X(xhi), y2: Y(y), class: "grid-major" }, grid);
       if (y % every === 0 && y > 0) { const t = text(grid, X(xlo) - 4, Y(y) + 4, y, "dim-text"); t.setAttribute("text-anchor", "start"); }
     }
-    drawBike(svg, X, Y, ylo, w);
+    drawBike(svg, X, Y, ylo, w, null, true, axles.length ? [X(Math.min(...xs) - 15), X(Math.max(...xs) + 15)] : null);
     svgEl("line", { x1: X(0), y1: Y(yhi), x2: X(0), y2: Y(ylo), class: "axis" }, svg);
     svgEl("line", { x1: X(xlo), y1: Y(0), x2: X(xhi), y2: Y(0), class: "axis" }, svg);
 
@@ -213,7 +225,8 @@
     for (const [px, py, nameX, nameY] of [[hx, hy, "Hx", "Hy"], [sx, sy, "Sx", "Sy"]]) {
       svgEl("line", { x1: X(0), y1: Y(py), x2: X(px), y2: Y(py), class: "guide" }, svg);
       svgEl("line", { x1: X(px), y1: Y(0), x2: X(px), y2: Y(py), class: "guide" }, svg);
-      text(svg, (X(0) + X(px)) / 2, Y(py) - 7, `${nameX} ${Math.abs(px)}`, "dim-text");
+      const lx = text(svg, X(0) + (px > 0 ? 5 : -5), Y(py) - 7, `${nameX} ${Math.abs(px)}`, "dim-text");   // by the axis, clear of the saddle and bars
+      lx.setAttribute("text-anchor", px > 0 ? "start" : "end");
       const t = text(svg, X(px) + (px > 0 ? -7 : 7), (Y(0) + Y(py)) / 2, `${nameY} ${py}`, "dim-text");
       t.setAttribute("text-anchor", px > 0 ? "end" : "start");
     }
@@ -223,7 +236,7 @@
     const layers = makeLayers(svg);
     const bounds = { w, h, x0: 4 }, placed = { circles: [], boxes: [] };
     for (const [px, py] of [[hx, hy], [sx, sy]]) {      // keep tags off the guide labels
-      placed.boxes.push([(X(0) + X(px)) / 2 - 26, Y(py) - 19, 52, 14]);
+      placed.boxes.push([px > 0 ? X(0) + 3 : X(0) - 57, Y(py) - 19, 54, 14]);
       placed.boxes.push([X(px) + (px > 0 ? -61 : 5), (Y(0) + Y(py)) / 2 - 8, 56, 14]);
     }
     const fitted = [["H", hx, hy], ["S", sx, sy]];
