@@ -14,7 +14,7 @@ from pathlib import Path
 from werkzeug.security import generate_password_hash
 
 ENV = Path(__file__).resolve().parents[1] / ".env"
-MIN_LENGTH = 12
+MIN_LENGTH = 8
 
 
 def set_line(lines, name, value):
