@@ -1,39 +1,27 @@
-// Components page: filter by type and brand. Several of each can be on at once; All and None
-// switch every one of a row on or off. Also opens the card a link points to, even when a filter
-// would hide it.
+// Components page: filter the rows by type and brand (the shared pill filter, several on at once).
 (() => {
-  const bar = document.getElementById("comp-filter");
-  if (!bar) return;
-  const values = axis => [...bar.querySelectorAll(`[data-axis="${axis}"] .pill[data-value]`)].map(b => b.dataset.value);
-  const sel = { kind: new Set(values("kind")), brand: new Set(values("brand")) };
-  const apply = () => {
-    for (const k of document.querySelectorAll(".comp-kind")) {
-      let any = false;
-      for (const bd of k.querySelectorAll(".comp-brand")) {
-        const show = sel.kind.has(k.dataset.kind) && sel.brand.has(bd.dataset.brand);
-        bd.hidden = !show; if (show) any = true;
+  function init() {
+    const bar = document.getElementById("comp-filter");
+    if (!bar || !document.querySelector(".comp-board") || bar.dataset.ready) return;
+    bar.dataset.ready = "1";
+    const apply = () => {
+      for (const panel of document.querySelectorAll(".comp-panel")) {
+        let any = false;
+        for (const row of panel.querySelectorAll(".crow[data-brand]")) {
+          const show = f.has("kind", panel.dataset.kind) && f.has("brand", row.dataset.brand);
+          row.hidden = !show; if (show) any = true;
+        }
+        panel.hidden = !any;
       }
-      k.hidden = !any;
-    }
-    for (const row of bar.querySelectorAll(".filter-row")) {
-      const set = sel[row.dataset.axis], all = values(row.dataset.axis);
-      for (const b of row.querySelectorAll(".pill[data-value]")) b.setAttribute("aria-pressed", String(set.has(b.dataset.value)));
-      for (const b of row.querySelectorAll(".pill-all")) b.disabled = b.dataset.all === "1" ? set.size === all.length : set.size === 0;
-    }
-  };
-  bar.addEventListener("click", e => {
-    const b = e.target.closest(".pill"); if (!b) return;
-    const axis = b.closest(".filter-row").dataset.axis;
-    if (b.dataset.all != null) sel[axis] = new Set(b.dataset.all === "1" ? values(axis) : []);
-    else if (sel[axis].has(b.dataset.value)) sel[axis].delete(b.dataset.value); else sel[axis].add(b.dataset.value);
+    };
+    const f = PillFilter(bar, apply);
     apply();
-  });
-  const goto = () => {
-    const t = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    if (!t || !t.classList.contains("comp")) return;
-    if (t.closest("[hidden]")) { sel.kind = new Set(values("kind")); sel.brand = new Set(values("brand")); apply(); }
-    t.open = true; t.scrollIntoView({ block: "center" });
-  };
-  window.addEventListener("hashchange", goto);
-  apply(); goto();
+    document.addEventListener("showpart", e => {          // a part opened from a link: make sure its row is visible
+      const row = document.getElementById(e.detail);
+      if (row && row.hidden) { f.setAll("kind", true); f.setAll("brand", true); }
+      document.getElementById(e.detail)?.scrollIntoView({ block: "center" });
+    });
+  }
+  document.addEventListener("DOMContentLoaded", init);
+  document.addEventListener("htmx:load", init);
 })();

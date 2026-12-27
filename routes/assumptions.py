@@ -32,10 +32,8 @@ def render_page(section="assumptions", errors=None, entered=None, status=200):
         else:
             items = A.load_items(conn)
     if section == "components":
-        brands = {}
-        for c in comps:
-            brands.setdefault(c.kind, {}).setdefault(c.brand, []).append(c)
-        return render_template("components.html", kinds=[(t, label, brands.get(k, {})) for t, k, label in C.KINDS], **common), status
+        panels = [(t, label, sorted((c for c in comps if c.kind == k), key=lambda c: (c.brand, c.model))) for t, k, label in C.KINDS]
+        return render_template("components.html", panels=panels, brands=sorted({c.brand for c in comps}), **common), status
     by_field = {i.field: i for i in items if i.group == "defaults"}
     sections = [(t, [by_field[f] for f in fs if f in by_field]) for t, fs in SECTIONS]
     by_field = {i.field: i for i in items if i.group == "limits"}
@@ -44,6 +42,10 @@ def render_page(section="assumptions", errors=None, entered=None, status=200):
 
 
 def back_to(item):
+    nxt = request.form.get("next", "")
+    if item.page == "components" and nxt.startswith("/") and not nxt.startswith("//"):
+        from routes.parts import with_args
+        return redirect(with_args(nxt, open=C.anchor(item.table, item.key.split("|")[1], item.owner)))
     if item.page == "components":
         return redirect(url_for("assumptions.components_page") + "#" + C.anchor(item.table, item.key.split("|")[1], item.owner))
     return redirect(url_for("assumptions.page") + "#" + A.anchor_id(item))
@@ -83,6 +85,11 @@ def save():
             item, _ = A.save(conn, key, request.form.get("value"), request.form.get("status"),
                              request.form.get("note"))
     except A.Invalid as e:
+        nxt = request.form.get("next", "")
+        if nxt.startswith("/") and not nxt.startswith("//"):          # from the pop-up: say it on the page
+            from routes.parts import with_args
+            flash(str(e))
+            return redirect(with_args(nxt, open=C.anchor(key.split("|")[0], key.split("|")[1], key.split("|")[2])))
         return render_page(_section_of(key), {key: str(e)}, {key: request.form}, 400)
     flash(f"Saved {item.info['label'].lower()} of {item.part}. It counts for every fit now.")
     return back_to(item)

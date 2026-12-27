@@ -17,6 +17,7 @@ def create_app():
     from routes.filters import register_filters, register_static_version
     from routes.assumptions import bp as assumptions
     from routes.bikes import bp as bikes
+    from routes.parts import bp as parts
     from routes.pages import pages
     from routes import security
 
@@ -28,6 +29,7 @@ def create_app():
     app.register_blueprint(pages)
     app.register_blueprint(assumptions)
     app.register_blueprint(bikes)
+    app.register_blueprint(parts)
     register_filters(app)
     register_static_version(app)
     register_errors(app)

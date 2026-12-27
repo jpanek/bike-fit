@@ -1,0 +1,62 @@
+{% from "_assume.html" import editor with context %}
+{% set states = {'default': 'Default', 'estimated': 'Estimate', 'measured': 'Measured', 'published': 'Published'} %}
+<div class="pop" role="document">
+  <div class="pop-head">
+    <div>
+      <h2 class="title" id="pop-title">{{ c.model }}</h2>
+      <p class="muted small">{{ c.brand }} · {{ c.kind|capitalize }}{% if c.length_text %} · {{ c.length_text }}{% endif %}{% if c.shape %} · {{ c.shape }}{% endif %}</p>
+    </div>
+    <button type="button" class="pop-x" data-close aria-label="Close">×</button>
+  </div>
+  <section class="pop-sec">
+    <h3>Numbers</h3>
+    <div class="pop-cards">
+      {% for v in c.values %}
+      <div class="pop-card">
+        <div class="pop-card-head"><span class="ed-label">{{ v.label }}</span><span class="chip st-{{ v.state }}">{{ states[v.state] }}</span></div>
+        {% if v.item %}{{ editor(v.item, label=v.label, show_label=False, placeholder=(v.default|mm ~ ' (default)') if v.state == 'default' else None) }}
+        {% else %}<span class="cfact num">{{ v.value|mm }} <span class="unit">{{ v.unit }}</span></span>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="pop-sec">
+    <h3>Fits on</h3>
+    <ul class="fits">
+      {% for f, a in given %}
+      <li class="fit st-a-{{ a.status }}{{ ' focus' if f.id == focus }}" title="{{ a.note }}">
+        <span class="fit-name">{{ f.label }}</span><span class="ans a-{{ a.status }}">{{ a.label }}</span>
+        {% if a.editable %}
+        <form method="post" action="{{ url_for('parts.answer') }}" hx-boost="false">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="next" value="{{ next_url }}">
+          <input type="hidden" name="part" value="{{ c.anchor }}"><input type="hidden" name="frame" value="{{ f.id }}"><input type="hidden" name="status" value="clear">
+          <button type="submit" class="fit-x" aria-label="Take back the answer for {{ f.label }}" title="Take back">×</button>
+        </form>
+        {% endif %}
+      </li>
+      {% else %}<li class="muted small">No frame has an answer yet.</li>{% endfor %}
+    </ul>
+    <form method="post" action="{{ url_for('parts.answer') }}" class="fit-add" hx-boost="false">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="next" value="{{ next_url }}"><input type="hidden" name="part" value="{{ c.anchor }}">
+      <select name="frame" aria-label="Frame" required>
+        <option value="">Frame…</option>
+        {% for f in open_frames %}<option value="{{ f.id }}"{{ ' selected' if f.id == focus }}>{{ f.label }}</option>{% endfor %}
+      </select>
+      <select name="status" aria-label="Answer"><option value="compatible">Fits</option><option value="incompatible">Doesn't fit</option></select>
+      <input type="text" name="note" maxlength="300" placeholder="Note (optional)" aria-label="Note">
+      <button class="btn btn-ink btn-sm" type="submit">Save</button>
+    </form>
+  </section>
+  {% set its = c.values|selectattr('item')|map(attribute='item')|list %}
+  {% set notes = [] %}
+  {% for it in its if it.group == 'part' and (it.basis or it.note) %}{% set _ = notes.append(it) %}{% endfor %}
+  {% if notes or source or c.bikes or given|selectattr('1.note')|list %}
+  <details class="pop-notes">
+    <summary>Source and notes</summary>
+    {% if source %}<p class="small"><span class="muted">Source</span> <a href="{{ source }}" target="_blank" rel="noopener">{{ source|replace('https://', '')|replace('http://', '') }}</a></p>{% endif %}
+    {% for it in notes %}<p class="small muted">{% if its|length > 1 %}{{ it.info.label }}: {% endif %}{{ it.basis }}{% if it.note %} {{ it.note }}{% endif %}{% if it.changed_at %} (changed {{ it.changed_at }}){% endif %}</p>{% endfor %}
+    {% for f, a in given if a.note %}<p class="small muted">{{ f.label }}: {{ a.note }}</p>{% endfor %}
+    {% if c.bikes %}<p class="small muted">Used by {{ c.bikes|join(', ') }}</p>{% endif %}
+  </details>
+  {% endif %}
+</div>

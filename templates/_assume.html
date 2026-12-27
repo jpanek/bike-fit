@@ -8,6 +8,7 @@
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="key" value="{{ it.key }}">
     {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+    {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
     <input type="hidden" name="status" value="{{ 'measured' if it.status == 'measured' else 'estimate' }}">
     <label class="ed-field">{% if show_label %}<span class="ed-label">{{ label or it.info.label }}</span>{% endif %}
       <span class="inline"><input type="text" inputmode="decimal" name="value" autocomplete="off" aria-label="{{ it.info.label }} of {{ it.part }}"

@@ -14,7 +14,10 @@
   <script src="{{ static_url('js/filter.js') }}" defer></script>
   <script src="{{ static_url('js/assumptions.js') }}" defer></script>
   <script src="{{ static_url('js/fitedit.js') }}" defer></script>
+  <script src="{{ static_url('js/pillfilter.js') }}" defer></script>
   <script src="{{ static_url('js/components.js') }}" defer></script>
+  <script src="{{ static_url('js/compat.js') }}" defer></script>
+  <script src="{{ static_url('js/popup.js') }}" defer></script>
 </head>
 <body hx-boost="true">
   <div class="shell">
@@ -27,9 +30,11 @@
         <a class="pill{{ ' active' if request.endpoint == 'bikes.page' }}" href="{{ url_for('bikes.page') }}">Bikes</a>
         <a class="pill{{ ' active' if request.endpoint in ('assumptions.page', 'assumptions.save', 'assumptions.undo') }}" href="{{ url_for('assumptions.page') }}">Assumptions</a>
         <a class="pill{{ ' active' if request.endpoint == 'assumptions.components_page' }}" href="{{ url_for('assumptions.components_page') }}">Components</a>
+        <a class="pill{{ ' active' if request.endpoint in ('parts.page',) }}" href="{{ url_for('parts.page') }}">Compatibility</a>
       </nav>
     </header>
     <main>{% block content %}{% endblock %}</main>
+    <dialog id="part-dialog" class="part-dialog" aria-labelledby="pop-title"></dialog>
   </div>
 </body>
 </html>

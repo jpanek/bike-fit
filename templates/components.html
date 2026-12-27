@@ -1,70 +1,44 @@
 {% extends "base.html" %}
-{% from "_assume.html" import editor with context %}
 {% block title %}Components - Gurufit{% endblock %}
 {% block content %}
+{% set heads = {'cockpits': ('Height mm', 'Angle °'), 'stems': ('Height mm', 'Angle °'), 'seatposts': ('Offset mm', 'Min insertion mm')} %}
+{% set states = {'default': 'Default', 'estimated': 'Estimate', 'measured': 'Measured', 'published': 'Published'} %}
 <section class="panel">
-  <div class="panel-head">
-    <div>
-      <h1 class="display">Components</h1>
-      <p class="lead muted">Every cockpit, stem and seatpost the bikes use, once, with its numbers. A published number is a fact. Where it isn't known the default is used, and you can enter a value here: it then counts for every bike that uses the component.</p>
-    </div>
-  </div>
+  <div class="panel-head"><h1 class="display">Components</h1></div>
   {% for m in get_flashed_messages() %}<p class="flash" role="status">{{ m }}</p>{% endfor %}
-  <div class="comp-filter" id="comp-filter" data-kinds="{{ kinds|map(attribute=0)|join(',') }}">
+  <div class="comp-filter" id="comp-filter">
     <div class="filter-row" data-axis="kind" aria-label="Type">
       <button type="button" class="pill pill-all" data-all="1">All</button><button type="button" class="pill pill-all" data-all="0">None</button>
-      {% for table, label, brands in kinds %}{% if brands %}<button type="button" class="pill" data-value="{{ table }}" aria-pressed="true">{{ label }}</button>{% endif %}{% endfor %}
+      {% for table, label, comps in panels %}{% if comps %}<button type="button" class="pill" data-value="{{ table }}" aria-pressed="true">{{ label }}</button>{% endif %}{% endfor %}
     </div>
     <div class="filter-row" data-axis="brand" aria-label="Brand">
       <button type="button" class="pill pill-all" data-all="1">All</button><button type="button" class="pill pill-all" data-all="0">None</button>
-      {% set seen = [] %}{% for table, label, brands in kinds %}{% for brand in brands %}{% if brand not in seen %}{% set _ = seen.append(brand) %}<button type="button" class="pill" data-value="{{ brand }}" aria-pressed="true">{{ brand }}</button>{% endif %}{% endfor %}{% endfor %}
+      {% for brand in brands %}<button type="button" class="pill" data-value="{{ brand }}" aria-pressed="true">{{ brand }}</button>{% endfor %}
     </div>
+    <p class="legend small muted"><span class="dot st-estimated"></span>estimate <span class="dot st-measured"></span>measured <span class="dot st-default"></span>default <b>bold</b> = published</p>
   </div>
-  {% for table, label, brands in kinds %}
-  <section class="comp-kind" data-kind="{{ table }}">
-  <h2 class="group kind">{{ label }}</h2>
-  {% for brand, comps in brands.items() %}
-  <div class="comp-brand" data-brand="{{ brand }}">
-  <h3 class="brandline">{{ brand }}</h3>
-  <div class="comp-grid">
-    {% for c in comps %}
-    <details class="tile comp" id="{{ c.anchor }}">
-      <summary>
-        <span class="comp-name">{{ c.model }}</span>
-        <span class="comp-sub muted small">{{ c.kind }}{% if c.length_text %} · {{ c.length_text }}{% endif %}{% if c.shape %} · {{ c.shape }}{% endif %}</span>
-        <span class="comp-nums">
-          {% for v in c.values %}
-          {% set shown = v.value if v.value is not none else v.default %}
-          <span class="comp-num"><span class="ed-label">{{ v.label }}</span> <b class="num">{% if shown is none %}–{% else %}{{ shown|mm }}{% endif %}</b> <span class="unit">{{ v.unit }}</span>
-            <span class="chip st-{{ v.state }}">{{ {'default': 'Default', 'estimated': 'Estimate', 'measured': 'Measured', 'published': 'Published'}[v.state] }}</span></span>
+  <div class="comp-board">
+    {% for col in (panels[:2], panels[2:]) %}
+    <div class="comp-col">
+      {% for table, label, comps in col %}{% if comps %}
+      <section class="tile comp-panel" data-kind="{{ table }}">
+        <h2 class="comp-panel-title">{{ label }} <span class="muted small count">{{ comps|length }}</span></h2>
+        <div class="crow chead"><span>Brand</span><span>Part</span><span class="r">Length mm</span><span class="r">{{ heads[table][0] }}</span><span class="r">{{ heads[table][1] }}</span><span class="r">Bikes</span></div>
+        {% for c in comps %}
+        <div class="crow" id="{{ c.anchor }}" data-brand="{{ c.brand }}" data-part="{{ c.anchor }}">
+          <span class="muted">{{ c.brand }}</span>
+          <button type="button" class="cname" data-part="{{ c.anchor }}" title="{{ c.model }}">{{ c.model }}</button>
+          <span class="r muted num">{{ c.length_text|replace(' mm', '')|replace(' to ', '–') }}</span>
+          {% for v in c.values %}{% set shown = v.value if v.value is not none else v.default %}
+          <span class="r"><span class="cnum st-{{ v.state }}" title="{{ states[v.state] }}">{% if shown is none %}–{% else %}{{ shown|mm }}{% endif %}</span></span>
           {% endfor %}
-        </span>
-      </summary>
-      <div class="comp-body">
-      {% for v in c.values %}
-      <div class="cval">
-        {% if v.item %}
-        {{ editor(v.item, label=v.label, back='components', placeholder=(v.default|mm ~ ' (default)') if v.state == 'default' else None) }}
-        {% else %}
-        <span class="ed-label">{{ v.label }}</span>
-        <span class="cfact num">{{ v.value|mm }} <span class="unit">{{ v.unit }}</span></span>
-        <span class="chip st-published">Published</span>
-        {% endif %}
-      </div>
-      {% endfor %}
-      {% set its = c.values|selectattr('item')|map(attribute='item')|list %}
-      {# Only what is recorded in the database about the value: its source and a note. #}
-      {% for it in its if it.group == 'part' and (it.basis or it.note) %}
-      <p class="muted small comp-basis">{% if its|length > 1 %}{{ it.info.label }}: {% endif %}{{ it.basis }}{% if it.note %} {{ it.note }}{% endif %}{% if it.changed_at %} (changed {{ it.changed_at }}){% endif %}</p>
-      {% endfor %}
-      {% if c.bikes %}<p class="muted small comp-bikes">Used by {{ c.bikes|join(', ') }}</p>{% endif %}
-      </div>
-    </details>
+          <span class="r muted num">{{ c.bikes|length }}</span>
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}{% endfor %}
+    </div>
     {% endfor %}
   </div>
-  </div>
-  {% endfor %}
-  </section>
-  {% endfor %}
 </section>
 {% endblock %}

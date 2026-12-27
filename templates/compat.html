@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Compatibility - Gurufit{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head"><h1 class="display">Compatibility</h1></div>
+  {% for m in get_flashed_messages() %}<p class="flash" role="status">{{ m }}</p>{% endfor %}
+  {% if pick is none %}<p class="muted">No frames or parts in the database yet.</p>{% else %}
+  <div class="comp-filter" id="comp-filter">
+    <form class="cpick" method="get" action="{{ url_for('parts.page') }}" hx-boost="false">
+      <span class="pills seg" role="group" aria-label="Start from">
+        <a class="pill{{ ' active' if by == 'frame' }}" href="{{ url_for('parts.page', by='frame') }}"{{ ' aria-current=page' if by == 'frame' }}>By frame</a>
+        <a class="pill{{ ' active' if by == 'part' }}" href="{{ url_for('parts.page', by='part') }}"{{ ' aria-current=page' if by == 'part' }}>By part</a>
+      </span>
+      <input type="hidden" name="by" value="{{ by }}">
+      {% if by == 'frame' %}
+      <select name="frame" aria-label="Frame" data-autosubmit>
+        {% for f in frames %}<option value="{{ f.id }}"{{ ' selected' if f.id == pick.id }}>{{ f.label }}</option>{% endfor %}
+      </select>
+      {% else %}
+      <select name="part" aria-label="Part" data-autosubmit>
+        {% for t in kinds %}<optgroup label="{{ t[1] }}">
+          {% for p in parts if p.table == t[0] %}<option value="{{ p.anchor }}"{{ ' selected' if p.anchor == pick.anchor }}>{{ p.model if p.model.startswith(p.brand) else p.brand ~ ' ' ~ p.model }}</option>{% endfor %}
+        </optgroup>{% endfor %}
+      </select>
+      {% endif %}
+      <noscript><button class="btn btn-ink btn-sm" type="submit">Show</button></noscript>
+    </form>
+    {% if by == 'frame' %}
+    <div class="filter-row" data-axis="kind" aria-label="Type">
+      <button type="button" class="pill pill-all" data-all="1">All</button><button type="button" class="pill pill-all" data-all="0">None</button>
+      {% for t in kinds %}<button type="button" class="pill" data-value="{{ t[0] }}" aria-pressed="true">{{ t[1] }}</button>{% endfor %}
+    </div>
+    {% endif %}
+    <div class="filter-row" data-axis="brand" aria-label="Brand">
+      <button type="button" class="pill pill-all" data-all="1">All</button><button type="button" class="pill pill-all" data-all="0">None</button>
+      {% for b in brands %}<button type="button" class="pill" data-value="{{ b }}" aria-pressed="true">{{ b }}</button>{% endfor %}
+    </div>
+    <div class="filter-row" data-axis="status" aria-label="Answer">
+      <button type="button" class="pill pill-all" data-all="1">All</button><button type="button" class="pill pill-all" data-all="0">None</button>
+      {% for s in order %}<button type="button" class="pill" data-value="{{ s }}" aria-pressed="{{ 'false' if s == 'unknown' else 'true' }}">{{ labels[s] }}</button>{% endfor %}
+    </div>
+  </div>
+  <section class="tile ctable" id="compat-table">
+    <div class="crow cc chead{{ ' by-part' if by == 'part' }}">
+      {% if by == 'frame' %}<span>Part</span><span>Type</span><span>Brand</span>{% else %}<span>Frame</span><span>Brand</span>{% endif %}<span>Answer</span><span>Note</span>
+    </div>
+    {% for r in rows %}
+    {% set p, f = r.part, r.frame %}
+    <div class="crow cc{{ ' by-part' if by == 'part' }}" data-status="{{ r.status }}" data-brand="{{ p.brand if by == 'frame' else f.brand }}"{% if by == 'frame' %} data-kind="{{ p.table }}"{% endif %} data-part="{{ p.anchor }}" data-focus="{{ f.id }}"{{ " hidden" if r.status == "unknown" }}>
+      {% if by == 'frame' %}
+      <button type="button" class="cname" data-part="{{ p.anchor }}" data-focus="{{ f.id }}" title="{{ p.model }}">{{ p.model }}</button><span class="muted">{{ p.kind|capitalize }}</span><span class="muted">{{ p.brand }}</span>
+      {% else %}
+      <button type="button" class="cname" data-part="{{ p.anchor }}" data-focus="{{ f.id }}" title="{{ f.label }}">{{ f.name }}</button><span class="muted">{{ f.brand }}</span>
+      {% endif %}
+      <span><span class="ans a-{{ r.status }}">{{ r.label }}</span></span>
+      <span class="cnote muted small" title="{{ r.note }}">{{ r.note }}</span>
+    </div>
+    {% endfor %}
+    <p class="muted small cempty" id="compat-empty" hidden>Nothing to show with these filters.</p>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}
