@@ -1,9 +1,16 @@
 ---
 name: load-brand
-description: The one guide for adding or changing bike data in the BikeFit database: load, add or update a bike, frame, brand, stem, cockpit, handlebar or seatpost, its builds and what fits it. Use whenever any of these is to be added, loaded, corrected or reviewed.
+description: The one guide for adding or changing bike data in the BikeFit database: load, add or update a bike, frame, brand, stem, cockpit, handlebar or seatpost, its builds and what fits it. Use whenever any of these is to be added, loaded, corrected, reviewed or checked ("check the Trek Domane").
 ---
 
 # Loading a bike (one bike, or a whole brand)
+
+## Check mode ("check <bike or brand>", already in the database)
+Compare first, change nothing.
+1. Do step 1 fresh: list and read the brand's pages again (every build, part page, width/colour page, FAQ), as if nothing were loaded.
+2. Compare steps 2 to 6 with what is stored: frame numbers, builds per size, every length/width/offset, sold_separately and part_code, every fit and doesn't-fit (basis, source), missing values left empty. Run `scripts/check_parts.py`. Step 0's "not already loaded" applies to loading only.
+3. Result = one table, no fixes yet: **what** (bike, part, size) | **stored** | **what the source says + the exact line + URL** | **verdict**: right / wrong / missing / not known. Plus pages read vs unreadable.
+4. Fixes only after Juraj's yes; then steps 7 to 9 apply (backup, seed, checks, self-review, report).
 
 Value of the app = every stem, cockpit, seatpost and bar a brand offers, and which frames each fits, each answer with a source.
 Published numbers go in as facts. Unpublished numbers stay empty (step 6). Nothing is guessed. Work the steps in order; each ends with "done when".
