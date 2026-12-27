@@ -278,3 +278,15 @@ class NotCalculated(unittest.TestCase):
         r = evaluate(aeroad(not_calculated="front suspension; front end height unknown"), fitted, Settings())
         self.assertFalse(r.match)
         self.assertEqual(r.cannot_calculate, "front suspension; front end height unknown")
+
+
+class SeatpostLengthDefault(unittest.TestCase):
+    def test_a_missing_length_gets_the_default_and_a_published_one_stays(self):
+        from bikefit.calc import resolve_post
+        s = Settings()
+        none = resolve_post(Seatpost("X", 0, None, 80, 180), s)
+        self.assertEqual((none.length_mm, none.length_default), (350.0, True))
+        kept = resolve_post(Seatpost("X", 0, 316, 80, 180), s)
+        self.assertEqual((kept.length_mm, kept.length_default), (316, False))
+        mast = resolve_post(Seatpost("M", 0, None, None, None, kind="mast"), s)
+        self.assertIsNone(mast.length_mm)

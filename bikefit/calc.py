@@ -56,6 +56,7 @@ class Seatpost:
     shape: str = ""                # "round" (normal round post) or "aero" (the brand's own); from the data
     setback_default: bool = False
     insertion_default: bool = False
+    length_default: bool = False
 
 
 @dataclass
@@ -120,7 +121,7 @@ def resolve_part(p, settings):
 
 
 def resolve_post(post, settings):
-    """The seatpost with the default rules applied to what is missing: the offset (15 mm) and the
+    """The seatpost with the default rules applied to what is missing: the offset (15 mm), the length (350 mm) and the
     minimum insertion (80 mm, the most 100 mm more), for any seatpost, round or aero. A seat
     mast has neither: it is set by its rail heights."""
     if post is None:
@@ -128,6 +129,8 @@ def resolve_post(post, settings):
     changes = {}
     if post.offset_mm is None and post.kind == "seatpost":
         changes.update(offset_mm=settings.default_seatpost_offset_mm, setback_default=True)
+    if post.kind == "seatpost" and post.length_mm is None:
+        changes.update(length_mm=settings.default_seatpost_length_mm, length_default=True)
     if post.kind == "seatpost" and post.min_insertion_mm is None:
         mn = settings.default_seatpost_min_insertion_mm
         changes.update(min_insertion_mm=mn, insertion_default=True,

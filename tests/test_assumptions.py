@@ -188,7 +188,8 @@ class DefaultRules(unittest.TestCase):
         self.assertEqual([(i.field, i.current) for i in d], [
             ("default_spacer_mm", 30.0), ("default_stem_angle_deg", -6.0),
             ("default_stem_clamp_mm", 40.0), ("default_headset_cover_mm", 10.0),
-            ("default_seatpost_offset_mm", 15.0), ("default_seatpost_min_insertion_mm", 80.0)])
+            ("default_seatpost_offset_mm", 15.0), ("default_seatpost_min_insertion_mm", 80.0),
+            ("default_seatpost_length_mm", 350.0)])
         self.assertTrue(any("Webtest Speed" in a for a in d[0].affects))        # spacer information missing
         self.assertTrue(d[2].affects)     # a list, either the bikes using it or "no bike uses it"
         self.assertEqual(list(its.values())[0].group, "defaults")

@@ -13,12 +13,7 @@ bp = Blueprint("assumptions", __name__)
 
 
 ORDER = ["default_spacer_mm", "default_stem_clamp_mm", "default_stem_angle_deg", "default_headset_cover_mm",
-         "default_seatpost_offset_mm", "default_seatpost_min_insertion_mm"]
-SECTIONS = (("Handlebar", ORDER[:4]), ("Seatpost", ORDER[4:]))
-
-
-ORDER = ["default_spacer_mm", "default_stem_clamp_mm", "default_stem_angle_deg", "default_headset_cover_mm",
-         "default_seatpost_offset_mm", "default_seatpost_min_insertion_mm"]
+         "default_seatpost_offset_mm", "default_seatpost_min_insertion_mm", "default_seatpost_length_mm"]
 SECTIONS = (("Handlebar", ORDER[:4]), ("Seatpost", ORDER[4:]))
 LIMIT_SECTIONS = (("Either direction", ["limit_tol_hy_mm", "limit_tol_hx_mm", "limit_tol_sx_mm", "limit_tol_sy_mm"]),
                   ("Ranges", ["limit_stem_min_mm", "limit_stem_max_mm", "limit_spacer_step_mm"]))

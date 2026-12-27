@@ -76,6 +76,11 @@ FIELDS.update({
         plain="For any seatpost with no published minimum insertion, round or aero; the most is taken as 100 mm more. Not used for a seat mast.",
         off="Carbon posts are usually marked 60 to 110 mm.",
         measure="Read the minimum insertion line printed on the post, and measure from the bottom end to it."),
+    "default_seatpost_length_mm": dict(
+        label="Seatpost length", unit="mm", lo=200, hi=500, step=5,
+        plain="For any seatpost whose length isn't published, so the saddle height can still be checked. Not used for a seat mast, and a published length is never replaced.",
+        off="Road seatposts are mostly 300 to 400 mm long; each mm of length changes how far the post can reach by 1 mm.",
+        measure="Measure the post from the bottom end to the top of the clamp."),
 })
 LIMITS = {   # key in rule_defaults -> (label, unit, lo, hi, step, plain, off)
     "tol_hy_mm": ("Handlebar height (Hy)", 0, 50, 1,
@@ -152,7 +157,8 @@ class Item:
 
 DEFAULT_KEYS = {"spacer_mm": "spacers", "stem_angle_deg": "angle", "stem_clamp_mm": "height", "headset_cover_mm": "height",
                 "seatpost_offset_mm": "setback",
-                "seatpost_min_insertion_mm": "insertion"}
+                "seatpost_min_insertion_mm": "insertion",
+                "seatpost_length_mm": "length"}
 
 
 def anchor_id(item):
@@ -237,14 +243,14 @@ def load_items(conn):
                         "Not published. The default value is used until one is entered here.",
                         FIELDS[fld]["plain"], None, affects, needs_measuring=value is None))
         # The default rules for missing data, and which bikes use them today.
-        used = {"spacers": set(), "angle": set(), "height": set(), "setback": set(), "insertion": set()}
+        used = {"spacers": set(), "angle": set(), "height": set(), "setback": set(), "insertion": set(), "length": set()}
         for sz in load_sizes(conn):
             for tag in sz.defaults_used:
                 used[tag].add(sz.frame)
         cur.execute("SELECT key, value, original, status, note, changed_at, basis FROM rule_defaults ORDER BY key")
         by_key = {r[0]: r for r in cur.fetchall()}
         for key in ("spacer_mm", "stem_angle_deg", "stem_clamp_mm", "headset_cover_mm",
-                    "seatpost_offset_mm", "seatpost_min_insertion_mm"):
+                    "seatpost_offset_mm", "seatpost_min_insertion_mm", "seatpost_length_mm"):
             if key not in by_key:
                 continue
             _, value, original, status, note, changed_at, basis = by_key[key]

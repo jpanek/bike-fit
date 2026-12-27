@@ -46,6 +46,8 @@ class Settings:
     # round or aero.
     default_seatpost_offset_mm: float = 15.0
     default_seatpost_min_insertion_mm: float = 80.0
+    # Seatpost length missing: assumed for a seatpost (not a seat mast), so the saddle height can be checked.
+    default_seatpost_length_mm: float = 350.0
 
     # How far the saddle can be moved forward or back on its rails.
     saddle_rail_range_mm: float = 15.0

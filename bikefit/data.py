@@ -17,6 +17,7 @@ def load_defaults(conn):
            "stem_clamp_mm": DEFAULTS.default_stem_clamp_mm, "headset_cover_mm": DEFAULTS.default_headset_cover_mm,
            "seatpost_offset_mm": DEFAULTS.default_seatpost_offset_mm,
            "seatpost_min_insertion_mm": DEFAULTS.default_seatpost_min_insertion_mm,
+           "seatpost_length_mm": DEFAULTS.default_seatpost_length_mm,
            # the limits of the fit calculation (the "Fit limits" on the Assumptions page)
            "tol_hy_mm": DEFAULTS.tol_hy, "tol_hx_mm": DEFAULTS.tol_hx,
            "tol_sx_mm": DEFAULTS.saddle_rail_range_mm, "tol_sy_mm": DEFAULTS.saddle_height_tol_mm,
@@ -37,6 +38,7 @@ def settings_from_rules(rules):
         default_stem_clamp_mm=rules["stem_clamp_mm"], default_headset_cover_mm=rules["headset_cover_mm"],
         default_seatpost_offset_mm=rules["seatpost_offset_mm"],
         default_seatpost_min_insertion_mm=rules["seatpost_min_insertion_mm"],
+        default_seatpost_length_mm=rules["seatpost_length_mm"],
         tolerance_hy_mm=rules["tol_hy_mm"], tolerance_hx_mm=rules["tol_hx_mm"],
         saddle_rail_range_mm=rules["tol_sx_mm"], saddle_height_tol_mm=rules["tol_sy_mm"],
         stem_min_mm=rules["stem_min_mm"], stem_max_mm=rules["stem_max_mm"], spacer_step_mm=rules["spacer_step_mm"])
@@ -225,6 +227,8 @@ def load_sizes(conn, category="road"):
                 used.append("setback")
             if rq is not None and rq.insertion_default:
                 used.append("insertion")
+            if rq is not None and rq.length_default:
+                used.append("length")
         used = list(dict.fromkeys(used))
         post = resolve_post(post, rule_settings)
         candidates = [resolve_post(q, rule_settings) for q in candidates]
