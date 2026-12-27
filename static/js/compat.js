@@ -3,7 +3,7 @@
 // answer) show and hide the rows of the table.
 (() => {
   // Typing finds entries by brand or model in any order, ignoring case and accents.
-  const norm = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const norm = window.bikeNorm || (t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase());   // the same one as the bike filter
 
   function combo(select) {
     const entries = [];                                        // {value, label, group, key}
