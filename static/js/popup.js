@@ -11,6 +11,7 @@
     let html;
     try { const r = await fetch(url, { headers: { "HX-Request": "false" } }); if (!r.ok) return; html = await r.text(); } catch (e) { return; }
     d.innerHTML = html;
+    d.classList.remove("confirm");
     if (!d.open) d.showModal();
     document.dispatchEvent(new CustomEvent("showpart", { detail: anchor }));
     d.querySelector(".fit.focus, .fit-add select")?.scrollIntoView?.({ block: "nearest" });
@@ -23,6 +24,30 @@
     const t = e.target.closest("[data-part]");
     if (t && !t.closest("dialog")) open(t.dataset.part, t.dataset.focus || "");
   });
+
+  // A form with data-confirm="question" asks first, in the same dialog; "data-confirm-ok" names the button.
+  let pending = null;
+  document.addEventListener("submit", e => {
+    const f = e.target, d = dialog();
+    if (!d || !f.dataset.confirm || f === pending) return;
+    e.preventDefault();
+    pending = f;
+    d.innerHTML = '<div class="pop"><h2 class="title" id="pop-title"></h2><div class="pop-actions">'
+      + '<button type="button" class="btn btn-quiet btn-sm" data-close>Cancel</button>'
+      + '<button type="button" class="btn btn-ink btn-sm" data-confirm-go></button></div></div>';
+    d.querySelector("#pop-title").textContent = f.dataset.confirm;
+    d.querySelector("[data-confirm-go]").textContent = f.dataset.confirmOk || "Yes";
+    d.classList.add("confirm");
+    d.showModal();
+    d.querySelector("[data-close]").focus();
+  });
+  document.addEventListener("click", e => {
+    if (!e.target.closest("[data-confirm-go]")) return;
+    const f = pending; pending = null;
+    dialog()?.close();
+    if (f) f.submit();
+  });
+  document.addEventListener("close", e => { if (e.target.id === "part-dialog") pending = null; }, true);
 
   function init() {
     const u = new URL(location.href);

@@ -28,7 +28,7 @@
     <button class="btn btn-ink btn-sm" type="submit" form="savenumbers">Save these numbers</button>
     <a class="btn btn-quiet btn-sm" href="{{ url_for('pages.show_fit', fit_id=fit.id) }}">Reset to saved</a>
     {% endif %}
-    <form method="post" action="{{ url_for('pages.archive_fit', fit_id=fit.id) }}" hx-boost="false" class="m-0">
+    <form method="post" action="{{ url_for('pages.archive_fit', fit_id=fit.id) }}" hx-boost="false" class="m-0" data-confirm="Archive this fit?" data-confirm-ok="Archive">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <button class="btn btn-quiet btn-sm" type="submit">Archive</button>
     </form>
