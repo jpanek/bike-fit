@@ -1,5 +1,5 @@
 # File: bikefit/compat.py
-# Purpose: Which cockpit, stem and seatpost goes on which frame, for the Compatibility page and
+# Purpose: Which cockpit, stem, handlebar and seatpost goes on which frame, for the Compatibility page and
 #          the pop-up of a part. An answer comes from the factory builds (stock) or from the
 #          compatibility table (compatible, incompatible), or is missing, which means "not known",
 #          never "does not fit". The answers come from bikefit.allowed, the same rules the matching
@@ -15,10 +15,10 @@ from bikefit.allowed import load_rules
 # one frame, the strongest one counts.
 RANK = {"stock": 0, "compatible": 1, "incompatible": 2, "unknown": 3}
 LABEL = {"stock": "Stock", "compatible": "Fits", "incompatible": "Doesn't fit", "unknown": "Not known"}
-KIND_LABEL = {t: label for t, _, label in C.KINDS}
-KIND_SINGULAR = {t: k for t, k, _ in C.KINDS}
+KIND_LABEL = {t: label for t, _, label in C.ALL_KINDS}
+KIND_SINGULAR = {t: k for t, k, _ in C.ALL_KINDS}
 FK = C.FK
-TABLES = [t for t, _, _ in C.KINDS]
+TABLES = [t for t, _, _ in C.ALL_KINDS]
 
 
 @dataclass
@@ -107,8 +107,9 @@ def load_parts(conn):
     out = []
     with conn.cursor() as cur:
         for table in TABLES:
-            cur.execute(f"""SELECT t.id, b.name, t.model, t.length_mm FROM {table} t
-                            JOIN brands b ON b.id = t.brand_id ORDER BY b.name, t.model, t.length_mm, t.id""")
+            size = C.SIZE_COLUMN[table]
+            cur.execute(f"""SELECT t.id, b.name, t.model, t.{size} FROM {table} t
+                            JOIN brands b ON b.id = t.brand_id ORDER BY b.name, t.model, t.{size}, t.id""")
             groups = {}
             for id_, brand, model, length in cur.fetchall():
                 groups.setdefault((brand, model), []).append((id_, length))
@@ -124,7 +125,7 @@ def load_answers(conn):
     by_id, every, ids_of = {}, {}, {}      # record id -> (anchor, length), anchor -> all lengths, anchor -> record ids
     with conn.cursor() as cur:
         for table in TABLES:
-            cur.execute(f"SELECT t.id, b.name, t.model, t.length_mm FROM {table} t JOIN brands b ON b.id = t.brand_id")
+            cur.execute(f"SELECT t.id, b.name, t.model, t.{C.SIZE_COLUMN[table]} FROM {table} t JOIN brands b ON b.id = t.brand_id")
             for id_, brand, model, length in cur.fetchall():
                 anchor = C.anchor(table, brand, model)
                 by_id[(table, id_)] = (anchor, None if length is None else float(length))

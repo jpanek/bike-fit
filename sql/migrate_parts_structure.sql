@@ -26,10 +26,17 @@ CREATE TABLE IF NOT EXISTS cockpit_widths (
     width_mm DOUBLE PRECISION NOT NULL CHECK (width_mm > 0),
     width_basis VARCHAR(20),
     source_url TEXT,
-    UNIQUE (cockpit_id, width_mm),
+    UNIQUE NULLS NOT DISTINCT (cockpit_id, width_mm, width_basis),
     CHECK (width_basis IS NULL OR width_basis IN ('drops', 'hoods'))
 );
 CREATE INDEX IF NOT EXISTS idx_cockpit_widths_cockpit_id ON cockpit_widths(cockpit_id);
+-- A width can be both a hoods and a drops width of the same cockpit (Cervélo HB18 36/40, 38/42, 40/44): unique per (width, basis).
+ALTER TABLE cockpit_widths DROP CONSTRAINT IF EXISTS cockpit_widths_cockpit_id_width_mm_key;
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'cockpit_widths_cockpit_id_width_mm_width_basis_key') THEN
+        ALTER TABLE cockpit_widths ADD CONSTRAINT cockpit_widths_cockpit_id_width_mm_width_basis_key UNIQUE NULLS NOT DISTINCT (cockpit_id, width_mm, width_basis);
+    END IF;
+END $$;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_factory_reference_per_size ON factory_configurations(frame_size_id) WHERE is_reference;
 
 -- 2. The compatibility table -----------------------------------------------------------------------------------------

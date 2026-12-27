@@ -135,5 +135,32 @@ class FromTheDatabase(unittest.TestCase):
                         cur.execute("ROLLBACK TO SAVEPOINT s")
 
 
+@unittest.skipUnless(HAVE_DB, "set DB_NAME to a test database (ending in _test)")
+class HandlebarsOnTheCompatibilityPage(unittest.TestCase):
+    """Separate handlebars are answered like the other parts: stock where a build ships one, a pop-up, a row in the page."""
+
+    def setUp(self):
+        from routes import create_app
+        self.client = create_app().test_client()
+
+    def test_the_page_and_the_popup_of_a_handlebar(self):
+        from bikefit import compat as K
+        from bikefit import components as C
+        from bikefit.db import get_connection
+        with get_connection() as conn:
+            parts = [p for p in K.load_parts(conn) if p.table == "handlebars"]
+            answers = K.load_answers(conn)
+        self.assertTrue(parts, "no handlebar loaded")
+        bar = next(p for p in parts if p.model == "Velomann Aero Compact handlebar (Oltre Comp)")
+        self.assertEqual(bar.lengths, [400.0, 420.0])                 # a handlebar's size is its width
+        self.assertEqual({a.status for (f, anchor), a in answers.items() if anchor == bar.anchor}, {"stock"})
+        r = self.client.get(f"/components/{bar.anchor}/popup")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("Oltre", r.get_data(as_text=True))
+        page = self.client.get("/compatibility?by=part&part=" + bar.anchor)
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("Handlebars", self.client.get("/compatibility").get_data(as_text=True))
+
+
 if __name__ == "__main__":
     unittest.main()

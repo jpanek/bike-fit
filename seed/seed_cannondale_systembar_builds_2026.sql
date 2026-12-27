@@ -13,7 +13,7 @@ SELECT c.id, v.width_mm, NULL, 'https://www.cannondale.com/en-eu/bikes/road/race
 FROM cockpits c JOIN brands b ON b.id = c.brand_id AND b.name = 'Cannondale'
 JOIN (VALUES (90.0, 340), (100.0, 360), (110.0, 380)) AS v(length_mm, width_mm) ON v.length_mm = c.length_mm
 WHERE c.model = 'SystemBar Road'
-ON CONFLICT (cockpit_id, width_mm) DO NOTHING;
+ON CONFLICT (cockpit_id, width_mm, width_basis) DO NOTHING;
 
 INSERT INTO factory_configurations (frame_size_id, configuration_name, configuration_code, cockpit_id, source_url, last_verified_at, verified, notes, manufacturer_specs, cockpit_width_mm, is_reference)
 SELECT fs.id, 'Stock - Cannondale SystemBar Road (SuperSix EVO LAB71)', 'CANN-LAB71', c.id,

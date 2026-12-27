@@ -13,8 +13,12 @@ from bikefit.data import load_defaults
 
 KINDS = (("cockpits", "cockpit", "Cockpits"), ("stems", "stem", "Stems"), ("seatposts", "seatpost", "Seatposts"))
 FIELDS = {"cockpits": ("height_mm", "angle_deg"), "stems": ("height_mm", "angle_deg"),
-          "seatposts": ("offset_mm", "min_insertion_mm")}
-FK = {"stems": "stem_id", "cockpits": "cockpit_id", "seatposts": "seatpost_id"}
+          "seatposts": ("offset_mm", "min_insertion_mm"), "handlebars": ()}
+FK = {"stems": "stem_id", "cockpits": "cockpit_id", "seatposts": "seatpost_id", "handlebars": "handlebar_id"}
+# The Compatibility page also answers for separate handlebars. They have no editable numbers, so the Components and
+# Assumptions pages stay with KINDS. A handlebar's size is its width.
+ALL_KINDS = KINDS + (("handlebars", "handlebar", "Handlebars"),)
+SIZE_COLUMN = {"cockpits": "length_mm", "stems": "length_mm", "seatposts": "length_mm", "handlebars": "width_mm"}
 
 
 def anchor(table, brand, model):
@@ -57,7 +61,8 @@ class Component:
         return f"{f(lo)} mm" if lo == hi else f"{f(lo)} to {f(hi)} mm"
 
 
-def load_components(conn):
+def load_components(conn, kinds=KINDS):
+    """Every unique component of these kinds (the three kinds with editable numbers unless told otherwise)."""
     items = {i.key: i for i in A.load_items(conn) if i.table in FIELDS}
     rules = load_defaults(conn)
     default_of = {"angle_deg": rules["stem_angle_deg"],
@@ -65,13 +70,14 @@ def load_components(conn):
                   "offset_mm": rules["seatpost_offset_mm"], "min_insertion_mm": rules["seatpost_min_insertion_mm"]}
     out = []
     with conn.cursor() as cur:
-        for table, kind, _ in KINDS:
+        for table, kind, _ in kinds:
             fields = FIELDS[table]
-            cols = ", ".join(f"t.{f}" for f in fields)
+            size = SIZE_COLUMN[table]
+            cols = "".join(f", t.{f}" for f in fields)
             extra = ", COALESCE(t.manufacturer_specs->>'shape', '')" if table == "seatposts" else ", ''"
-            cur.execute(f"""SELECT t.id, b.name, t.model, t.length_mm{extra}, {cols}
+            cur.execute(f"""SELECT t.id, b.name, t.model, t.{size}{extra}{cols}
                             FROM {table} t JOIN brands b ON b.id = t.brand_id
-                            ORDER BY b.name, t.model, t.length_mm, t.id""")
+                            ORDER BY b.name, t.model, t.{size}, t.id""")
             groups = {}
             for row in cur.fetchall():
                 groups.setdefault((row[1], row[2]), []).append(row)

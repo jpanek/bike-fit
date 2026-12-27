@@ -59,6 +59,6 @@ SELECT c.id, w.width_mm, NULL, 'https://www.merida-bikes.com/en-gb/bike/5927/rea
 FROM cockpits c JOIN brands b ON b.id = c.brand_id AND b.name = 'Merida'
 CROSS JOIN (VALUES (380), (400), (420)) AS w(width_mm)
 WHERE c.model = 'MERIDA TEAM CW AERO'
-ON CONFLICT (cockpit_id, width_mm) DO NOTHING;
+ON CONFLICT (cockpit_id, width_mm, width_basis) DO NOTHING;
 
 COMMIT;

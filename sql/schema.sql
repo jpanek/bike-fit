@@ -251,7 +251,7 @@ CREATE TABLE cockpit_widths (
     width_mm DOUBLE PRECISION NOT NULL CHECK (width_mm > 0),
     width_basis VARCHAR(20),
     source_url TEXT,
-    UNIQUE (cockpit_id, width_mm),
+    UNIQUE NULLS NOT DISTINCT (cockpit_id, width_mm, width_basis),
     CHECK (width_basis IS NULL OR width_basis IN ('drops', 'hoods'))
 );
 CREATE INDEX idx_cockpit_widths_cockpit_id ON cockpit_widths(cockpit_id);

@@ -75,7 +75,7 @@ def popup(anchor):
         part = _find_part(conn, anchor)
         if part is None:
             abort(404)
-        comp = next((c for c in C.load_components(conn) if c.anchor == anchor), None)
+        comp = next((c for c in C.load_components(conn, C.ALL_KINDS) if c.anchor == anchor), None)
         frames, answers, source = K.load_frames(conn), K.load_answers(conn), K.source_url(conn, part)
     if comp is None:
         abort(404)

@@ -32,11 +32,11 @@ SELECT c.id, w.v::double precision, CASE k.key WHEN 'drop_widths_mm' THEN 'drops
 FROM cockpits c
 CROSS JOIN (VALUES ('width_options_mm'), ('bar_widths_mm'), ('widths_mm'), ('drop_widths_mm')) AS k(key)
 CROSS JOIN LATERAL jsonb_array_elements_text(CASE WHEN jsonb_typeof(c.manufacturer_specs->k.key) = 'array' THEN c.manufacturer_specs->k.key ELSE '[]'::jsonb END) AS w(v)
-ON CONFLICT (cockpit_id, width_mm) DO NOTHING;
+ON CONFLICT (cockpit_id, width_mm, width_basis) DO NOTHING;
 INSERT INTO cockpit_widths (cockpit_id, width_mm, source_url)
 SELECT c.id, (c.manufacturer_specs->>'bar_width_mm')::double precision, c.source_url
 FROM cockpits c WHERE c.manufacturer_specs->>'bar_width_mm' ~ '^[0-9.]+$'
-ON CONFLICT (cockpit_id, width_mm) DO NOTHING;
+ON CONFLICT (cockpit_id, width_mm, width_basis) DO NOTHING;
 UPDATE cockpits SET manufacturer_specs = manufacturer_specs - 'width_options_mm' - 'bar_widths_mm' - 'widths_mm' - 'drop_widths_mm' - 'bar_width_mm'
 WHERE manufacturer_specs ?| ARRAY['width_options_mm', 'bar_widths_mm', 'widths_mm', 'drop_widths_mm', 'bar_width_mm'];
 
