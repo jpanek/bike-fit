@@ -85,6 +85,7 @@ Never guess a value, and never choose a value so a bike matches. Defaults (Assum
 | Seat tube angle | none: no saddle placement | |
 | Seat mast rail range | none: needs measuring | |
 Optional refinement for a cockpit nobody publishes: fit angle and height from effective stack/reach on ≥3 sizes with different lengths (`tools/estimate_cockpit_geometry.py`, [cockpit-estimates](../../../docs/cockpit-estimates.md)), store under `manufacturer_specs->'estimated_fields'` with basis. Never fit from a rider's numbers.
+Consequence to know: a build with a seatpost whose offset or length is unpublished runs the saddle check with the defaults; a build with **no** post is not checked at all. Loading a post can therefore change which sizes match; look at the match diff (step 7) and report it.
 **Done when:** every value that is not published is NULL, not a plug number.
 
 ## 7. Load and check
@@ -97,6 +98,7 @@ Optional refinement for a cockpit nobody publishes: fit angle and height from ef
 - A calculation with **made-up** numbers, never a rider's: 
   `PYTHONPATH=. venv/bin/python -c "from bikefit.db import get_connection as g; from bikefit.data import load_sizes; from bikefit.calc import Fitted, stock_check, evaluate; from bikefit.settings import Settings; s=[x for x in load_sizes(g()) if '<model>' in x.frame and x.size=='<size>'][0]; print(s.defaults_used, stock_check(s, Settings())); print(evaluate(s, Fitted(hx=480, hy=640, sx=0, sy=700), Settings()))"`
   Read `defaults_used` (which defaults this size relies on), the stock Hx/Hy, and whether the lengths, spacers and post you loaded show up.
+- Before and after the load, compare the matches of the saved fits (a snapshot script run over `load_sizes` + `evaluate`) and list every size gained or lost, by bike and part, without fit numbers.
 - Real rider names and fit numbers never go in files, tests, examples, commit messages or reports.
 - **Done when:** all of the above pass on the final state (not an earlier one).
 
