@@ -42,15 +42,10 @@ You need Docker and Python 3. Run everything from the project folder.
 
    ```sh
    python scripts/init_db.py
-   for f in seed/seed_canyon_*.sql; do python seed/run_sql.py "$f"; done
-   python seed/run_sql.py seed/seed_estimated_cockpit_geometry.sql
-   python seed/run_sql.py seed/seed_trek_madone_sl_gen8_2025.sql
-   python seed/run_sql.py seed/seed_van_rysel_edr_cf_2026.sql
-   python seed/run_sql.py seed/seed_van_rysel_rcr_f_pro_2025.sql
-   python seed/run_sql.py seed/seed_assumption_marks.sql
+   python scripts/load_seeds.py
    ```
 
-   The last file is run after the bikes. It sets the estimated cockpit angle and height (see [cockpit-estimates](docs/cockpit-estimates.md)).
+   `load_seeds.py` runs every seed in `seed/` in a fixed order (the list is in the script; it stops if a seed file is not listed). The estimated cockpit angle and height (see [cockpit-estimates](docs/cockpit-estimates.md)) and the part-field fixes load last.
 
 The bike files can be loaded again at any time. They update what is there instead of duplicating it.
 
@@ -105,6 +100,9 @@ docs/ tests/
 | `sql/migrate_seat_masts.sql` | Adds seat mast caps and the stock spacer amount to an existing database (safe to rerun) |
 | `sql/migrate_frame_family.sql` | Adds `frames.family` to an existing database (safe to rerun) |
 | `scripts/init_db.py` | Creates the tables, or resets the database with `--reset` |
+| `scripts/load_seeds.py` | Loads all seed files in the right order |
+| `sql/migrate_parts_structure.sql` | Moves an older database to the current parts structure (stock only in builds, fits with a basis; safe to rerun) |
+| `bikefit/allowed.py` | The one place that decides which parts may go on a frame size (stock, fits, doesn't fit, not known) |
 | `seed/run_sql.py` | Runs one SQL file against the database |
 | `seed/seed_canyon_*.sql` | One file per bike model (manufacturer data) |
 | `seed/seed_trek_madone_sl_gen8_2025.sql` | Trek Madone SL Gen 8 (2025), stems and seat mast caps |

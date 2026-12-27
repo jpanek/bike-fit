@@ -91,3 +91,28 @@ Open (not done in this pass): Giant Contact stems recheck, Specialized cockpit a
 - Van Rysel: decathlon.ie product page opens but shows only drivetrain/wheel features and a size selector in the page text; no stem/bar/post lines. Specifications tab not reachable in text. Left unverified.
 - Giant: TCR Advanced Pro 2027 bike pages read (0 Di2, 1 Di2, 0 AXS, Dura-Ace): Contact SLR / SL bar, Contact SL AeroLight -10°, Variant seatpost -5/+15 as already loaded; AXS and Dura-Ace pages give per-size stem lengths 80/90/100/110/110/120 (matches DB) and bar widths 370/390 (centre-centre cm figure) / 420/440 (outer). Stem pages: SL AeroLight and SLR AeroLight -10°, spec line 70-140 mm (body text says 80-140: contradiction, spec line kept). Both now sold separately. New: Contact SL AeroLight +15° (75/85/95/105 mm), sold separately, no frame named, no fit. Zero Degree stem page names "Advanced Pro & Advanced SL MY25+ TCR" but lists no lengths: not loaded.
 - Checks: 128 tests pass; fresh build equals live.
+
+---
+## Update 5 (final pass)
+
+Pages read this pass (page text, browser pane) and what came of them:
+
+| Brand | Page | Result |
+|---|---|---|
+| Cervélo | cervelo.com collection pages R5 / S5 / Soloist (source) | generations SN166 / SN170 / SN161 confirmed; R5 page: "uses the HB18 one-piece cockpit". shop.cervelo.com did not open (not readable). |
+| Cube | Litening Aero C:68X Race build page; accessory 12996 | stock "IC Aero Cockpit System", no lengths/widths on the page; 0 mm Litening Aero post (380/430 mm, "Compatible with CUBE Litening Aero starting from MY27") added as sold separately, fit not known for our 2026 frame; 25 mm post not found. |
+| Van Rysel | decathlon.ie EDR CF page | opens, no stem/bar/post lines in text; stays unverified. |
+| Giant | TCR Advanced Pro 2027 (0 Di2, 1 Di2, 0 AXS, Dura-Ace); Contact SL/SLR AeroLight, +15°, Zero Degree stems; Contact SLR handlebar 2025 | stem lengths per size match; stems sold separately; +15° stem added (75/85/95/105); Zero Degree stem lists no lengths (not loaded); Contact SLR bar added (drop widths 360-440, hoods 340-410), sold separately, bike page widths S 420, M-XL 440 (bike page pairing 420/370 does not match the bar page pairs: noted); XL TCR build (stem 120) added; bar fit linked to the TCR. Stem page text says 80-140 but spec line says 70-140: spec line kept. |
+| Specialized | Roval Alpinist Cockpit II, Roval Rapide Cockpit; Tarmac SL9 Expert, Allez Comp, Aethos 2 Expert, Roubaix SL8 Comp | cockpit lengths and per-length widths match the size pickers exactly; widths are hoods (c-c) per the spec table. Stem lengths per size match on all four builds. Added the bars each build ships (Tarmac Expert Shallow Drop, Allez Shallow Drop 6061, Aethos Alpinist Carbon, Roubaix Hover Comp) with widths per size. |
+| Bianchi | Oltre Race; Specialissima RC | Oltre Race stems and posts match; bar (Velomann Aero Compact 400/420/440) added for sizes the page names (47, 53, 55, 59, 61; not 44, 50, 57). Specialissima RC: cockpit lengths and posts match; widths 380/380/380/400/400/420 added. |
+| Merida | Scultura 10K, Team, 6000 spec tables | stem lengths match; bar widths per size on the builds; 6000 alloy bar added; posts (TEAM SL II, EXPERT SL, 27.2, 0 mm setback) added without a length (page gives none). 10K bar is "TEAM SL 1P" with stem "TEAM ONE-PIECE" on this page. |
+| Trek | Domane SL 5 Gen 5 | stem lengths and seatpost match; Comp Riser alloy bar (36/38/40/42 cm, reach 70, rise 20) added. Pro Riser / Aero RSL bar sizes per bike not read from a per-size table. |
+| Scott / Syncros | Syncros IC-R100-SL product page; Creston iC SL Aero page | IC-R100-SL: 80-120 mm in 360/380/400/420 widths, -11°, "Compatible: SCOTT Addict RC MY25, SCOTT Addict MY26" -> widths for all lengths added, sold separately, fits Addict RC 2026 (brand_page). Creston iC SL Aero (Foil) page: 70-110 mm at 380, "Compatible: SCOTT Foil MY23" (our Foil is RC 2026): 70 mm not loaded, no fit linked. Our Foil 120 mm cockpit comes from the Foil RC Pro bike page. |
+
+Match changes on the saved fits (no fit numbers), 110 -> 111 matches over 204 sizes:
+- Lost: Canyon Endurace CF 2026 sizes M and L (the CP0048 is no longer a "fits" there; the page ties the PACE bar to Endurace CFR and CF SLX only).
+- Gained: Cervélo R5, S5 and Soloist size 58 (the HB18 / HB19 130 to 150 mm lengths now count), and Soloist size 56.
+Parts that changed per frame: Aeroad / Ultimate 2026 / Endurace CF SLX and CFR gain the CP0049 PACE Pro; Ultimate 2023 gains CP0018 70 and 130; Endurace CF gets ST0035 50 and 60 and loses CP0048; Cervélo gains 130/140/150; Merida Reacto loses TEAM SL 1P; Specialized Aethos 2 loses Alpinist 60; Giant TCR gains the Variant post and the XL build.
+
+Still unread or not knowable: Van Rysel (Decathlon page text lacks the parts); Cervélo shop pages; Syncros Creston iC SL other widths; Specialized Alpinist 12°/17° signs, Rapide stem page (404); Trek Pro Riser / Aero RSL per-size bars; Giant Zero Degree stem lengths; Merida accessory-1501 vs 1740 frame link; Giant TCR XS; anything the manufacturer does not publish (clamp heights, many angles).
+Checks: fresh build equals live; 128 tests pass; docs (README, docs/data.md, load-brand skill) now describe builds / fits / basis and `load_seeds.py`.
