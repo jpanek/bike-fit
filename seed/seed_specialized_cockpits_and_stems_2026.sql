@@ -39,7 +39,7 @@ WHERE b.name = 'Specialized'
 INSERT INTO stems (brand_id, model, length_mm, angle_deg, height_mm, source_url, last_verified_at, verified, manufacturer_specs)
 SELECT b.id, 'Roval Alpinist stem', v.length_mm, -6, NULL, 'https://www.specialized.com/us/en/roval-alpinist-stem/p/218335?color=352984-218335', NOW(), FALSE,
        '{"clamp_height_mm": 40, "clamp_diameter_mm": 31.8, "note": "Sold separately in 60 to 130 mm at 6 degrees (the page''s ''Alpinist Stem, 4 bolt, -6 degrees'' on the Aethos 2 Expert). The 12 and 17 degree versions the page also lists are not loaded: the page does not say whether they rise or drop."}'::jsonb || v.extra
-FROM brands b CROSS JOIN (VALUES (60.0, '{"sold_separately_only": true}'::jsonb), (70.0, '{"sold_separately_only": true}'::jsonb), (120.0, '{"sold_separately_only": true}'::jsonb), (130.0, '{"sold_separately_only": true}'::jsonb)) AS v(length_mm, extra)
+FROM brands b CROSS JOIN (VALUES (70.0, '{"sold_separately_only": true}'::jsonb), (120.0, '{"sold_separately_only": true}'::jsonb), (130.0, '{"sold_separately_only": true}'::jsonb)) AS v(length_mm, extra)
 WHERE b.name = 'Specialized'
   AND NOT EXISTS (SELECT 1 FROM stems s WHERE s.brand_id = b.id AND s.model = 'Roval Alpinist stem' AND s.length_mm = v.length_mm);
 
