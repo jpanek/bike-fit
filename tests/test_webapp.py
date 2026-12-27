@@ -86,6 +86,16 @@ class WebApp(unittest.TestCase):
             with self.get_connection() as conn:
                 second_brand.remove(conn)
 
+    def test_tiles_carry_the_bike_type_from_the_database_on_both_pages(self):
+        import re
+        with self.get_connection() as conn, conn.cursor() as cur:
+            cur.execute("SELECT DISTINCT type FROM frames WHERE category = 'road'")
+            types = {r[0] for r in cur.fetchall()}
+        geo = self.client.get("/geometry").get_data(as_text=True)
+        self.assertEqual(set(re.findall(r'class="tile geo-tile"[^>]*data-type="([^"]*)"', geo)), types)
+        fit = self.client.get(self.post().location).get_data(as_text=True)
+        self.assertTrue(set(re.findall(r'class="tile bike c\d+"[^>]*data-type="([^"]*)"', fit)) <= types)
+
     def test_a_fit_nothing_matches_says_so_in_one_line(self):
         r = self.post(hx="900", hy="1200", sx="50", sy="1500")
         page = self.client.get(r.location).get_data(as_text=True)

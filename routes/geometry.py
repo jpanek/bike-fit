@@ -21,6 +21,6 @@ def page():
     for n, s in enumerate(sizes, start=1):
         if not models or models[-1]["frame"] != s.frame:
             brand, name = brand_and_model(s)
-            models.append({"frame": s.frame, "brand": brand, "name": name, "family": s.family or s.model, "sizes": []})
+            models.append({"frame": s.frame, "brand": brand, "name": name, "family": s.family or s.model, "type": s.type, "sizes": []})
         models[-1]["sizes"].append({"n": n, "size": s.size})
     return render_template("geometry.html", models=models, data=compare_data(sizes, settings))

@@ -12,7 +12,7 @@
   <div class="bike-filter" id="bike-filter" data-key="bikefit.geometry.filter" hidden aria-label="Show bikes of"></div>
   <div class="tile-grid geo-models" id="geo-models">
     {% for m in models %}
-    <article class="tile geo-tile" data-brand="{{ m.brand }}" data-family="{{ m.family }}">
+    <article class="tile geo-tile" data-brand="{{ m.brand }}" data-family="{{ m.family }}" data-type="{{ m.type }}">
       <div class="bike-title"><span class="brand">{{ m.brand }}</span><span class="model">{{ m.name }}</span></div>
       <div class="geo-sizes">
         {% for s in m.sizes %}<label class="geo-size" data-id="{{ s.n }}" data-key="{{ m.frame }}|{{ s.size }}"><input class="tick" type="checkbox" value="{{ s.n }}"><span>{{ s.size }}</span></label>{% endfor %}

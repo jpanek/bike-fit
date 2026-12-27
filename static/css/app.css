@@ -271,6 +271,7 @@ svg .post, svg .saddle { stroke: #d6d3d1; stroke-width: 3px; }
 /* ---- brand and model filter ---- */
 .bike-filter { margin: 0 0 .75rem; }
 .filter-row, .filter-models { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.bike-filter .filter-row + .filter-row { margin-top: .5rem; }
 .filter-models { margin-top: .5rem; padding: .5rem; background: var(--tile-bg); border-radius: var(--radius-panel); box-shadow: var(--shadow-tile); }
 .pill { border: 0; border-radius: 999px; padding: .3rem .95rem; font-size: .875rem; font-weight: 500; line-height: 1.4;
         background: var(--tile-bg); color: var(--ink-3); box-shadow: var(--shadow-tile); cursor: pointer; }

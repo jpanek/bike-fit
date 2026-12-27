@@ -83,6 +83,7 @@ class SizeData:
     wheelbase_mm: Optional[float] = None
     brand: str = ""                       # e.g. "Canyon"; for the results filter, not the calculation
     family: Optional[str] = None          # e.g. "Aeroad" (frames.family)
+    type: str = ""                        # frames.type (aero, race, endurance, ...); for the bike type filter
     not_calculated: str = ""              # why this size is kept out of the matches (a front end the numbers can't describe)
     bb_drop_mm: Optional[float] = None    # Canyon's "Bottom Bracket Offset" when the drop column is empty
 

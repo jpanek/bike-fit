@@ -5,12 +5,12 @@
 // brand, with an arrow that opens that brand's families.
 (() => {
   let KEY = "bikefit.filter";          // the Geometry page keeps its own (data-key on the filter box)
-  let off = { brands: [], families: [] };       // families as "Brand|Family"
+  let off = { brands: [], families: [], types: [] };       // families as "Brand|Family"
   let open = null;                              // brand whose families are showing
 
   const load = () => {
-    try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Array.isArray(v.brands) && Array.isArray(v.families)) return v; } catch (e) {}
-    return { brands: [], families: [] };
+    try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Array.isArray(v.brands) && Array.isArray(v.families)) return { types: [], ...v }; } catch (e) {}
+    return { brands: [], families: [], types: [] };
   };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(off)); } catch (e) {} };
   const el = (tag, attrs, text) => {
@@ -34,7 +34,7 @@
   function apply(tiles) {
     let shown = 0;
     for (const t of tiles) {
-      const hide = off.brands.includes(t.dataset.brand) || off.families.includes(t.dataset.brand + "|" + t.dataset.family);
+      const hide = off.brands.includes(t.dataset.brand) || off.types.includes(t.dataset.type) || off.families.includes(t.dataset.brand + "|" + t.dataset.family);
       t.hidden = hide;
       if (!hide) shown++;
     }
@@ -48,6 +48,8 @@
     const cat = catalog(tiles);
     root.textContent = "";
     const row = el("div", { class: "filter-row" }, null);
+    const types = [...new Set(tiles.map(t => t.dataset.type).filter(Boolean))].sort();   // what the database has
+    const pickBrand = !(cat.size === 1 && [...cat][0][1].length < 2);                  // else nothing to choose between
     const anyOff = off.brands.some(b => cat.has(b)) ||           // only what this page can show; the rest
       off.families.some(k => { const [b, f] = k.split("|"); return cat.has(b) && cat.get(b).includes(f); });   // stays remembered
     const refresh = () => { apply(tiles); render(root, tiles); };
@@ -58,7 +60,7 @@
       if (!on) { if (cat.size === 1) off.families.push(...famKeys); else off.brands.push(...cat.keys()); }
       save(); refresh();
     };
-    for (const [label, on] of [["All", true], ["None", false]]) {
+    if (pickBrand) for (const [label, on] of [["All", true], ["None", false]]) {
       const b = el("button", { type: "button", class: "pill pill-all", "aria-pressed": "false" }, label);
       b.disabled = on ? !anyOff : (cat.size === 1 ? famKeys.every(k => off.families.includes(k)) : [...cat.keys()].every(x => off.brands.includes(x)));
       b.addEventListener("click", () => setAll(on));
@@ -67,8 +69,7 @@
 
     if (cat.size === 1) {
       const [brand, fams] = [...cat][0];
-      if (fams.length < 2) { root.hidden = true; return; }       // nothing to choose between
-      for (const f of fams) {
+      if (pickBrand) for (const f of fams) {
         const key = brand + "|" + f;
         const b = el("button", { type: "button", class: "pill", "aria-pressed": String(!off.families.includes(key)) }, f);
         b.addEventListener("click", () => { toggle(off.families, key); save(); refresh(); });
@@ -90,7 +91,25 @@
         row.appendChild(group);
       }
     }
-    root.appendChild(row);
+    if (pickBrand) root.appendChild(row);
+
+    if (types.length > 1) {                                      // bike type: its own row, All and None included
+      const trow = el("div", { class: "filter-row", "aria-label": "Bike type" }, null);
+      const offHere = off.types.filter(x => types.includes(x));
+      const setTypes = on => { off.types = off.types.filter(x => !types.includes(x)); if (!on) off.types.push(...types); save(); refresh(); };
+      for (const [label, on] of [["All", true], ["None", false]]) {
+        const b = el("button", { type: "button", class: "pill pill-all", "aria-pressed": "false" }, label);
+        b.disabled = on ? offHere.length === 0 : offHere.length === types.length;
+        b.addEventListener("click", () => setTypes(on));
+        trow.appendChild(b);
+      }
+      for (const ty of types) {
+        const b = el("button", { type: "button", class: "pill", "aria-pressed": String(!off.types.includes(ty)) }, ty.charAt(0).toUpperCase() + ty.slice(1));
+        b.addEventListener("click", () => { toggle(off.types, ty); save(); refresh(); });
+        trow.appendChild(b);
+      }
+      root.appendChild(trow);
+    }
 
     if (cat.size > 1 && open && cat.has(open)) {
       const panel = el("div", { class: "filter-models", id: "filter-models", role: "group", "aria-label": `Models of ${open}` });
@@ -102,7 +121,7 @@
       }
       root.appendChild(panel);
     }
-    root.hidden = false;
+    root.hidden = !pickBrand && types.length < 2;
   }
 
   function init() {

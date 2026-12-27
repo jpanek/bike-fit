@@ -62,7 +62,7 @@
   <div class="tile-grid">
     {% for t in tiles %}
     {% set st = plot.setups[loop.index0] %}
-    <article class="tile bike c{{ (t.n - 1) % 8 + 1 }}" data-id="{{ t.n }}" data-brand="{{ t.brand }}" data-family="{{ t.family }}">
+    <article class="tile bike c{{ (t.n - 1) % 8 + 1 }}" data-id="{{ t.n }}" data-brand="{{ t.brand }}" data-family="{{ t.family }}" data-type="{{ t.type }}">
       <input class="tick" type="checkbox" id="tick{{ t.n }}" value="{{ t.n }}"{{ ' checked' if t.n == plot.closest }}>
       <label class="hit" for="tick{{ t.n }}"><span class="visually-hidden">Compare {{ t.brand }} {{ t.model }}, size {{ t.size }}</span></label>
       <div class="bike-top">
@@ -108,7 +108,7 @@
     {% if kind == 'unknown' %}<p class="miss-sub">Can't be checked yet: a number is missing, so these may still fit. Add it on the <a class="quiet" href="{{ url_for('assumptions.components_page') }}">Components</a> page.</p>{% endif %}
     <div class="tile-grid">
       {% for m in group %}
-      <article class="tile {{ 'bike ' ~ 'c' ~ ((m.n - 1) % 8 + 1) ~ ' ' if m.n and kind == 'miss' }}miss {{ kind }}" {% if m.n and kind == 'miss' %}data-id="{{ m.n }}" {% endif %}data-brand="{{ m.brand }}" data-family="{{ m.family }}">
+      <article class="tile {{ 'bike ' ~ 'c' ~ ((m.n - 1) % 8 + 1) ~ ' ' if m.n and kind == 'miss' }}miss {{ kind }}" {% if m.n and kind == 'miss' %}data-id="{{ m.n }}" {% endif %}data-brand="{{ m.brand }}" data-family="{{ m.family }}" data-type="{{ m.type }}">
         {% if m.n and kind == 'miss' %}
         <input class="tick" type="checkbox" id="tick{{ m.n }}" value="{{ m.n }}">
         <label class="hit" for="tick{{ m.n }}"><span class="visually-hidden">Show {{ m.brand }} {{ m.model }}, size {{ m.size }}, on the plot</span></label>

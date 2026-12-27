@@ -83,7 +83,7 @@ def tile(r, n):
         details.append(f"Saddle rails at {r.saddle.rail_height_mm:.0f} mm, {r.saddle.post.model} reaches {lo:.0f} to {hi:.0f} mm")
     if r.saddle is not None and r.saddle.insertion_mm is not None:
         details.append(f"Seatpost in {r.saddle.insertion_mm:.0f} mm, {r.saddle.extension_mm:.0f} mm showing")
-    return {"n": n, "brand": brand, "family": r.size.family or r.size.model, "model": model, "size": r.size.size,
+    return {"n": n, "brand": brand, "family": r.size.family or r.size.model, "type": r.size.type, "model": model, "size": r.size.size,
             "rows": spec_rows(r), "details": details}
 
 
@@ -96,7 +96,7 @@ def tiles(results):
 
 def _identity(r):
     brand, model = brand_and_model(r.size)
-    return {"brand": brand, "family": r.size.family or r.size.model, "model": model, "size": r.size.size}
+    return {"brand": brand, "family": r.size.family or r.size.model, "type": r.size.type, "model": model, "size": r.size.size}
 
 
 def _saddle_rows(sd, rail_limit):

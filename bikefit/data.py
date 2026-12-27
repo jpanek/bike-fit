@@ -76,7 +76,7 @@ def load_sizes(conn, category="road"):
     """
     with conn.cursor() as cur:
         frames = _rows(cur, """
-            SELECT f.id AS frame_id, b.name AS brand, f.model, f.model_year, f.family,
+            SELECT f.id AS frame_id, b.name AS brand, f.model, f.model_year, f.family, f.type,
                    fs.id AS size_id, fs.size, fs.stack_mm, fs.reach_mm,
                    fs.head_tube_angle_deg, fs.seat_tube_angle_deg,
                    fs.seat_tube_length_mm, fs.effective_stack_mm,
@@ -192,7 +192,7 @@ def load_sizes(conn, category="road"):
         stock_part = resolve_part(stock_part, rule_settings) if stock_part else None
         sizes.append(SizeData(
             frame=f"{f['brand']} {f['model']} {f['model_year']}",
-            model=f["model"], size=f["size"], brand=f["brand"], family=f["family"],
+            model=f["model"], size=f["size"], brand=f["brand"], family=f["family"], type=f["type"],
             stack_mm=f["stack_mm"], reach_mm=f["reach_mm"],
             head_tube_angle_deg=f["head_tube_angle_deg"],
             seat_tube_angle_deg=f["seat_tube_angle_deg"],
