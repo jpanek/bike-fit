@@ -82,4 +82,11 @@ JOIN (VALUES ('S5', 'Cervélo HB18 carbon one-piece bar/stem', 'Shop page (quoti
 WHERE f.model_year = 2027
 ON CONFLICT (frame_id, cockpit_id) WHERE frame_id IS NOT NULL AND cockpit_id IS NOT NULL DO NOTHING;
 
+-- Generations, from Cervélo's own collection pages (https://www.cervelo.com/en-eu/collections/r5, /s5, /soloist, page source read): R5 "2026 PRESENT SN166",
+-- S5 "2026 PRESENT SN170", Soloist "SN161"; the R5 page also says "The R5 uses the HB18 one-piece cockpit". These are the generations the shop names,
+-- so the shop's "not compatible" lines apply to the frames we hold.
+UPDATE frame_component_fitments x SET notes = x.notes || ' Generation checked on Cervélo''s collection page: R5 SN166, S5 SN170, Soloist SN161 (the generations the shop names).'
+FROM frames f WHERE x.frame_id = f.id AND x.basis = 'shop' AND f.model IN ('R5', 'S5', 'Soloist')
+  AND x.notes NOT LIKE '%Generation checked%';
+
 COMMIT;

@@ -24,8 +24,8 @@ ORDER = [
     "seed_bianchi_oltre_2026.sql", "seed_bianchi_velomann_bar_2026.sql", "seed_bianchi_oltre_race_2026.sql", "seed_bianchi_specialissima_2027.sql",
     "seed_cannondale_supersix_evo_gen5_2026.sql", "seed_cannondale_cockpits_2026.sql", "seed_cannondale_systembar_builds_2026.sql", "seed_canyon_compatibility_2026.sql", "seed_canyon_pace_cp0049_and_lengths_2026.sql",
     "seed_cervelo_caledonia_2027.sql", "seed_cervelo_r5_2027.sql", "seed_cervelo_s5_2027.sql", "seed_cervelo_soloist_2027.sql", "seed_cervelo_bar_stem_swap_2027.sql",
-    "seed_cube_attain_aluminium_2026.sql", "seed_cube_attain_c62_2026.sql", "seed_cube_litening_aero_c68x_2026.sql",
-    "seed_cube_litening_air_c68x_2026.sql", "seed_giant_stems_2026.sql", "seed_merida_reacto_2026.sql",
+    "seed_cube_attain_aluminium_2026.sql", "seed_cube_attain_c62_2026.sql", "seed_cube_litening_aero_c68x_2026.sql", "seed_cube_litening_aero_post_0mm_2026.sql",
+    "seed_cube_litening_air_c68x_2026.sql", "seed_giant_stems_2026.sql", "seed_giant_stems_review_2027.sql", "seed_merida_reacto_2026.sql",
     "seed_merida_scultura_2026.sql", "seed_scott_addict_rc_2026.sql", "seed_scott_addict_widths_2026.sql", "seed_scott_foil_rc_2026.sql",
     "seed_specialized_cockpits_and_stems_2026.sql", "seed_specialized_review_2026.sql", "seed_trek_cockpits_2026.sql", "seed_trek_blendr_plus7_2026.sql", "seed_merida_cockpit_lengths_2026.sql",
 ]

@@ -82,3 +82,12 @@ Cube: the page opens in the browser pane. The Litening Aero page says (Slovak, m
 Checks: schema and data of a fresh database (schema + seeds) are identical to the live database; 128 tests pass.
 
 Open (not done in this pass): Giant Contact stems recheck, Specialized cockpit and Tarmac builds recheck, Syncros separate parts, Van Rysel, Cube lengths, Oltre Race / Specialissima, Merida Scultura and bars, Trek Domane seatpost and bars, docs (docs/data.md, README setup, load-brand skill text still describe the old stock/optional vocabulary).
+
+---
+## Update 4
+
+- Cervélo generations confirmed on Cervélo's own collection pages (page source read): R5 "2026 PRESENT SN166" (and "The R5 uses the HB18 one-piece cockpit"), S5 "2026 PRESENT SN170", Soloist "SN161". The shop's generation codes match; notes on the 24 shop rows say so. The shop lines used: HB18 "not compatible with the S5", HB19 "Not compatible with the R5, Soloist or Caledonia-5" (both name the frames, so "doesn't fit" stands).
+- Cube: Litening Aero stock parts per size were already loaded (cockpit "IC Aero Cockpit System" and Litening C:68X Aero seatpost on the build page, https://www.cube.eu/sk-sk/cube-litening-aero-c-68x-race-carbon-n-chrome/1133300); the page gives no cockpit lengths or widths, so none added. New part: CUBE Seatpost Litening Aero 0 mm Setback (accessory 12996), 380/430 mm, page says "Compatible with CUBE Litening Aero starting from MY27". Not linked to our 2026 Litening Aero (year mismatch, and the page does not say it is the stock post): "not known". A 25 mm setback post was not found on the shop.
+- Van Rysel: decathlon.ie product page opens but shows only drivetrain/wheel features and a size selector in the page text; no stem/bar/post lines. Specifications tab not reachable in text. Left unverified.
+- Giant: TCR Advanced Pro 2027 bike pages read (0 Di2, 1 Di2, 0 AXS, Dura-Ace): Contact SLR / SL bar, Contact SL AeroLight -10°, Variant seatpost -5/+15 as already loaded; AXS and Dura-Ace pages give per-size stem lengths 80/90/100/110/110/120 (matches DB) and bar widths 370/390 (centre-centre cm figure) / 420/440 (outer). Stem pages: SL AeroLight and SLR AeroLight -10°, spec line 70-140 mm (body text says 80-140: contradiction, spec line kept). Both now sold separately. New: Contact SL AeroLight +15° (75/85/95/105 mm), sold separately, no frame named, no fit. Zero Degree stem page names "Advanced Pro & Advanced SL MY25+ TCR" but lists no lengths: not loaded.
+- Checks: 128 tests pass; fresh build equals live.
