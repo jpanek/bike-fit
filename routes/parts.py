@@ -35,7 +35,7 @@ def with_args(path, **args):
 
 def _row(part, frame, answer):
     status = answer.status if answer else "unknown"
-    return {"part": part, "frame": frame, "status": status, "label": K.LABEL[status],
+    return {"part": part, "frame": frame, "status": status, "label": answer.label if answer else K.LABEL[status],
             "note": answer.note if answer else "", "rank": K.RANK[status]}
 
 

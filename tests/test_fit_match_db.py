@@ -145,3 +145,38 @@ class AgainstDatabase(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(SIZES, "no loaded database to test against")
+class AnswerByLength(unittest.TestCase):
+    def test_saving_an_answer_leaves_the_lengths_that_ship_alone(self):
+        # Rolled back. Aeroad CFR: the CP0048 cockpit ships in some lengths only; 'does not fit'
+        # applies to the rest, is shown by length, and the stock lengths stay allowed.
+        from bikefit import compat as K
+        from bikefit.db import get_connection
+        conn = get_connection()
+        try:
+            frames = {f.label: f for f in K.load_frames(conn)}
+            frame = next(f for lbl, f in frames.items() if "Aeroad CFR" in lbl)
+            part = next(p for p in K.load_parts(conn) if p.model.startswith("CP0048"))
+            before = K.load_answers(conn)[(frame.id, part.anchor)]
+            self.assertTrue(before.stock_ids)
+            K.set_answer(conn, part, frame.id, "incompatible", "made-up note")
+            after = K.load_answers(conn)[(frame.id, part.anchor)]
+            self.assertEqual(after.status, "stock")                     # stock still counts
+            self.assertEqual(after.stock_ids, before.stock_ids)
+            rest = len(part.ids) - len(before.stock_ids)
+            if rest:
+                self.assertIn("doesn't fit", after.label)
+            sizes = [s for s in load_sizes(conn) if "Aeroad CFR" in s.frame]
+            self.assertTrue(all(any(p.length_mm for p in s.parts) for s in sizes))
+        finally:
+            conn.rollback()
+            conn.close()
+
+    def test_a_part_with_one_answer_for_all_lengths_keeps_the_plain_label(self):
+        from bikefit import compat as K
+        self.assertEqual(K._text([("stock", {90.0, 100.0})], [90.0, 100.0]), "")
+        self.assertEqual(K._text([("stock", {90.0, 100.0}), ("compatible", {110.0})], [90.0, 100.0, 110.0]),
+                         "Stock 90\u2013100, fits 110")
+        self.assertEqual(K._text([("stock", {90.0})], [90.0]), "")
