@@ -27,6 +27,13 @@ Follow these four steps for every brand. Published numbers go in as facts; unpub
    `shop` or `person`. "Fits" needs a source tying that part to that frame; an inferred fit stays out ("not known" = no row) and goes into the
    report. "Doesn't fit" needs a line that says so. `bikefit/allowed.py` decides what the app shows: a build of that size = stock, else a size-level
    row, else a frame-level row, else not known.
+   **Before leaving a part "not known", read the brand's FAQ and support pages for that frame** (for example Trek's `/FAQ/<model>/` pages
+   say which stem system a frame takes, which post lengths and offsets exist, the maximum post length, and what is sold separately or does
+   not work with mechanical shifting). A FAQ line that names the part or part system for the frame is a `brand_page` source: keep the URL and the exact line.
+   Read page text itself, not a summary. Per-width / per-colour product pages each list their own lengths: read every one. One model-year rule:
+   if the brand shows the same frame generation (named generation, "from MYxx", fork or frame code, a build page) the part fits with the
+   generation in the note; otherwise it stays not known. A build without a seatpost needs a real reason in its notes ("not read" is not one);
+   `python scripts/check_parts.py` (and `tests/test_parts_data.py`) fails otherwise.
 
 ## Mechanics
 - Seeds are rerunnable SQL files in `seed/` (`seed_<brand>_<model>_<year>.sql`), loaded with `venv/bin/python seed/run_sql.py seed/<file>.sql`. A new seed must also be listed in `scripts/load_seeds.py` (it fails on an unlisted seed); `python scripts/init_db.py` then `python scripts/load_seeds.py` builds the whole database from scratch.

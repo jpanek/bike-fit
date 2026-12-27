@@ -1,10 +1,10 @@
 # Parts review: stock rows and rows that replaced the family rule
 
-Generated from the database on 27 Dec 2026 (`scripts/` queries kept in `docs/parts-review-draft.md`). No rider fit numbers appear here.
+Generated from the database on 27 Dec 2026. No rider fit numbers appear here.
 
 ## Part A. Fits that come from a stock build or that replaced the old family rule
 
-`Rows` = number of frame-to-part rows (one per length). `Answer now` is always "fits" (nothing here is "doesn't fit"). Basis `brand_spec` = the part ships on a build of that frame (the build page is the source). `brand_page` = a brand page names the part for this frame.
+`Rows` = number of frame-to-part rows (one per length). `Answer now` is always "fits". Basis `brand_spec` = the part ships on a build of that frame (the build page is the source). `brand_page` = a brand page names the part for this frame.
 
 | Frame | Kind | Part | Answer now | Basis | Rows | Lengths/widths | Source | Note kept on the row |
 |---|---|---|---|---|---|---|---|---|
@@ -20,9 +20,8 @@ Generated from the database on 27 Dec 2026 (`scripts/` queries kept in `docs/par
 | Attain C:62 2026 | seatpost | CUBE Attain 27.2 mm seatpost | fits | brand_spec | 2 | - | https://www.cube.eu/cube-attain-c-62-slt-carbon-n-white/1131900 | Ships on the Attain C:62 SLT and Race. |
 | Attain C:62 2026 | stem | CUBE CIS stem | fits | brand_spec | 6 | 100,110,120,70,80,90 | https://www.cube.eu/cube-attain-c-62-slt-carbon-n-white/1131900 | Ships on the Attain C:62 SLT and Race, 70-120 mm per size as the pages list. |
 | Caledonia 2027 | stem | Cervélo ST36 alloy stem | fits | brand_spec | 4 | 100,110,80,90 | https://www.cervelo.com/en-eu/collections/caledonia | Ships on every Caledonia 2027 build (Force AXS, Rival AXS, 105 Di2, 105); 80-110 mm as the pages list per size |
-| Domane Gen 5 2027 | cockpit | Trek Aero RSL Road integrated handlebar/stem | fits | brand_spec | 7 | 100,110,120,130,70,80,90 | https://www.trekbikes.com/gb/en_GB/bikes/road-bikes/performance-road-bikes/domane/f/F221/domane-slr-7-gen-5/79925/5349938 | Ships on the Domane SLR 9 Gen 5 (Trek Aero RSL Road integrated handlebar/stem); also sold separately. |
+| Domane Gen 5 2027 | cockpit | Trek Aero RSL Road integrated handlebar/stem | fits | brand_spec | 7 | 100,110,120,130,70,80,90 | https://www.trekbikes.com/gb/en_GB/bikes/road-bikes/performance-road-bikes/domane/f/F221/domane-slr-7-gen-5/79925/5349938 | Ships on the Domane SLR 9 Gen 5 (Trek Aero RSL Road integrated handlebar/stem); also sold separately. Trek Dom |
 | Domane Gen 5 2027 | handlebar | Bontrager Comp Riser handlebar (Domane SL 5) | fits | brand_spec | 4 | 360,380,400,420 | https://www.trekbikes.com/gb/en_GB/bikes/road-bikes/performance-road-bikes/domane/f/F221/domane-sl-5-gen-5/77555/5347955 | Ships on the Domane SL 5 Gen 5. |
-| Domane Gen 5 2027 | seatpost | Bontrager RSL carbon 27.2 mm seatpost, 5 mm offset | fits | brand_spec | 1 | - | https://www.trekbikes.com/gb/en_GB/bikes/road-bikes/performance-road-bikes/domane/f/F221/domane-slr-7-gen-5/79925/5349938 | Ships on the Domane SLR 7 Gen 5. |
 | Domane Gen 5 2027 | stem | RCS Pro (Domane) | fits | brand_spec | 5 | 100,110,120,80,90 | https://www.trekbikes.com/us/en_US/bikes/road-bikes/performance-road-bikes/domane/f/F221/domane-sl-5-gen-5/77555/5347931 | Ships on size M of this frame (Stock - RCS Pro (Domane)). |
 | EDR CF 2026 | stem | Van Rysel stem | fits | brand_spec | 5 | 100,110,70,80,90 | https://www.decathlon.ie/p/357073-1853579-carbon-road-bike-sram-rival-axs-e1-2x12v-edr-cf-black.html | Ships on size L of this frame (Stock - Van Rysel stem and carbon seatpost). |
 | Endurace CF 2026 | stem | ST0035 | fits | brand_page | 2 | 50,60 | https://www.canyon.com/en-de/gear/bike-parts/handlebars-and-stems/canyon-st0035-1-14-al-road-and-gravel-stem/9102034.html | Another length of ST0035, which ships on this frame; the brand lists the lengths on the part's page. |
@@ -33,8 +32,6 @@ Generated from the database on 27 Dec 2026 (`scripts/` queries kept in `docs/par
 | Litening Aero C:68X 2026 | seatpost | CUBE Litening Aero C:68X aero seatpost | fits | brand_spec | 2 | - | https://www.cube.eu/cube-litening-aero-c-68x-race-carbon-n-chrome/1133300 | Ships on every Litening Aero C:68X (380 mm, 430 mm on sizes 60 and 62). |
 | Litening Air C:68X 2026 | cockpit | CUBE Litening Air cockpit system | fits | brand_spec | 4 | 100,110,120,90 | https://www.cube.eu/cube-litening-air-c-68x-slt-beamfibre-n-black/1134910 | Ships on the Litening Air C:68X SLT (the only Air page read). |
 | Litening Air C:68X 2026 | seatpost | CUBE Litening Air C:68X seatpost | fits | brand_spec | 2 | - | https://www.cube.eu/cube-litening-air-c-68x-slt-beamfibre-n-black/1134910 | Ships on the Litening Air C:68X SLT. |
-| Madone SL Gen 8 2025 | stem | RCS Pro Blendr | fits | brand_page | 9 | 100,120,130,60,70,80,90 | https://www.trekbikes.com/equipment/cycling-components/bike-stems-accessories/bike-stems/trek-rcs-pro-blendr-stem/p/69283/ | Another length of RCS Pro Blendr, which ships on this frame; the brand lists the lengths on the part's page. |
-| Madone SL Gen 8 2025 | stem | RCS Pro Blendr | fits | brand_spec | 4 | 100,110,80,90 | https://bikeinsights.com/bikes/5afb497d4cb7640014ce45e3-trek-bikes-madone?version=2025 | Ships on size ML of this frame (Stock - RCS Pro Blendr stem). |
 | Oltre 2026 | cockpit | Bianchi Reparto Corse integrated handlebar (Oltre) | fits | brand_spec | 4 | 100,110,120,90 | https://bianchi.com/products/oltre-rc-new-2 | Ships on the Oltre RC and Pro. |
 | Oltre 2026 | handlebar | Velomann Aero Compact handlebar (Oltre Comp) | fits | brand_spec | 2 | 400,420 | https://bianchi.com/products/oltre-comp-3 | Ships on the Oltre Comp. |
 | Oltre 2026 | stem | Velomann Aero stem (Oltre Comp) | fits | brand_spec | 4 | 100,110,120,90 | https://bianchi.com/products/oltre-comp-3 | Ships on the Oltre Comp. |

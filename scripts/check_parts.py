@@ -39,9 +39,10 @@ def findings(conn):
     cur.execute("""SELECT f.model, f.model_year, fs.size, fc.configuration_name, fc.stem_id IS NULL AND fc.cockpit_id IS NULL, fc.seatpost_id IS NULL, coalesce(fc.notes, '')
                    FROM factory_configurations fc JOIN frame_sizes fs ON fs.id = fc.frame_size_id JOIN frames f ON f.id = fs.frame_id""")
     for model, year, size, cfg, no_front, no_post, notes in cur.fetchall():
-        if (no_front or no_post) and "no " not in notes.lower() and "not " not in notes.lower():
+        reason = re.search(r"\bno\b", notes.lower()) and "not read" not in notes.lower()
+        if (no_front or no_post) and not reason:
             what = "front end" if no_front else "seatpost"
-            out.append(("build_missing", f"{model} {year} size {size} build '{cfg}' has no {what} and no note why"))
+            out.append(("build_missing", f"{model} {year} size {size} build '{cfg}' has no {what} and no reason (\"not read\" is not a reason)"))
     # a frame size with no build at all
     cur.execute("""SELECT f.model, f.model_year, fs.size FROM frame_sizes fs JOIN frames f ON f.id = fs.frame_id
                    WHERE NOT EXISTS (SELECT 1 FROM factory_configurations fc WHERE fc.frame_size_id = fs.id)""")
