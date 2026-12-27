@@ -35,6 +35,7 @@ class Model:
     year: int
     family: str
     source_url: str
+    type: str = ""
     rows: list = field(default_factory=list)
 
     @property
@@ -80,7 +81,7 @@ def load_catalog(conn):
     for s in load_sizes(conn):
         m = models.get(s.frame)
         if m is None:
-            m = models[s.frame] = Model(s.brand, s.model, int(s.frame.rsplit(" ", 1)[1]), s.family or "", sources.get(s.frame) or "")
+            m = models[s.frame] = Model(s.brand, s.model, int(s.frame.rsplit(" ", 1)[1]), s.family or "", sources.get(s.frame) or "", s.type)
         brand, frame_year = s.brand, f"{s.model} {s.frame.rsplit(' ', 1)[1]}"
 
         def link(*ks):

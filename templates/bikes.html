@@ -15,7 +15,7 @@
   <section class="brand-group" data-brand-group="{{ brand }}">
     <h2 class="group">{{ brand }}</h2>
     {% for m in models %}
-    <details class="tile model" data-brand="{{ m.brand }}" data-family="{{ m.family }}">
+    <details class="tile model" data-brand="{{ m.brand }}" data-family="{{ m.family }}" data-type="{{ m.type }}">
       <summary>
         <span class="model-name">{{ m.name }} <span class="muted num">{{ m.year }}</span></span>
         <span class="model-sizes muted num">{{ m.sizes|join(' ') }}</span>
