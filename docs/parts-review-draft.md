@@ -1,0 +1,66 @@
+# Parts review: DRAFT for the coordinator (not for Juraj yet)
+
+No rider numbers or names in this file. Two local commits on `web-app`, nothing pushed. The live database was migrated after a backup
+(`private/bike_fit-before-live-migration-20261227-142236.dump`).
+
+## 1. Overview per brand (status after this pass)
+
+| Brand | Structure fixed | Pages read in full by me | Data changed | Still open |
+|---|---|---|---|---|
+| Canyon | yes | CP0018, CP0049, ST0035 product pages (page text) | CP0018 +70/+130, CP0049 new (70-140, 5 frames), ST0035 +50/+60, sold separately | CP0048 re-read, SP095 vs SP0094, fork years, PACE drops, SP106-01 |
+| Cervélo | yes | bar/stem swap page (page text) | HB18/HB19 +130/140/150, widths per length stored | ST36, SP19/27/33/34 pages; Caledonia vs Caledonia-5 |
+| Trek, Cannondale, Bianchi, Giant, Merida, Specialized, Scott/Syncros, Van Rysel, Cube | yes (shared) | none yet in this pass | none | everything in round 2 below |
+
+## 2. Structure changes (all frames, all brands)
+
+1. Stock lives only in factory builds. The 43 frame-level "stock" rows with no size shipping them became "fits"; the "ships on" note is kept, basis `brand_spec`.
+2. "optional" and "compatible" meant the same: merged. "unknown" rows deleted (not known = no row). The table only takes fits / does not fit, each with a basis (brand_page, brand_spec, spare_parts_list, shop, person).
+3. `sold_separately`, `part_code` are real columns; widths are a table (`cockpit_widths`); parts are unique by the fields that tell them apart (name mix-ups like SP095/SP0095 now fail on insert).
+4. One module (`bikefit/allowed.py`) answers "which parts may go on this size" for the fit page, Compatibility page and pop-up. Size answer beats frame answer whatever the row order; the build shown first is the one marked as reference.
+5. The old "family rule" (every length of any model shipping on any size) is gone; the same parts are now explicit rows with a source (`seed_fits_from_builds.sql`).
+6. `schema.sql` matches the live database; a fresh database built from schema + seeds is identical to the live one (compared tables, constraints, indexes and data).
+
+Before/after on the live database, with the three saved fits (204 sizes): allowed-part sets identical, stock parts identical, match flags identical (110 = 110). Only the "best part" shown on ties between equal lengths differs (now sorted by length, model, kind). After the new parts loaded: 114 matches, the 4 new matches come from the added lengths/parts (Canyon, Cervélo).
+Tests: 127 of 127 pass on a fresh test database (11 new for the rules).
+
+## 3. Pages I read myself (full page text) and what they say
+
+### Cervélo https://www.cervelo.com/en-eu/pages/bar-stem
+- S5: HB19, 80 mm only in 36/40; 90-140 in 36/40 and 38/42 (140 also 40/44); 100-130 also 40/44; 150 only 38/42. Top / bottom widths in cm, as printed.
+- R5 and "Soloist & Caledonia-5": HB18 with the same width pairs, 80-150.
+- Loaded: HB18 and HB19 at 130, 140, 150 mm; width pairs kept per length (`swap_page_widths_top_bottom_cm`). Fits: HB18 to R5 and Soloist, HB19 to S5 (basis brand_page).
+- Not decided by the page: it is a free one-time swap for buyers of a new bike, so "sold separately" stays empty. "Top/bottom" not assigned to hoods/drops.
+- Not linked: HB18 to our Caledonia (ships with an ST36 stem; the page names "Caledonia-5").
+
+### Canyon
+- CP0018 T-Bar (9102301): "stem lengths from 70 to 130 mm in precise 10 mm increments"; drops S for 70-90, L for 100-130; "Not interchangeable with CP0048"; compatibility by model: Aeroad, Endurace, Inflite, Ultimate (no years). DB had 80-120 -> added 70, 130. No new link made (model-level list without years; Ultimate CFR 2023 link stays).
+- CP0049 PACE Pro T-Bar (9102380), new: lengths 70-140, 195 g, "Compatible forks: FK0137-02 (Aeroad), FK0146-01 (Ultimate), FK0149-01 (Endurace)", "Not interchangeable with CP0018"; model list Aeroad, Endurace, Grail, Inflite, Ultimate. Linked to the five 2026 frames (Aeroad CFR, Ultimate CFR, Endurace CF/SLX/CFR); years not on the page.
+- ST0035 (9102034): selector 50-120 mm (detail line says 50-100: the page contradicts itself; I followed the selector), angle +/- 10 degrees, 31.8 clamp. DB had 70-120 -> added 50, 60. Compatibility list does not render on the page.
+
+## 4. Inferred, not read (stays "not known" or flagged)
+- Everything in the table row "none yet in this pass" in section 1: earlier findings for those brands came from fetch summaries and are NOT yet re-verified by page text.
+- ST0035 fits for the new 50/60 lengths ride on the existing "ships on Endurace CF" link plus the part page; the page itself shows no frame list.
+- CP0049 on the 2026 frames: page names the models and fork codes, not the model year.
+
+## 5. Needs verifying next (round 2 list)
+Trek (Aero RSL claim, Blendr +7, Comp Riser), Cannondale (SystemBar size mapping as factory configs, Vision Trimax), Bianchi Velomann bar, Giant Variant post and Contact SLR bar, Merida (1501 vs 1740 and recheck of the Reacto "SL 1P" rows, TEAM SL II / EXPERT SL posts, bars), Specialized (Rapide stem rows rest on a shop, Alpinist, stems, posts), Scott/Syncros, Van Rysel, Cube (Litening posts), Canyon (CP0048 re-read, SP095 vs SP0094 from the bike page, PACE drops, SP106-01), Cervélo ST36/SP posts. Handlebars on the Compatibility page and pop-up are not done yet.
+
+## 6. Needs you
+Nothing from Juraj. For the coordinator: confirm that a model-level compatibility list without years (Canyon CP0018) should stay "not known" for 2026 frames, as I did.
+
+
+---
+## Update 2 (after the coordinator's notes)
+
+Answers changed (all with sources read in page text; matches 114 -> 111, the three drops are Canyon Endurace CF sizes M and L on fit 11/12/28, because CP0048/CP0049 are now "not known" there):
+- Canyon CP0018: "doesn't fit" (basis brand_page, 7 lengths each) on Aeroad CFR, Ultimate CFR, Endurace CF SLX and Endurace CFR 2026 (the fork takes the PACE T-Bar; both Canyon pages say "not interchangeable with CP0018"). CP0048 and CP0049: "doesn't fit" on Ultimate CFR 2023 (ships with CP0018).
+- Canyon Endurace CF 2026: CP0048 (16 rows removed) and CP0049: not known. Canyon's Endurace page says "PACE Bar on Endurace CFR and CF SLX"; the CF is not named, and FK0149-01 is only "(Endurace)". I could not find a spare-parts page that ties a fork code to the CF.
+- Merida TEAM SL 1P on Reacto: removed (5 rows). The Reacto One spare parts show a "TEAM SL 1P cockpit 2022" tab whose size table says "see separate table" (absent); accessory 1501 (read in full: 90-130 mm x 400/420/440 mm, 15 variants) names no frame or year. Nothing shows 1501 is that cockpit. TEAM CW 1P 2027 (380/400/420 x 90-140) confirmed on the same page; widths now stored.
+- Trek: Aero RSL page says "Compatible with Madone Gen 8, Checkmate SLR and Checkpoint SL Gen 3 (requires additional parts)" (my earlier note that the page states no compatibility came from a fetch summary and was wrong). Domane SLR 9 Gen 5 (Dura-Ace Di2) ships the Aero RSL integrated bar/stem (page read): fits stays. Widths in the DB match the page (hood/drop pairs 350/380, 370/400, 390/420, 410/440). Blendr page: -7 deg 60-130, +7 deg 60-100: +7 rows added.
+- Specialized Alpinist stem: page lists 70-130 (rise 6, 12, 17); the 60 mm row had no source: removed. Rapide stem: the product page found by search returns 404, so those rows still rest on a shop page (basis shop) and are not verified by me.
+- Giant: Variant Seatpost for 2024+ TCR added (-5 and +15 offset, 375 mm, minimum insertion 80 mm; "Compatible with model year 2024 and on TCR frames"), linked to TCR Advanced Pro 2027.
+- Cannondale: LAB71 page (read in full) gives SystemBar Road 90x340 (44-52), 100x360 (54-56), 110x380 (58-61): loaded as one build per size with the bar width.
+- Bianchi: Oltre Comp page: Velomann Aero Compact bar (reach 74, drop 116, 31.8 clamp; 400 on 47-53, 420 on 55-59) loaded as a handlebar and set in the Comp builds.
+
+The 43 old stock rows: checked so far where noted above (Merida CW/SL, Trek Aero RSL x2, Cervélo HB, Cannondale SystemBar, Bianchi Velomann bar). Not yet rechecked from the page: Giant Contact SL/SLR stems, Specialized Alpinist cockpit/Rapide cockpit/Tarmac builds, Scott/Syncros, Van Rysel, Cube, Bianchi Oltre Race and Specialissima, Merida Scultura, Trek Domane Gen 5 seatpost.
+Tests: 127 tests; after the data changes the three affected test files pass (41); a full run is still to be repeated at the end.
