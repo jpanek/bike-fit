@@ -19,14 +19,15 @@
     t.textContent = str;
     return t;
   };
-  const cls = id => "c" + (((id - 1) % COLORS) + 1);
+  // On the Geometry page a bike takes the first free colour when it is ticked (geometry.js keeps the map).
+  const cls = id => "c" + ((((window.GeoColors && GeoColors.get(id)) || id) - 1) % COLORS + 1);
   const mm = v => { const a = Math.abs(v); return a < 1 ? Math.round(a * 10) / 10 : Math.round(a); };   // 0.5 stays 0.5, 4.2 becomes 4
   const signed = v => mm(v) === 0 ? "0" : (v > 0 ? "+" : "\u2212") + mm(v);
 
   function state() {
-    const mode = (document.querySelector('input[name="mode"]:checked') || {}).value || "adjusted";
-    const ticked = new Set([...document.querySelectorAll(".tick:checked")].filter(t => !t.closest("[data-id]").hidden).map(t => +t.value));
-    const shown = data.setups.filter(s => ticked.has(s.id) && s[mode]).map(s => ({ id: s.id, st: s[mode], match: s.match !== false }));
+    const mode = (data && data.mode) || (document.querySelector('input[name="mode"]:checked') || {}).value || "adjusted";
+    const ticked = new Set([...document.querySelectorAll(".tick:checked")].filter(t => !t.closest("[hidden]")).map(t => +t.value));
+    const shown = data.setups.filter(s => ticked.has(s.id) && (data.compare || s[mode])).map(s => ({ id: s.id, st: s[mode], match: s.match !== false }));
     return { mode, shown, ids: ticked };
   }
 
@@ -111,26 +112,69 @@
 
   // The faint neutral bike (from the server) behind everything, through the fitted S and H.
   // It is cut off at the bottom of the plot and fades out below the bottom bracket line.
-  function drawBike(svg, X, Y, ylo, w) {
-    if (!data.bike) return;
+  // `bikes` is [{bike: {lines, circles}, c: colour class or ""}]; the fade below the bottom bracket is
+  // for the neutral bike only (the Geometry page draws whole bikes, wheels included).
+  function drawBike(svg, X, Y, ylo, w, bikes, fade) {
+    const list = bikes || [{ bike: data.bike, c: "" }];
+    if (!list.some(b => b.bike)) return;
     const defs = svgEl("defs", {}, svg);
     const clip = svgEl("clipPath", { id: "bike-clip" }, defs);
     svgEl("rect", { x: 0, y: 0, width: w, height: Y(ylo) }, clip);
-    const grad = svgEl("linearGradient", { id: "bike-fade", gradientUnits: "userSpaceOnUse", x1: 0, y1: Y(60), x2: 0, y2: Y(ylo) }, defs);
-    svgEl("stop", { offset: 0, "stop-color": "#fff" }, grad);
-    svgEl("stop", { offset: 1, "stop-color": "#000" }, grad);
-    const mask = svgEl("mask", { id: "bike-mask", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: w, height: Y(ylo) }, defs);
-    svgEl("rect", { x: 0, y: 0, width: w, height: Y(ylo), fill: "url(#bike-fade)" }, mask);
-    const g = svgEl("g", { id: "bike-layer", class: "bike", "clip-path": "url(#bike-clip)", mask: "url(#bike-mask)" }, svg);
-    for (const [x1, y1, x2, y2, c] of data.bike.lines) svgEl("line", { x1: X(x1), y1: Y(y1), x2: X(x2), y2: Y(y2), class: "b-" + c }, g);
-    for (const [cx, cy, r, c] of data.bike.circles) {
-      const k = X(1) - X(0);                                   // px per mm
-      svgEl("circle", { cx: X(cx), cy: Y(cy), r: r * k, class: "b-" + c }, g);
+    let mask = null;
+    if (fade !== false) {
+      const grad = svgEl("linearGradient", { id: "bike-fade", gradientUnits: "userSpaceOnUse", x1: 0, y1: Y(60), x2: 0, y2: Y(ylo) }, defs);
+      svgEl("stop", { offset: 0, "stop-color": "#fff" }, grad);
+      svgEl("stop", { offset: 1, "stop-color": "#000" }, grad);
+      const m = svgEl("mask", { id: "bike-mask", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: w, height: Y(ylo) }, defs);
+      svgEl("rect", { x: 0, y: 0, width: w, height: Y(ylo), fill: "url(#bike-fade)" }, m);
+      mask = "url(#bike-mask)";
+    }
+    for (const { bike, c: colour } of list) {
+      if (!bike) continue;
+      const attrs = { class: "bike" + (colour ? " ride " + colour : ""), "clip-path": "url(#bike-clip)" };
+      if (mask) { attrs.id = "bike-layer"; attrs.mask = mask; }
+      const g = svgEl("g", attrs, svg);
+      for (const [x1, y1, x2, y2, c] of bike.lines) svgEl("line", { x1: X(x1), y1: Y(y1), x2: X(x2), y2: Y(y2), class: "b-" + c }, g);
+      for (const [cx, cy, r, c] of bike.circles) {
+        const k = X(1) - X(0);                                   // px per mm
+        svgEl("circle", { cx: X(cx), cy: Y(cy), r: r * k, class: "b-" + c }, g);
+      }
     }
   }
 
   // ---- the whole side view ----
+  // The Geometry page: no fit. The ticked bikes, each whole and in its colour, over the bottom bracket.
+  function drawCompare(svg, view) {
+    const bikes = view.shown.map(v => ({ bike: data.setups[v.id - 1].drawing, c: cls(v.id), id: v.id })).filter(b => b.bike);
+    const xs = [0], ys = [0];
+    for (const { bike } of bikes) {
+      for (const [x1, y1, x2, y2] of bike.lines) { xs.push(x1, x2); ys.push(y1, y2); }
+      for (const [cx, cy, r] of bike.circles) { xs.push(cx - r, cx + r); ys.push(cy - r, cy + r); }
+    }
+    if (!bikes.length) { xs.push(-450, 750); ys.push(-100, 1000); }
+    const xmin = Math.min(...xs) - 30, xmax = Math.max(...xs) + 30, ymin = Math.min(...ys) - 30, ymax = Math.max(...ys) + 30;
+    const left = 10, right = 10, top = 10, bottom = 10;
+    const w = prepare(svg), h = Math.floor(svg.clientHeight);
+    if (!w || !h) return;
+    const k = Math.min((w - left - right) / (xmax - xmin), (h - top - bottom) / (ymax - ymin));
+    const spareX = (w - left - right) - (xmax - xmin) * k, spareY = (h - top - bottom) - (ymax - ymin) * k;
+    const X = x => left + spareX / 2 + (x - xmin) * k, Y = y => top + spareY / 2 + (ymax - y) * k;
+    svgEl("line", { x1: 0, y1: Y(0), x2: w, y2: Y(0), class: "grid-major" }, svg);
+    svgEl("line", { x1: X(0), y1: 0, x2: X(0), y2: h, class: "grid-major" }, svg);
+    drawBike(svg, X, Y, ymin - spareY / 2 / k - 1000, w, bikes, false);
+    svgEl("circle", { cx: X(0), cy: Y(0), r: 4, class: "bb" }, svg);
+    if (bikes.length) {                                      // what each colour is, in the upper left
+      const lg = svgEl("g", { class: "legend" }, svg);
+      bikes.forEach(({ id, c }, i) => {
+        const s = data.setups[id - 1], y = 18 + i * 20, g = svgEl("g", { class: c }, lg);
+        svgEl("circle", { cx: 16, cy: y, r: 6, class: "mk" }, g);
+        text(lg, 28, y, `${s.brand} ${s.name} \u00b7 ${s.size}`);
+      });
+    }
+  }
+
   function drawMain(svg, view) {
+    if (data.compare) return drawCompare(svg, view);
     const all = [data.fitted.h, data.fitted.s, [0, 0]];
     // The scale follows the matching bikes and whatever non-matching bike is ticked, so a far-off one
     // only moves it when it is asked for.
@@ -308,6 +352,7 @@
     document.body.dataset.mode = state().mode;
     const view = state();
     drawMain(document.getElementById("plot-main"), view);
+    if (data.compare) return;
     drawZoom(document.getElementById("plot-s"), "s", view);
     drawZoom(document.getElementById("plot-h"), "h", view);
   }
@@ -327,7 +372,7 @@
       }
       if (again) draw();
     });
-    for (const id of ["plot-main", "plot-s", "plot-h"]) observer.observe(document.getElementById(id));
+    for (const id of ["plot-main", "plot-s", "plot-h"]) { const e = document.getElementById(id); if (e) observer.observe(e); }
     draw();
   }
 

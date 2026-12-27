@@ -17,6 +17,7 @@
   <script src="{{ static_url('js/pillfilter.js') }}" defer></script>
   <script src="{{ static_url('js/components.js') }}" defer></script>
   <script src="{{ static_url('js/compat.js') }}" defer></script>
+  <script src="{{ static_url('js/geometry.js') }}" defer></script>
   <script src="{{ static_url('js/popup.js') }}" defer></script>
 </head>
 <body hx-boost="true">
@@ -28,6 +29,7 @@
         <a class="pill{{ ' active' if request.endpoint in ('pages.home', 'pages.show_fit') }}" href="{{ url_for('pages.home') }}">Fits</a>
         <a class="pill{{ ' active' if request.endpoint == 'pages.new_fit' }}" href="{{ url_for('pages.new_fit') }}">New fit</a>
         <a class="pill{{ ' active' if request.endpoint == 'bikes.page' }}" href="{{ url_for('bikes.page') }}">Bikes</a>
+        <a class="pill{{ ' active' if request.endpoint == 'geometry.page' }}" href="{{ url_for('geometry.page') }}">Geometry</a>
         <a class="pill{{ ' active' if request.endpoint in ('assumptions.page', 'assumptions.save', 'assumptions.undo') }}" href="{{ url_for('assumptions.page') }}">Assumptions</a>
         <a class="pill{{ ' active' if request.endpoint == 'assumptions.components_page' }}" href="{{ url_for('assumptions.components_page') }}">Components</a>
         <a class="pill{{ ' active' if request.endpoint in ('parts.page',) }}" href="{{ url_for('parts.page') }}">Compatibility</a>

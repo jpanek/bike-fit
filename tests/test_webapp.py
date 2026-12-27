@@ -33,7 +33,7 @@ class WebApp(unittest.TestCase):
         return self.client.post("/fits", data=data)
 
     def test_home_and_new_fit_pages_load(self):
-        for url in ("/", "/fits/new"):
+        for url in ("/", "/fits/new", "/geometry"):
             r = self.client.get(url)
             self.assertEqual(r.status_code, 200)
             self.assertIn(b"GURUFIT", r.data)

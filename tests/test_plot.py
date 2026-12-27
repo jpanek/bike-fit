@@ -7,7 +7,7 @@ import unittest
 
 from bikefit.calc import Fitted, bicycle_h, evaluate
 from bikefit.drawing import neutral_bike
-from bikefit.plot import plot_data
+from bikefit.plot import REFERENCE_SADDLE_HEIGHT_MM, compare_data, plot_data
 from bikefit.settings import Settings
 from routes.presenters import tiles
 from tests.test_fit_calc import aeroad
@@ -119,3 +119,39 @@ class GapWords(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CompareData(unittest.TestCase):
+    """The Geometry page: bikes as they ship, no fit."""
+
+    def setUp(self):
+        self.sizes = [aeroad("XL"), aeroad("L", stack_mm=590, reach_mm=410)]
+        self.data = compare_data(self.sizes, SETTINGS)
+
+    def test_one_setup_per_size_in_order_with_its_geometry(self):
+        self.assertEqual([s["id"] for s in self.data["setups"]], [1, 2])
+        self.assertEqual([s["size"] for s in self.data["setups"]], ["XL", "L"])
+        g = self.data["setups"][1]["geo"]
+        self.assertEqual((g["stack"], g["reach"]), (590, 410))
+        self.assertAlmostEqual(g["ratio"], 590 / 410, places=2)
+
+    def test_stock_h_is_the_factory_cockpit_with_the_most_spacers(self):
+        g = self.data["setups"][0]["geo"]
+        hx, hy = bicycle_h(606, 419, 73.5, 110, -13, 43, 20)
+        self.assertAlmostEqual(g["hx"], hx, places=1)
+        self.assertAlmostEqual(g["hy"], hy, places=1)
+
+    def test_drawing_has_the_wheels_and_a_saddle_at_the_same_height_for_every_bike(self):
+        for s in self.data["setups"]:
+            d = s["drawing"]
+            self.assertEqual(sum(1 for c in d["circles"] if c[3] == "wheel"), 0 if s["geo"]["cs"] is None else 2)
+            saddle = [ln for ln in d["lines"] if ln[4] == "saddle"]
+            self.assertTrue(saddle)
+            self.assertEqual(saddle[0][1], REFERENCE_SADDLE_HEIGHT_MM + 25)
+            self.assertFalse([c for c in d["circles"] if c[3] == "fitted"])
+
+    def test_a_bike_without_a_stock_part_has_a_table_but_no_drawing(self):
+        d = compare_data([aeroad("XL", stock_part=None)], SETTINGS)["setups"][0]
+        self.assertIsNone(d["drawing"])
+        self.assertEqual(d["geo"]["stack"], 606)
+        self.assertIsNone(d["geo"]["hx"])

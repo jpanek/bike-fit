@@ -7,8 +7,8 @@
 
 import math
 
-from bikefit.calc import bicycle_h, resolve_part, stock_saddle, stock_spacers
-from bikefit.drawing import neutral_bike
+from bikefit.calc import Fitted, Setup, bicycle_h, resolve_part, stock_saddle, stock_spacers
+from bikefit.drawing import build, neutral_bike
 
 
 def brand_and_model(size):
@@ -105,3 +105,63 @@ def plot_data(results, fitted, settings):
             "fitted": {"h": [fitted.hx, fitted.hy], "s": [-fitted.sx, fitted.sy]},
             "bike": bike_layer(fitted),
             "setups": setups}
+
+
+# -----------------------------------------------------------------------------
+# The Geometry page: bikes as they ship, no fit
+# -----------------------------------------------------------------------------
+
+# A drawn saddle needs a height, and with no fit there is none. Every bike gets the same one, so the
+# saddles are comparable; only the setback of the seatpost it ships with differs.
+REFERENCE_SADDLE_HEIGHT_MM = 700
+
+
+def _mm(v):
+    return None if v is None else round(v, 1)
+
+
+def compare_setup(size, settings):
+    """One size as it ships: its geometry for the table and its drawing (lines and circles, classes
+    as in bikefit.drawing). Anything the database does not have is None and is left out of the drawing."""
+    part = resolve_part(size.stock_part, settings) if size.stock_part is not None else None
+    spacers = stock_spacers(size, settings)
+    h = None
+    if (part is not None and None not in (size.stack_mm, size.reach_mm, size.head_tube_angle_deg)):
+        h = bicycle_h(size.stack_mm, size.reach_mm, size.head_tube_angle_deg, part.length_mm,
+                      part.angle_deg, part.height_mm, spacers)
+    saddle = stock_saddle(size, Fitted(0, 0, 0, REFERENCE_SADDLE_HEIGHT_MM), settings)
+    sx = saddle.sx_bicycle if saddle is not None else None
+    post = size.seatpost
+    ratio = size.stack_mm / size.reach_mm if None not in (size.stack_mm, size.reach_mm) else None
+
+    drawing = None
+    if h is not None:
+        d = build(size, Setup(part, spacers, h[0], h[1], 0, 0), saddle,
+                  Fitted(h[0], h[1], sx if sx is not None else 0, REFERENCE_SADDLE_HEIGHT_MM))
+        keep = lambda cls: cls not in ("fitted", "mark") and (sx is not None or cls not in ("saddle", "post"))
+        r = lambda *v: [round(x, 1) if isinstance(x, float) else x for x in v]
+        drawing = {"lines": [r(*ln) for ln in d.lines if keep(ln[4])],
+                   "circles": [r(*c) for c in d.circles if keep(c[3])]}
+    return {
+        "geo": {
+            "stack": _mm(size.stack_mm), "reach": _mm(size.reach_mm), "ratio": None if ratio is None else round(ratio, 2),
+            "hta": _mm(size.head_tube_angle_deg), "sta": _mm(size.seat_tube_angle_deg),
+            "stl": _mm(size.seat_tube_length_mm), "htl": _mm(size.head_tube_length_mm),
+            "cs": _mm(size.chainstay_mm), "wb": _mm(size.wheelbase_mm), "bbd": _mm(size.bb_drop_mm),
+            "stem": None if part is None else _mm(part.length_mm),
+            "hx": None if h is None else _mm(h[0]), "hy": None if h is None else _mm(h[1]),
+            "setback": None if post is None or post.kind == "mast" else _mm(post.offset_mm),
+        },
+        "drawing": drawing,
+    }
+
+
+def compare_data(sizes, settings):
+    """{compare: True, mode: "stock", setups: [{id, brand, name, family, size, geo, drawing}]} for the
+    Geometry page, in the order given. The drawing script reads it the way it reads plot_data."""
+    setups = []
+    for n, size in enumerate(sizes, start=1):
+        brand, name = brand_and_model(size)
+        setups.append({"id": n, "brand": brand, "name": name, "family": size.family or size.model,
+                       "size": size.size, **compare_setup(size, settings)})
+    return {"compare": True, "mode": "stock", "setups": setups}
